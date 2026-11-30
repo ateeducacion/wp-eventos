@@ -64,7 +64,7 @@ class Test_Sweetalert extends WP_UnitTestCase {
 		$esperada = $datos['devDependencies']['sweetalert2'];
 		$vendor   = evt_sweetalert_vendor();
 
-		$this->assertSame( '11.26.25', $esperada, 'versión exacta, sin ^ ni ~' );
+		$this->assertSame( '11.26.26', $esperada, 'versión exacta, sin ^ ni ~' );
 		$this->assertSame( $esperada, $vendor['ver'] );
 		$this->assertStringStartsWith( 'https://cdn.jsdelivr.net/npm/sweetalert2@' . $esperada . '/', $vendor['url'] );
 		$this->assertStringStartsWith( 'sha384-', $vendor['sri'] );
