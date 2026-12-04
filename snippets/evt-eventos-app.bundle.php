@@ -12664,15 +12664,15 @@ final class Captcha {
 
 
 
-	public const VERSION = '3.2.3';
+	public const VERSION = '3.7.0';
 	public const VENDOR  = array(
 		'evt-altcha'    => array(
-			'url' => 'https://cdn.jsdelivr.net/npm/altcha@3.2.3/dist/main/altcha.min.js',
-			'sri' => 'sha384-MFz2FEOy9hhUgvaoYC2XcPN85++0YMPRCXPoGFrBDgBnivZCTF/z/hSq7DUtBEqe',
+			'url' => 'https://cdn.jsdelivr.net/npm/altcha@3.7.0/dist/main/altcha.min.js',
+			'sri' => 'sha384-0Qr4sX6FMOZoM6rCjOpev5Wz8ONvhRJ3nrkythJ+l88RYdAXZo4xxpr2DphTK8Ut',
 		),
 		'evt-altcha-es' => array(
-			'url' => 'https://cdn.jsdelivr.net/npm/altcha@3.2.3/dist/i18n/es-es.js',
-			'sri' => 'sha384-JV8Gd/8Xtl4a9bi45uorsFEGRNblS/3tx1fXO0XhcuJillj2VR/Ai0wy8IeDDh6U',
+			'url' => 'https://cdn.jsdelivr.net/npm/altcha@3.7.0/dist/i18n/es-es.js',
+			'sri' => 'sha384-FPU1jg1nTZxuaSQvMs6QRGjdOXxG4rL7tnZ/tY0RdoKPRN0z/CZX7QjHEWzGW1pS',
 		),
 	);
 

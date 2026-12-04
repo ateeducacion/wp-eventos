@@ -128,3 +128,16 @@ Haremos la opción 4:
 
 - La versión está clavada en tres sitios: `Captcha::VERSION` con sus URL,
   `package.json` y el SRI. Se suben juntas.
+
+## Adenda — 2026-12-04: el componente pasa a `altcha@3.7.0`
+
+`package.json` ya pedía la 3.7.0, pero `Captcha::VERSION`, las URL y el SRI se
+quedaron en la 3.2.3, y en producción se cargaba esa. Se igualan los tres
+sitios en la 3.7.0, que es lo que manda la decisión de arriba.
+
+La decisión no cambia: seguimos emitiendo el desafío v1 (SHA-256 sobre sal y
+número). El arreglo de derivación de claves de la 3.3.0 afecta a otros
+algoritmos y a costes mayores que 1, no a este. Comprobado en un navegador real
+contra el wp-env: la 3.7.0 resuelve el desafío y `Captcha::verify()` acepta la
+solución. El SRI se calculó dos veces contra jsDelivr y coincide con el fichero
+de `node_modules`.
