@@ -8,6 +8,12 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el subsitio `eventos` se hace después.
 
+## [0.2.6] — 2026-12-04
+
+### Cambiado
+
+- **Eventos y secciones: el interruptor de publicar dice los dos estados.** «Borrador» a la izquierda y «Publicado» a la derecha, con el lado donde está la bolita resaltado; antes un solo rótulo al lado no dejaba claro si era el estado o lo que pasaría al tocarlo (#147)
+
 ## [0.2.5] — 2026-11-24
 
 ### Cambiado
