@@ -50,9 +50,7 @@ final class EventSectionsPanel {
 			<input type="hidden" name="<?php echo esc_attr( EventWorkspace::FIELD_EVENT ); ?>" value="<?php echo esc_attr( (string) (int) $m['event_id'] ); ?>" />
 			<input type="hidden" name="<?php echo esc_attr( EventWorkspace::FIELD_SECTION ); ?>" value="<?php echo esc_attr( (string) $id ); ?>" />
 			<label class="evt-switch-caja" title="<?php echo esc_attr( $rotulo ); ?>" data-bs-toggle="tooltip">
-				<input type="checkbox" class="evt-switch-input" data-evt-switch <?php checked( $publicada, true ); ?> />
-				<span class="evt-switch-pista" aria-hidden="true"></span>
-				<span class="evt-switch-txt"><?php echo esc_html( (string) $fila['status_label'] ); ?></span>
+				<?php echo PanelParts::switch_face( $publicada, $publicada ? 'Borrador' : (string) $fila['status_label'], 'Publicada', ' data-evt-switch' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
 				<span class="screen-reader-text"><?php echo esc_html( $rotulo ); ?></span>
 			</label>
 			<button type="submit" class="<?php echo esc_attr( Assets::button_class() . ' evt-mini evt-switch-boton' ); ?>"><?php echo esc_html( $publicada ? 'Despublicar' : 'Publicar' ); ?></button>

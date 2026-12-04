@@ -170,6 +170,27 @@ final class PanelParts {
 	}
 
 	/**
+	 * The face of a publish switch: off label, box, track, on label.
+	 *
+	 * Los dos rótulos a la vista, «Borrador» a la izquierda y «Publicado» a la
+	 * derecha, como los extremos del recorrido: la bolita apunta al estado en
+	 * que está, y el rótulo de ese lado se resalta. Con uno solo al lado no se
+	 * sabía si decía lo que es o lo que pasaría al tocarlo.
+	 *
+	 * @param bool   $on    Whether it is on (published).
+	 * @param string $off   Label of the left end.
+	 * @param string $label Label of the right end.
+	 * @param string $attrs Extra attributes of the checkbox, already safe.
+	 * @return string
+	 */
+	public static function switch_face( bool $on, string $off, string $label, string $attrs = '' ): string {
+		return '<span class="evt-switch-txt evt-switch-txt--off" aria-hidden="true">' . esc_html( $off ) . '</span>'
+			. '<input type="checkbox" class="evt-switch-input"' . $attrs . ( $on ? ' checked' : '' ) . ' />'
+			. '<span class="evt-switch-pista" aria-hidden="true"></span>'
+			. '<span class="evt-switch-txt evt-switch-txt--on" aria-hidden="true">' . esc_html( $label ) . '</span>';
+	}
+
+	/**
 	 * The publish state of an event as a switch, with its form.
 	 *
 	 * Un interruptor y no un enlace: lo que se quiere saber de un vistazo es si
@@ -196,9 +217,7 @@ final class PanelParts {
 		if ( $historico ) {
 			$motivo = 'Es histórico: se queda como está, publicado o en borrador.';
 			return '<span class="evt-switch evt-switch--fijo"><label class="evt-switch-caja" title="' . esc_attr( $motivo ) . '" data-bs-toggle="tooltip">'
-				. '<input type="checkbox" class="evt-switch-input" disabled' . ( $publicado ? ' checked' : '' ) . ' />'
-				. '<span class="evt-switch-pista" aria-hidden="true"></span>'
-				. '<span class="evt-switch-txt">' . esc_html( $publicado ? 'Publicado' : 'Borrador' ) . '</span>'
+				. self::switch_face( $publicado, 'Borrador', 'Publicado', ' disabled' )
 				. '<span class="screen-reader-text">' . esc_html( $motivo ) . '</span></label></span>';
 		}
 
@@ -210,10 +229,7 @@ final class PanelParts {
 				<input type="hidden" name="<?php echo esc_attr( $nombre ); ?>" value="<?php echo esc_attr( $valor ); ?>" />
 			<?php endforeach; ?>
 			<label class="evt-switch-caja" title="<?php echo esc_attr( $rotulo ); ?>" data-bs-toggle="tooltip">
-				<input type="checkbox" class="evt-switch-input" data-evt-switch
-					<?php checked( $publicado, true ); ?> />
-				<span class="evt-switch-pista" aria-hidden="true"></span>
-				<span class="evt-switch-txt"><?php echo esc_html( $publicado ? 'Publicado' : 'Borrador' ); ?></span>
+				<?php echo self::switch_face( $publicado, 'Borrador', 'Publicado', ' data-evt-switch' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
 				<span class="screen-reader-text"><?php echo esc_html( $rotulo ); ?></span>
 			</label>
 			<button type="submit" class="<?php echo esc_attr( Assets::button_class() . ' evt-mini evt-switch-boton' ); ?>"><?php echo esc_html( $publicado ? 'Despublicar' : 'Publicar' ); ?></button>

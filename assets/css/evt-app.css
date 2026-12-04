@@ -524,8 +524,9 @@ body.evt-app .evt-hoja {
 /* --- el interruptor de publicación --------------------------------------
    La casilla de verdad sigue ahí, invisible pero enfocable: el `:focus-visible`
    se dibuja sobre la pista, así que con teclado se ve dónde está. El rótulo va
-   escrito al lado —«Publicado» / «Borrador»— porque el color y la posición no
-   pueden ser el único indicador. */
+   escrito a los dos lados —«Borrador» a la izquierda, «Publicado» a la
+   derecha— y se resalta el del lado donde está la bolita, porque el color y la
+   posición no pueden ser el único indicador. */
 .evt-switch { display: inline-flex; align-items: center; gap: 8px; }
 .evt-switch-caja { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; }
 .evt-switch-input { position: absolute; opacity: 0; width: 36px; height: 20px; margin: 0; cursor: pointer; }
@@ -557,6 +558,8 @@ body.evt-app .evt-hoja {
 /* El de un histórico: se ve el estado, no se toca. */
 .evt-switch--fijo .evt-switch-caja { cursor: not-allowed; }
 .evt-switch-txt { font-size: 13px; color: var(--evt-texto-2); }
+.evt-switch-caja:has(.evt-switch-input:not(:checked)) .evt-switch-txt--off,
+.evt-switch-input:checked ~ .evt-switch-txt--on { font-weight: 600; color: var(--evt-texto); }
 
 @media ( prefers-reduced-motion: reduce ) {
   .evt-switch-pista,

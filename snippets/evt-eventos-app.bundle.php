@@ -17281,6 +17281,27 @@ final class PanelParts {
 
 
 
+	public static function switch_face( bool $on, string $off, string $label, string $attrs = '' ): string {
+		return '<span class="evt-switch-txt evt-switch-txt--off" aria-hidden="true">' . esc_html( $off ) . '</span>'
+			. '<input type="checkbox" class="evt-switch-input"' . $attrs . ( $on ? ' checked' : '' ) . ' />'
+			. '<span class="evt-switch-pista" aria-hidden="true"></span>'
+			. '<span class="evt-switch-txt evt-switch-txt--on" aria-hidden="true">' . esc_html( $label ) . '</span>';
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -17294,9 +17315,7 @@ final class PanelParts {
 		if ( $historico ) {
 			$motivo = 'Es histórico: se queda como está, publicado o en borrador.';
 			return '<span class="evt-switch evt-switch--fijo"><label class="evt-switch-caja" title="' . esc_attr( $motivo ) . '" data-bs-toggle="tooltip">'
-				. '<input type="checkbox" class="evt-switch-input" disabled' . ( $publicado ? ' checked' : '' ) . ' />'
-				. '<span class="evt-switch-pista" aria-hidden="true"></span>'
-				. '<span class="evt-switch-txt">' . esc_html( $publicado ? 'Publicado' : 'Borrador' ) . '</span>'
+				. self::switch_face( $publicado, 'Borrador', 'Publicado', ' disabled' )
 				. '<span class="screen-reader-text">' . esc_html( $motivo ) . '</span></label></span>';
 		}
 
@@ -17308,10 +17327,7 @@ final class PanelParts {
 				<input type="hidden" name="<?php echo esc_attr( $nombre ); ?>" value="<?php echo esc_attr( $valor ); ?>" />
 			<?php endforeach; ?>
 			<label class="evt-switch-caja" title="<?php echo esc_attr( $rotulo ); ?>" data-bs-toggle="tooltip">
-				<input type="checkbox" class="evt-switch-input" data-evt-switch
-					<?php checked( $publicado, true ); ?> />
-				<span class="evt-switch-pista" aria-hidden="true"></span>
-				<span class="evt-switch-txt"><?php echo esc_html( $publicado ? 'Publicado' : 'Borrador' ); ?></span>
+				<?php echo self::switch_face( $publicado, 'Borrador', 'Publicado', ' data-evt-switch' ); ?>
 				<span class="screen-reader-text"><?php echo esc_html( $rotulo ); ?></span>
 			</label>
 			<button type="submit" class="<?php echo esc_attr( Assets::button_class() . ' evt-mini evt-switch-boton' ); ?>"><?php echo esc_html( $publicado ? 'Despublicar' : 'Publicar' ); ?></button>
@@ -19635,9 +19651,7 @@ final class EventSectionsPanel {
 			<input type="hidden" name="<?php echo esc_attr( EventWorkspace::FIELD_EVENT ); ?>" value="<?php echo esc_attr( (string) (int) $m['event_id'] ); ?>" />
 			<input type="hidden" name="<?php echo esc_attr( EventWorkspace::FIELD_SECTION ); ?>" value="<?php echo esc_attr( (string) $id ); ?>" />
 			<label class="evt-switch-caja" title="<?php echo esc_attr( $rotulo ); ?>" data-bs-toggle="tooltip">
-				<input type="checkbox" class="evt-switch-input" data-evt-switch <?php checked( $publicada, true ); ?> />
-				<span class="evt-switch-pista" aria-hidden="true"></span>
-				<span class="evt-switch-txt"><?php echo esc_html( (string) $fila['status_label'] ); ?></span>
+				<?php echo PanelParts::switch_face( $publicada, $publicada ? 'Borrador' : (string) $fila['status_label'], 'Publicada', ' data-evt-switch' ); ?>
 				<span class="screen-reader-text"><?php echo esc_html( $rotulo ); ?></span>
 			</label>
 			<button type="submit" class="<?php echo esc_attr( Assets::button_class() . ' evt-mini evt-switch-boton' ); ?>"><?php echo esc_html( $publicada ? 'Despublicar' : 'Publicar' ); ?></button>
@@ -29115,8 +29129,9 @@ body.evt-app .evt-hoja {
 /* --- el interruptor de publicación --------------------------------------
    La casilla de verdad sigue ahí, invisible pero enfocable: el `:focus-visible`
    se dibuja sobre la pista, así que con teclado se ve dónde está. El rótulo va
-   escrito al lado —«Publicado» / «Borrador»— porque el color y la posición no
-   pueden ser el único indicador. */
+   escrito a los dos lados —«Borrador» a la izquierda, «Publicado» a la
+   derecha— y se resalta el del lado donde está la bolita, porque el color y la
+   posición no pueden ser el único indicador. */
 .evt-switch { display: inline-flex; align-items: center; gap: 8px; }
 .evt-switch-caja { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; }
 .evt-switch-input { position: absolute; opacity: 0; width: 36px; height: 20px; margin: 0; cursor: pointer; }
@@ -29148,6 +29163,8 @@ body.evt-app .evt-hoja {
 /* El de un histórico: se ve el estado, no se toca. */
 .evt-switch--fijo .evt-switch-caja { cursor: not-allowed; }
 .evt-switch-txt { font-size: 13px; color: var(--evt-texto-2); }
+.evt-switch-caja:has(.evt-switch-input:not(:checked)) .evt-switch-txt--off,
+.evt-switch-input:checked ~ .evt-switch-txt--on { font-weight: 600; color: var(--evt-texto); }
 
 @media ( prefers-reduced-motion: reduce ) {
   .evt-switch-pista,
