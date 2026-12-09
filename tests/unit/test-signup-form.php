@@ -10,6 +10,7 @@ use Evt\Meta\ProgrammeMetaKeys;
 use Evt\Meta\RegistrationMetaKeys;
 use Evt\PublicFront\Block\SignupBlock;
 use Evt\PublicFront\Programme;
+use Evt\PublicFront\CentreTypes;
 use Evt\PublicFront\Registrations;
 use Evt\PublicFront\Captcha;
 use Evt\PublicFront\SignupForm;
@@ -711,10 +712,10 @@ class Test_Signup_Form extends WP_UnitTestCase {
 		list( $evento ) = $this->evento_abierto();
 		$this->con_tipos();
 
-		$this->assertSame( array(), Registrations::centre_types( $evento ) );
-		$this->assertSame( '', Registrations::centre_types_text( $evento ) );
+		$this->assertSame( array(), CentreTypes::of_event( $evento ) );
+		$this->assertSame( '', CentreTypes::text( $evento ) );
 		$this->assertStringContainsString( 'IES El Mirador', $this->pintar( $evento ), 'sin decir nada, cualquier centro' );
-		$this->assertSame( array( 'CEIP', 'IES' ), Registrations::centre_type_options(), 'los tipos que hay, limpios y en orden' );
+		$this->assertSame( array( 'CEIP', 'IES' ), CentreTypes::options(), 'los tipos que hay, limpios y en orden' );
 
 		update_post_meta( $evento, RegistrationMetaKeys::SIGNUP_CENTRE_TYPES, 'CEIP,CEO' );
 

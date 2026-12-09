@@ -13,6 +13,7 @@ use Evt\Domain\RegistrationInput;
 use Evt\Meta\RegistrationMetaKeys;
 use Evt\PublicFront\Block\SignupBlock;
 use Evt\PublicFront\Participants;
+use Evt\PublicFront\CentreTypes;
 use Evt\PublicFront\Registrations;
 
 /**
@@ -1254,7 +1255,7 @@ class Test_Centres extends WP_UnitTestCase {
 		$this->assertSame( array( '00000001' => 'IES' ), CentreCatalog::provide_types( array( '00000001' => 'IES' ) ), 'quien contestó antes manda' );
 
 		CentreCatalog::register();
-		$this->assertSame( array( 'CEIP', 'CIFP' ), Registrations::centre_type_options(), 'solo los de los centros activos, en orden' );
+		$this->assertSame( array( 'CEIP', 'CIFP' ), CentreTypes::options(), 'solo los de los centros activos, en orden' );
 	}
 
 	/**

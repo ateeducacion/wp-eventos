@@ -1436,7 +1436,7 @@ class Test_Event_Workspace extends WP_UnitTestCase {
 		);
 
 		$this->submit( $uid, EventWorkspace::PANEL_SIGNUP, $evento, 0, array( 'evt_signup_centre_types' => array( 'CEIP', 'CEO', 'CEIP' ) ) );
-		$this->assertSame( array( 'CEIP', 'CEO' ), \Evt\PublicFront\Registrations::centre_types( $evento ) );
+		$this->assertSame( array( 'CEIP', 'CEO' ), \Evt\PublicFront\CentreTypes::of_event( $evento ) );
 
 		$html = $pintar();
 		$this->assertStringContainsString( 'Tipos de centro que pueden inscribirse', $html );
@@ -1446,7 +1446,7 @@ class Test_Event_Workspace extends WP_UnitTestCase {
 
 		// Sin marcar ninguno, vuelve a admitirse cualquier centro.
 		$this->submit( $uid, EventWorkspace::PANEL_SIGNUP, $evento );
-		$this->assertSame( array(), \Evt\PublicFront\Registrations::centre_types( $evento ) );
+		$this->assertSame( array(), \Evt\PublicFront\CentreTypes::of_event( $evento ) );
 	}
 
 	/**

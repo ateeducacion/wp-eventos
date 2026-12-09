@@ -11292,7 +11292,6 @@ use Evt\Domain\SignupQuestions;
 use Evt\Domain\WorkshopChoice;
 use Evt\Meta\ProgrammeMetaKeys;
 use Evt\Meta\RegistrationMetaKeys;
-use Evt\Meta\RegistrationMetaRegistration;
 use Evt\PostType\RegistrationPostType;
 
 
@@ -12277,18 +12276,41 @@ final class Registrations {
 			}
 		}
 
-		$tipos = $event_id > 0 ? self::centre_types( $event_id ) : array();
-		if ( array() === $tipos ) {
-			return $out;
-		}
+		return $event_id > 0 ? CentreTypes::admitted( $event_id, $out ) : $out;
+	}
+}
 
-		$de_tipo = self::centre_type_map();
-		foreach ( array_keys( $out ) as $codigo ) {
-			if ( ! in_array( $de_tipo[ $codigo ] ?? '', $tipos, true ) ) {
-				unset( $out[ $codigo ] );
-			}
-		}
-		return $out;
+
+
+
+
+
+
+
+namespace Evt\PublicFront;
+
+use Evt\Meta\RegistrationMetaKeys;
+use Evt\Meta\RegistrationMetaRegistration;
+
+
+
+
+
+
+
+
+
+final class CentreTypes {
+
+
+
+
+
+
+
+	public static function of_event( int $event_id ): array {
+		$tipos = RegistrationMetaRegistration::sanitize_centre_types( get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_CENTRE_TYPES, true ) );
+		return '' === $tipos ? array() : explode( ',', $tipos );
 	}
 
 
@@ -12296,34 +12318,8 @@ final class Registrations {
 
 
 
-
-
-
-	private static function centre_type_map(): array {
-
-
-
-
-
-		$tipos = apply_filters( 'evt_centre_types', array() );
-		$out   = array();
-		foreach ( is_array( $tipos ) ? $tipos : array() as $codigo => $tipo ) {
-
-			$tipo = is_scalar( $tipo ) ? trim( str_replace( ',', ' ', sanitize_text_field( (string) $tipo ) ) ) : '';
-			if ( '' !== $tipo ) {
-				$out[ trim( (string) $codigo ) ] = $tipo;
-			}
-		}
-		return $out;
-	}
-
-
-
-
-
-
-	public static function centre_type_options(): array {
-		$tipos = array_values( array_unique( array_intersect_key( self::centre_type_map(), self::centres() ) ) );
+	public static function options(): array {
+		$tipos = array_values( array_unique( array_intersect_key( self::map(), Registrations::centres() ) ) );
 		sort( $tipos );
 		return $tipos;
 	}
@@ -12334,9 +12330,20 @@ final class Registrations {
 
 
 
-	public static function centre_types( int $event_id ): array {
-		$tipos = RegistrationMetaRegistration::sanitize_centre_types( get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_CENTRE_TYPES, true ) );
-		return '' === $tipos ? array() : explode( ',', $tipos );
+
+	public static function admitted( int $event_id, array $centres ): array {
+		$tipos = self::of_event( $event_id );
+		if ( array() === $tipos ) {
+			return $centres;
+		}
+
+		$de_tipo = self::map();
+		foreach ( array_keys( $centres ) as $codigo ) {
+			if ( ! in_array( $de_tipo[ $codigo ] ?? '', $tipos, true ) ) {
+				unset( $centres[ $codigo ] );
+			}
+		}
+		return $centres;
 	}
 
 
@@ -12345,8 +12352,8 @@ final class Registrations {
 
 
 
-	public static function centre_types_text( int $event_id ): string {
-		$tipos = self::centre_types( $event_id );
+	public static function text( int $event_id ): string {
+		$tipos = self::of_event( $event_id );
 		if ( array() === $tipos ) {
 			return '';
 		}
@@ -12364,12 +12371,35 @@ final class Registrations {
 
 
 
-	public static function centre_refusal( int $event_id, string $code ): string {
-		$todos = self::centres();
-		if ( ! isset( $todos[ $code ] ) || isset( self::centres( $event_id )[ $code ] ) ) {
+	public static function refusal( int $event_id, string $code ): string {
+		$todos = Registrations::centres();
+		if ( ! isset( $todos[ $code ] ) || isset( self::admitted( $event_id, $todos )[ $code ] ) ) {
 			return '';
 		}
-		return self::centre_types_text( $event_id ) . ' El centro ' . $todos[ $code ] . ' no lo es, así que no puede inscribirse.';
+		return self::text( $event_id ) . ' El centro ' . $todos[ $code ] . ' no lo es, así que no puede inscribirse.';
+	}
+
+
+
+
+
+
+	private static function map(): array {
+
+
+
+
+
+		$tipos = apply_filters( 'evt_centre_types', array() );
+		$out   = array();
+		foreach ( is_array( $tipos ) ? $tipos : array() as $codigo => $tipo ) {
+
+			$tipo = is_scalar( $tipo ) ? trim( str_replace( ',', ' ', sanitize_text_field( (string) $tipo ) ) ) : '';
+			if ( '' !== $tipo ) {
+				$out[ trim( (string) $codigo ) ] = $tipo;
+			}
+		}
+		return $out;
 	}
 }
 
@@ -13606,7 +13636,7 @@ final class SignupForm {
 
 
 
-		$rechazo = Registrations::centre_refusal( $event_id, is_scalar( $raw['centre'] ?? null ) ? trim( (string) $raw['centre'] ) : '' );
+		$rechazo = CentreTypes::refusal( $event_id, is_scalar( $raw['centre'] ?? null ) ? trim( (string) $raw['centre'] ) : '' );
 		if ( '' !== $rechazo ) {
 			self::$notice = array(
 				'level'   => 'error',
@@ -16872,8 +16902,8 @@ final class EventWorkspace {
 			'workshop_where'  => SignupForm::workshop_where( $event_id ),
 			'workshop_view'   => SignupForm::workshop_view( $event_id ),
 			'one_day'         => Registrations::one_day( $event_id ),
-			'centre_types'    => Registrations::centre_types( $event_id ),
-			'centre_kinds'    => Registrations::centre_type_options(),
+			'centre_types'    => CentreTypes::of_event( $event_id ),
+			'centre_kinds'    => CentreTypes::options(),
 			'consent_privacy' => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_PRIVACY, true ),
 			'consent_image'   => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_IMAGE, true ),
 			'consent_version' => (int) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_VERSION, true ),
@@ -24847,6 +24877,7 @@ namespace Evt\PublicFront\Block;
 use Evt\Domain\WorkshopChoice;
 use Evt\Meta\RegistrationMetaKeys;
 use Evt\PublicFront\Assets;
+use Evt\PublicFront\CentreTypes;
 use Evt\PublicFront\Attendance;
 use Evt\PublicFront\Captcha;
 use Evt\PublicFront\Registrations;
@@ -24927,7 +24958,7 @@ final class SignupBlock {
 
 
 
-		$rechazo = Registrations::centre_refusal( $evento, Registrations::from_profile()['centre'] ?? '' );
+		$rechazo = CentreTypes::refusal( $evento, Registrations::from_profile()['centre'] ?? '' );
 		if ( '' !== $rechazo ) {
 			return $aviso . '<p class="evt-ins__cerrada alert alert-info">' . esc_html( $rechazo ) . '</p>' . self::resend_form( $evento );
 		}
@@ -25179,7 +25210,7 @@ final class SignupBlock {
 
 	private static function centre( int $evento, string $codigo = '' ): string {
 		$centros = Registrations::centres( $evento );
-		$solo    = Registrations::centre_types_text( $evento );
+		$solo    = CentreTypes::text( $evento );
 		if ( array() === $centros && '' !== $solo ) {
 			return '<p class="evt-aviso evt-aviso--error alert alert-danger">' . esc_html( $solo ) . ' Ahora mismo el catálogo no trae ningún centro de esos tipos, '
 				. 'así que no se puede completar la inscripción. Avise a quien organiza el evento.</p>';

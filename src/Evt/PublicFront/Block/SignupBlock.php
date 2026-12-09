@@ -10,6 +10,7 @@ namespace Evt\PublicFront\Block;
 use Evt\Domain\WorkshopChoice;
 use Evt\Meta\RegistrationMetaKeys;
 use Evt\PublicFront\Assets;
+use Evt\PublicFront\CentreTypes;
 use Evt\PublicFront\Attendance;
 use Evt\PublicFront\Captcha;
 use Evt\PublicFront\Registrations;
@@ -90,7 +91,7 @@ final class SignupBlock {
 		// El evento puede admitir solo unos tipos de centro (ADR-0061): a quien
 		// su cuenta trae un centro de otro tipo se le dice, en vez de enseñarle
 		// un formulario que no va a poder enviar.
-		$rechazo = Registrations::centre_refusal( $evento, Registrations::from_profile()['centre'] ?? '' );
+		$rechazo = CentreTypes::refusal( $evento, Registrations::from_profile()['centre'] ?? '' );
 		if ( '' !== $rechazo ) {
 			return $aviso . '<p class="evt-ins__cerrada alert alert-info">' . esc_html( $rechazo ) . '</p>' . self::resend_form( $evento );
 		}
@@ -342,7 +343,7 @@ final class SignupBlock {
 	 */
 	private static function centre( int $evento, string $codigo = '' ): string {
 		$centros = Registrations::centres( $evento );
-		$solo    = Registrations::centre_types_text( $evento );
+		$solo    = CentreTypes::text( $evento );
 		if ( array() === $centros && '' !== $solo ) {
 			return '<p class="evt-aviso evt-aviso--error alert alert-danger">' . esc_html( $solo ) . ' Ahora mismo el catálogo no trae ningún centro de esos tipos, '
 				. 'así que no se puede completar la inscripción. Avise a quien organiza el evento.</p>';

@@ -110,6 +110,7 @@ dice de su inscripción.
 |---|---|
 | `evt_signup_open`, `evt_signup_start`, `evt_signup_end` | Si la inscripción está abierta y su plazo, opcional |
 | `evt_signup_public` | Si se puede inscribir quien no ha iniciado sesión; apagado por defecto (ADR-0039) |
+| `evt_signup_centre_types` | Los tipos de centro que pueden inscribirse, separados por comas y tal como los nombra el catálogo; vacío, cualquier centro (ADR-0061) |
 | `evt_signup_questions` | Las preguntas del evento, en JSON; cinco tipos: `check`, `one`, `many`, `text`, `file` |
 | `evt_workshop_open`, `evt_workshop_start`, `evt_workshop_end` | El plazo propio para elegir taller |
 | `evt_workshop_max`, `evt_workshop_help` | Cuántos talleres elige cada persona (uno si está vacío) y las instrucciones de encima de la lista (ADR-0050) |
