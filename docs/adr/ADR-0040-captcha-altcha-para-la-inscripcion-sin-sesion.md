@@ -141,3 +141,16 @@ algoritmos y a costes mayores que 1, no a este. Comprobado en un navegador real
 contra el wp-env: la 3.7.0 resuelve el desafío y `Captcha::verify()` acepta la
 solución. El SRI se calculó dos veces contra jsDelivr y coincide con el fichero
 de `node_modules`.
+
+## Adenda — 2026-12-09: el componente pasa a `altcha@3.8.0`
+
+Lo mismo que la adenda anterior, una versión después: `package.json` ya pedía
+la 3.8.0 y `Captcha::VERSION`, las URL y el SRI seguían en la 3.7.0. Se igualan
+los tres sitios.
+
+La decisión no cambia. Según sus notas de versión, la 3.8.0 arregla que la
+casilla pierda el foco al pulsarla con el ratón y añade una variable de CSS
+para la casilla nativa; no toca el desafío ni su verificación. El SRI del
+componente se calculó dos veces contra jsDelivr y coincide con el fichero de
+`node_modules`; el de las cadenas en castellano no cambia, porque el fichero
+es idéntico al de la 3.7.0.

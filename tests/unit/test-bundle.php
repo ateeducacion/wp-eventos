@@ -124,4 +124,37 @@ class Test_Bundle extends WP_UnitTestCase {
 		// acceso directo: cualquier otra cosa sería código que corre dos veces.
 		$this->assertStringContainsString( "defined( 'ABSPATH' )", $entre[1] );
 	}
+
+	/**
+	 * La guarda nombra cada clase del bundle, que es lo único que entiende el validador de Code Snippets 4 (ADR-0063).
+	 */
+	public function test_the_guard_names_every_class_of_the_bundle() {
+		$bundle = $this->bundle();
+		$this->assertSame(
+			1,
+			preg_match( "/if \\( \\\\defined\\( 'EVT_BUNDLE_LOADED' \\) \\) \\{\n(.*?)\n\treturn;\n\\}/s", $bundle, $guarda ),
+			'la guarda no tiene la forma esperada'
+		);
+
+		// De dónde salen las clases aquí: de lo que hay cargado, no de cómo las
+		// busca el empaquetador. Así el test no repite su mismo error.
+		$raiz   = wp_normalize_path( dirname( __DIR__, 2 ) . '/src/Evt/' );
+		$clases = 0;
+		foreach ( get_declared_classes() as $clase ) {
+			if ( 0 !== strpos( $clase, 'Evt\\' ) ) {
+				continue;
+			}
+			$fichero = wp_normalize_path( (string) ( new \ReflectionClass( $clase ) )->getFileName() );
+			if ( 0 !== strpos( $fichero, $raiz ) ) {
+				continue;
+			}
+			++$clases;
+			$this->assertStringContainsString( "\tclass_exists( '" . $clase . "', false );", $guarda[1], $clase . ' no está nombrada en la guarda' );
+		}
+		$this->assertGreaterThan( 50, $clases, 'no se han encontrado las clases del aplicativo' );
+		$this->assertSame( $clases, substr_count( $guarda[1], 'class_exists(' ), 'ni una de más' );
+		// Sin barra delante: el validador busca la palabra suelta, y con ella no la ve.
+		$this->assertStringNotContainsString( '\\class_exists', $guarda[1] );
+		$this->assertLessThan( strpos( $bundle, "\nfinal class " ), strpos( $bundle, $guarda[0] ), 'y va antes de la primera clase' );
+	}
 }

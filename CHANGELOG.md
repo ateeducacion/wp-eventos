@@ -8,6 +8,26 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el subsitio `eventos` se hace después.
 
+## [0.3.1] — 2026-12-09
+
+### Añadido
+
+- **Programa: «Duplicar» una actividad.** Cada fila de «Programa y talleres» tiene, entre editar y enviar a la papelera, un botón que abre el alta con los datos de esa actividad: para el taller que se repite en otra franja basta con cambiar la hora. No se crea nada hasta guardar
+- Inscripción: la casilla «Elegir taller es opcional», en «Formulario y plazos» → «Elegir taller», para el evento en el que se puede asistir sin taller
+
+### Cambiado
+
+- **Inscripción: elegir taller pasa a ser obligatorio mientras queden plazas.** «No elijo taller» y el «Ninguno en esta franja» dejan de ofrecerse: en lista hay que elegir al menos un taller, y por franjas o en cuadrante, uno en cada franja hasta completar «Talleres por persona». Si a esa persona ya no le cabe ninguno —no quedan plazas, o lo que queda coincide con lo que tiene—, la inscripción se envía igual. La organización sigue pudiendo inscribir a alguien sin taller
+- El captcha de la inscripción sin sesión pasa a `altcha@3.8.0`: la casilla conserva el foco después de pulsarla con el ratón
+
+### Corregido
+
+- El snippet del aplicativo sobrevive al guardado con Code Snippets 4, que lo daba por «Cannot redeclare class» y lo guardaba desactivado
+
+### Pendiente antes de desplegar
+
+- Elegir taller pasa a ser obligatorio **también en los eventos que ya tienen la inscripción abierta**: el que deba seguir admitiendo inscripciones sin taller tiene que marcar «Elegir taller es opcional»
+
 ## [0.3.0] — 2026-12-09
 
 ### Añadido

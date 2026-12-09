@@ -69,7 +69,7 @@ final class EventProgrammePanel {
 		<?php
 		$edita = array() !== (array) $m['edit_values'];
 		$cajon = PanelParts::drawer(
-			$edita ? 'Editar actividad' : 'Añadir actividad',
+			self::drawer_title( (array) $m['edit_values'] ),
 			self::form( $m ),
 			EventWorkspace::url( (int) $m['event_id'], EventWorkspace::PANEL_PROGRAMME ),
 			(array) $m['flash'],
@@ -249,6 +249,21 @@ final class EventProgrammePanel {
 	}
 
 	/**
+	 * The heading of the side panel: adding, editing or duplicating.
+	 *
+	 * Con datos y sin identificador es la copia de otra actividad.
+	 *
+	 * @param array<string, mixed> $valores Values the form opens with.
+	 * @return string
+	 */
+	private static function drawer_title( array $valores ): string {
+		if ( array() === $valores ) {
+			return 'Añadir actividad';
+		}
+		return (int) ( $valores['id'] ?? 0 ) > 0 ? 'Editar actividad' : 'Duplicar actividad';
+	}
+
+	/**
 	 * One activity row.
 	 *
 	 * @param array<string, mixed> $m    Model.
@@ -293,6 +308,12 @@ final class EventProgrammePanel {
 						'Editar esta actividad'
 					);
 					echo $editar; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado.
+					$duplicar = PanelParts::icon_link(
+						EventWorkspace::url( (int) $m['event_id'], EventWorkspace::PANEL_PROGRAMME, array( EventWorkspace::ARG_COPY => $id ) ),
+						'duplicar',
+						'Duplicar esta actividad'
+					);
+					echo $duplicar; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado.
 					?>
 					<?php echo $borrar; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
 				</span>

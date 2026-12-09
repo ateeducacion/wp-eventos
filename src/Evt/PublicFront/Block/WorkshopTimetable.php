@@ -13,6 +13,7 @@ use Evt\Meta\RegistrationMetaKeys;
 use Evt\PublicFront\Assets;
 use Evt\PublicFront\Registrations;
 use Evt\PublicFront\SignupForm;
+use Evt\PublicFront\WorkshopRule;
 
 /**
  * Los talleres por día y por franja: una lista bajo cada franja o un cuadrante (ADR-0060).
@@ -33,6 +34,11 @@ final class WorkshopTimetable {
 	 * nada: entonces salen todos los días, uno debajo de otro, y quien rechaza
 	 * lo que no vale es el servidor, que es quien manda siempre.
 	 *
+	 * Si elegir es obligatorio (ADR-0062), el día cuyas franjas caben en lo
+	 * que cada persona puede elegir lo lleva marcado, y el guion quita ahí el
+	 * «ninguno» y pide un taller en cada franja. Sin guion el «ninguno» sigue
+	 * a la vista y quien dice que falta un taller es el servidor.
+	 *
 	 * @param int $evento Event post ID.
 	 * @param int $mia    Registration choosing, 0 for a new signup.
 	 * @return string
@@ -52,6 +58,7 @@ final class WorkshopTimetable {
 		$dias    = WorkshopChoice::slots( $opciones );
 		$rotulos = self::day_labels( $dias, $opciones );
 		$varios  = count( $dias ) > 1;
+		$marcas  = self::compulsory_marks( $evento, $dias, $un_dia );
 
 		$html = '<fieldset class="evt-ins__talleres evt-tall mb-3" data-evt-talleres><legend class="h5">Talleres</legend>'
 			. self::instructions( $evento, $un_dia );
@@ -62,7 +69,7 @@ final class WorkshopTimetable {
 		$n = 0;
 		foreach ( $dias as $dia => $franjas ) {
 			$rotulo = implode( ' – ', array_filter( $rotulos[ $dia ], 'strlen' ) );
-			$html  .= '<section class="evt-tall__dia" data-evt-talleres-dia="' . esc_attr( (string) $dia ) . '">';
+			$html  .= '<section class="evt-tall__dia" data-evt-talleres-dia="' . esc_attr( (string) $dia ) . '"' . $marcas[ $dia ] . '>';
 			if ( $varios ) {
 				$html .= '<h3 class="evt-tall__fecha h6">' . esc_html( $rotulo ) . '</h3>';
 			}
@@ -78,6 +85,29 @@ final class WorkshopTimetable {
 	}
 
 	/**
+	 * The mark of each day whose every slot has to be chosen (ADR-0062).
+	 *
+	 * Un día la lleva cuando sus franjas caben en lo que cada persona puede
+	 * elegir: a quien asiste un solo día le cuentan las de ese día; si no, las
+	 * de todos. Con más franjas que el tope no se puede pedir «una en cada», y
+	 * con la elección opcional no la lleva ninguno.
+	 *
+	 * @param int                                 $evento Event post ID.
+	 * @param array<string, array<string, int[]>> $dias   Day => time slot => workshop IDs.
+	 * @param bool                                $un_dia Whether each person comes one day only.
+	 * @return array<string, string> Day => the attribute, or an empty string.
+	 */
+	private static function compulsory_marks( int $evento, array $dias, bool $un_dia ): array {
+		$tope   = WorkshopRule::required( $evento ) ? Registrations::max_workshops( $evento ) : -1;
+		$todas  = array_sum( array_map( 'count', $dias ) );
+		$marcas = array();
+		foreach ( $dias as $dia => $franjas ) {
+			$marcas[ $dia ] = ( $un_dia ? count( $franjas ) : $todas ) <= $tope ? ' data-evt-talleres-obligatorio' : '';
+		}
+		return $marcas;
+	}
+
+	/**
 	 * What the event says about choosing, and then the rules, which add themselves.
 	 *
 	 * @param int  $evento Event post ID.
@@ -88,7 +118,7 @@ final class WorkshopTimetable {
 		$ayuda = trim( (string) get_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_HELP, true ) );
 		return '<div class="evt-ins__instrucciones form-text mb-2">'
 			. ( '' !== $ayuda ? wp_kses_post( wpautop( esc_html( $ayuda ) ) ) : '' )
-			. '<p>' . esc_html( WorkshopChoice::rules_text( Registrations::max_workshops( $evento ), $un_dia, true ) ) . '</p></div>';
+			. '<p>' . esc_html( WorkshopChoice::rules_text( Registrations::max_workshops( $evento ), $un_dia, true, WorkshopRule::required( $evento ) ) ) . '</p></div>';
 	}
 
 	/**

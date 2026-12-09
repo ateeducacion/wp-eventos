@@ -10,7 +10,7 @@ async function load() {
 
 // Dos días, dos franjas cada uno; «Radio» se da en las dos franjas del día 6.
 function slot( name, options ) {
-	return `<fieldset><input type="radio" name="evt_workshop[${ name }]" value="0" checked>${ options }</fieldset>`;
+	return `<fieldset><div class="evt-opcion"><input type="radio" name="evt_workshop[${ name }]" value="0" checked></div>${ options }</fieldset>`;
 }
 
 function option( name, id, key, more = '' ) {
@@ -46,6 +46,15 @@ function choose( field ) {
 
 function days() {
 	return Array.from( document.querySelectorAll( '[data-evt-talleres-dia]' ) );
+}
+
+function none( name ) {
+	return document.querySelector( `input[name="evt_workshop[${ name }]"][value="0"]` );
+}
+
+// Elegir es obligatorio en los días que el servidor marca.
+function compulsory() {
+	days().forEach( ( day ) => day.setAttribute( 'data-evt-talleres-obligatorio', '' ) );
 }
 
 describe( 'workshops by slot', () => {
@@ -100,6 +109,77 @@ describe( 'workshops by slot', () => {
 		choose( document.querySelector( 'input[name="evt_workshop[1]"][value="0"]' ) );
 
 		expect( input( 12 ).disabled ).toBe( true );
+	} );
+
+	it( 'where choosing is compulsory, hides «none» and asks for a workshop in each slot in view', async () => {
+		document.body.innerHTML = picker( '2027-02-06' );
+		compulsory();
+		await load();
+
+		expect( none( 0 ).closest( '.evt-opcion' ).hidden ).toBe( true );
+		expect( none( 0 ).checked ).toBe( false );
+		expect( input( 11 ).required ).toBe( true );
+		expect( input( 14 ).required ).toBe( true );
+		// El día que no se ve no pide nada, y su «ninguno» sigue marcado: es lo que vacía la franja.
+		expect( input( 15 ).required ).toBe( false );
+		expect( none( 2 ).checked ).toBe( true );
+		// Y primero hay que decir qué día se viene.
+		expect( input( '2027-02-06' ).required ).toBe( true );
+
+		// Al cambiar de día, cambia quién pide.
+		choose( input( '2027-02-13' ) );
+		expect( input( 11 ).required ).toBe( false );
+		expect( input( 15 ).required ).toBe( true );
+		expect( none( 2 ).checked ).toBe( false );
+		expect( none( 0 ).checked ).toBe( true );
+	} );
+
+	it( 'a slot with nothing left to choose falls back to «none» and asks for nothing', async () => {
+		document.body.innerHTML = picker( '', false );
+		compulsory();
+		await load();
+
+		expect( input( 15 ).required ).toBe( true );
+		expect( none( 2 ).closest( '.evt-opcion' ).hidden ).toBe( true );
+
+		// «Radio» elegido en la primera franja: en el otro día solo quedaba esa sesión.
+		choose( input( 11 ) );
+		expect( input( 15 ).disabled ).toBe( true );
+		expect( input( 15 ).required ).toBe( false );
+		expect( none( 2 ).checked ).toBe( true );
+		expect( none( 2 ).closest( '.evt-opcion' ).hidden ).toBe( false );
+		// La franja que aún tiene otro taller libre lo sigue pidiendo.
+		expect( input( 14 ).required ).toBe( true );
+	} );
+
+	it( 'in the grid, the «none» row goes only when no slot needs it', async () => {
+		document.body.innerHTML = `<fieldset data-evt-talleres><section data-evt-talleres-dia="2027-02-06" data-evt-talleres-obligatorio><table>
+			<tr><td>${ option( 0, 11, 'radio' ) }</td><td>${ option( 1, 13, 'radio' ) }</td></tr>
+			<tr class="evt-tall__ninguno">
+				<td><label class="evt-tall__celda"><input type="radio" name="evt_workshop[0]" value="0" checked></label></td>
+				<td><label class="evt-tall__celda"><input type="radio" name="evt_workshop[1]" value="0" checked></label></td>
+			</tr></table></section></fieldset>`;
+		await load();
+
+		expect( document.querySelector( '.evt-tall__ninguno' ).hidden ).toBe( true );
+		expect( none( 0 ).checked ).toBe( false );
+
+		// La otra sesión se apaga: su franja vuelve a «ninguno», y la fila con ella.
+		choose( input( 11 ) );
+		expect( document.querySelector( '.evt-tall__ninguno' ).hidden ).toBe( false );
+		expect( none( 1 ).closest( '.evt-tall__celda' ).hidden ).toBe( false );
+		expect( none( 0 ).closest( '.evt-tall__celda' ).hidden ).toBe( true );
+		expect( none( 1 ).checked ).toBe( true );
+	} );
+
+	it( 'where choosing is optional, nothing is required and «none» stays', async () => {
+		document.body.innerHTML = picker( '2027-02-06' );
+		await load();
+
+		expect( input( 11 ).required ).toBe( false );
+		expect( input( '2027-02-06' ).required ).toBe( false );
+		expect( none( 0 ).closest( '.evt-opcion' ).hidden ).toBe( false );
+		expect( none( 0 ).checked ).toBe( true );
 	} );
 
 	it( 'without the day question every day stays in view', async () => {

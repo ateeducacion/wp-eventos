@@ -225,6 +225,11 @@ jobs:
       - name: Provision environment
         run: make provision
 
+      # El plugin se instala en su última versión estable: si cambia cómo
+      # valida un snippet al guardarlo, se ve aquí y no al desplegar (ADR-0063).
+      - name: Comprobar que los snippets sobreviven al guardado de Code Snippets
+        run: make snippet-check
+
       # Plugin Check sobre un envoltorio desechable: este repositorio no es un
       # plugin (ADR-0001), pero el código que corre dentro de WordPress es el
       # mismo y las comprobaciones valen igual.

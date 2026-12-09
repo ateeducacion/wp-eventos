@@ -6,7 +6,7 @@
  * Priority: 15
  *
  * @package Evt
- * @version 0.3.0
+ * @version 0.3.1
  */
 
 // phpcs:disable
@@ -30,6 +30,80 @@ defined( 'ABSPATH' ) || exit;
 
 
 if ( \defined( 'EVT_BUNDLE_LOADED' ) ) {
+	class_exists( 'Evt\Meta\EventMetaKeys', false );
+	class_exists( 'Evt\Meta\EventMetaRegistration', false );
+	class_exists( 'Evt\Meta\ProgrammeMetaKeys', false );
+	class_exists( 'Evt\Meta\ProgrammeMetaRegistration', false );
+	class_exists( 'Evt\Meta\RegistrationMetaKeys', false );
+	class_exists( 'Evt\Domain\DateRange', false );
+	class_exists( 'Evt\Domain\ActivityInput', false );
+	class_exists( 'Evt\Domain\SignupQuestions', false );
+	class_exists( 'Evt\Domain\RegistrationInput', false );
+	class_exists( 'Evt\Domain\WorkshopChoice', false );
+	class_exists( 'Evt\Domain\EventInput', false );
+	class_exists( 'Evt\Domain\EventState', false );
+	class_exists( 'Evt\Access\EventAccess', false );
+	class_exists( 'Evt\PostType\EventPostType', false );
+	class_exists( 'Evt\PostType\SpeakerPostType', false );
+	class_exists( 'Evt\PostType\ActivityPostType', false );
+	class_exists( 'Evt\PostType\RegistrationPostType', false );
+	class_exists( 'Evt\PublicFront\ExitSignal', false );
+	class_exists( 'Evt\Centre\CentreCatalogue', false );
+	class_exists( 'Evt\Centre\CentreCatalogueSync', false );
+	class_exists( 'Evt\Centre\CentreCatalog', false );
+	class_exists( 'Evt\Meta\RegistrationMetaRegistration', false );
+	class_exists( 'Evt\Taxonomy\EventTaxonomies', false );
+	class_exists( 'Evt\PublicFront\Assets', false );
+	class_exists( 'Evt\PublicFront\Fonts', false );
+	class_exists( 'Evt\PublicFront\Shell', false );
+	class_exists( 'Evt\PublicFront\SectionIcons', false );
+	class_exists( 'Evt\PublicFront\EditLock', false );
+	class_exists( 'Evt\PublicFront\CodeEditor', false );
+	class_exists( 'Evt\PublicFront\CustomCode', false );
+	class_exists( 'Evt\PublicFront\EventList', false );
+	class_exists( 'Evt\PublicFront\View\EventListView', false );
+	class_exists( 'Evt\PublicFront\Programme', false );
+	class_exists( 'Evt\PublicFront\Participants', false );
+	class_exists( 'Evt\PublicFront\Registrations', false );
+	class_exists( 'Evt\PublicFront\CentreTypes', false );
+	class_exists( 'Evt\PublicFront\RegistrationFiles', false );
+	class_exists( 'Evt\PublicFront\Captcha', false );
+	class_exists( 'Evt\PublicFront\WorkshopRule', false );
+	class_exists( 'Evt\PublicFront\SignupForm', false );
+	class_exists( 'Evt\PublicFront\SignupMail', false );
+	class_exists( 'Evt\PublicFront\Attendance', false );
+	class_exists( 'Evt\PublicFront\EventWorkspace', false );
+	class_exists( 'Evt\PublicFront\View\PanelParts', false );
+	class_exists( 'Evt\PublicFront\View\EventSpeakersPanel', false );
+	class_exists( 'Evt\PublicFront\View\EventProgrammePanel', false );
+	class_exists( 'Evt\PublicFront\View\EventParticipantsPanel', false );
+	class_exists( 'Evt\PublicFront\View\EventSignupPanel', false );
+	class_exists( 'Evt\PublicFront\View\EventAttendancePanel', false );
+	class_exists( 'Evt\PublicFront\View\EventSectionsPanel', false );
+	class_exists( 'Evt\PublicFront\View\EventDataPanel', false );
+	class_exists( 'Evt\PublicFront\View\EventAppearancePanel', false );
+	class_exists( 'Evt\PublicFront\View\EventCodePanel', false );
+	class_exists( 'Evt\PublicFront\View\EventWorkspaceView', false );
+	class_exists( 'Evt\PublicFront\PageForm', false );
+	class_exists( 'Evt\PublicFront\View\PageFormView', false );
+	class_exists( 'Evt\PublicFront\Block\ContentBlock', false );
+	class_exists( 'Evt\PublicFront\Block\PosterBlock', false );
+	class_exists( 'Evt\PublicFront\Block\ProgrammeBlock', false );
+	class_exists( 'Evt\PublicFront\Block\SectionsBlock', false );
+	class_exists( 'Evt\PublicFront\Block\SignupBlock', false );
+	class_exists( 'Evt\PublicFront\Block\SponsorsBlock', false );
+	class_exists( 'Evt\PublicFront\Block\WorkshopTimetable', false );
+	class_exists( 'Evt\PublicFront\EventLayout', false );
+	class_exists( 'Evt\PublicFront\EventView', false );
+	class_exists( 'Evt\PublicFront\DraftNotice', false );
+	class_exists( 'Evt\PublicFront\ContactMap', false );
+	class_exists( 'Evt\PublicFront\View\EventChrome', false );
+	class_exists( 'Evt\PublicFront\Home', false );
+	class_exists( 'Evt\PublicFront\View\TimelineView', false );
+	class_exists( 'Evt\PublicFront\Timeline', false );
+	class_exists( 'Evt\Admin\EventAdmin', false );
+	class_exists( 'Evt\Admin\Settings', false );
+	class_exists( 'Evt\App', false );
 	return;
 }
 \define( 'EVT_BUNDLE_LOADED', true );
@@ -1709,6 +1783,14 @@ final class RegistrationMetaKeys {
 
 
 
+	public const WORKSHOP_OPTIONAL = 'evt_workshop_optional';
+
+
+
+
+
+
+
 	public const SIGNUP_CENTRE_TYPES = 'evt_signup_centre_types';
 
 
@@ -1776,6 +1858,7 @@ final class RegistrationMetaKeys {
 			self::WORKSHOP_WHERE,
 			self::WORKSHOP_VIEW,
 			self::WORKSHOP_ONE_DAY,
+			self::WORKSHOP_OPTIONAL,
 			self::SIGNUP_CENTRE_TYPES,
 			self::ATTENDANCE_POINTS,
 			self::CONSENT_PRIVACY,
@@ -2894,6 +2977,10 @@ namespace Evt\Domain;
 
 
 
+
+
+
+
 final class WorkshopChoice {
 
 
@@ -2920,6 +3007,11 @@ final class WorkshopChoice {
 
 
 	public const NOT_HERE = 'no_es_un_taller_del_evento';
+
+
+
+
+	public const MISSING = 'falta';
 
 
 
@@ -3012,6 +3104,35 @@ final class WorkshopChoice {
 			}
 		}
 		return '';
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	public static function missing( array $workshops, array $chosen, int $needed, int $max, bool $one_day, array $open ): bool {
+		$chosen = self::ids( $chosen );
+		if ( count( $chosen ) >= min( $needed, max( 1, $max ) ) ) {
+			return false;
+		}
+		foreach ( array_diff( self::ids( $open ), $chosen ) as $id ) {
+			if ( '' === self::check( $workshops, array_merge( $chosen, array( $id ) ), $max, $one_day ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 
@@ -3136,6 +3257,7 @@ final class WorkshopChoice {
 			self::CLASH     => 'Ha elegido dos talleres que coinciden en hora. Elija uno de los dos.',
 			self::OTHER_DAY => 'Ha elegido talleres de dos días distintos, y a este evento se asiste un solo día. Elija todos sus talleres del mismo día.',
 			self::NOT_HERE  => 'Ese taller no es de este evento.',
+			self::MISSING   => 'Le falta algún taller por elegir: en este evento es obligatorio elegir taller mientras queden plazas.',
 		);
 		return $textos[ $error ] ?? '';
 	}
@@ -3151,10 +3273,12 @@ final class WorkshopChoice {
 
 
 
-	public static function rules_text( int $max, bool $one_day = false, bool $by_slots = false ): string {
-		$cuantos = 1 === $max
-			? 'Puede elegir un taller.'
-			: sprintf( 'Puede elegir hasta %d talleres.', $max );
+
+	public static function rules_text( int $max, bool $one_day = false, bool $by_slots = false, bool $required = false ): string {
+		$cuantos = $required ? self::how_many( $max, $by_slots ) : sprintf( 'Puede elegir hasta %d talleres.', $max );
+		if ( 1 === $max ) {
+			$cuantos = $required ? 'Tiene que elegir un taller.' : 'Puede elegir un taller.';
+		}
 		if ( $one_day ) {
 			$cuantos .= ' Se asiste un solo día: todos sus talleres tienen que ser del mismo.';
 		}
@@ -3165,6 +3289,22 @@ final class WorkshopChoice {
 		return $cuantos . ' Si un taller se repite en dos horarios, apúntese solo a una sesión;'
 			. ' y no puede elegir dos talleres que coincidan en hora.'
 			. ' Mientras el plazo esté abierto puede cambiar su elección; un taller lleno deja de aparecer.';
+	}
+
+
+
+
+
+
+
+
+
+
+
+	private static function how_many( int $max, bool $by_slots ): string {
+		return $by_slots
+			? sprintf( 'Tiene que elegir %d talleres, uno por franja, mientras queden plazas.', $max )
+			: sprintf( 'Tiene que elegir al menos un taller, y puede elegir hasta %d.', $max );
 	}
 
 
@@ -5994,6 +6134,10 @@ final class RegistrationMetaRegistration {
 				'type'     => 'boolean',
 				'sanitize' => array( self::class, 'sanitize_bool' ),
 			),
+			RegistrationMetaKeys::WORKSHOP_OPTIONAL   => array(
+				'type'     => 'boolean',
+				'sanitize' => array( self::class, 'sanitize_bool' ),
+			),
 			RegistrationMetaKeys::SIGNUP_CENTRE_TYPES => array(
 				'type'     => 'string',
 				'sanitize' => array( self::class, 'sanitize_centre_types' ),
@@ -7988,6 +8132,8 @@ final class Shell {
 			'cerrar'     => '<path fill="currentColor" d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4 6.4 5Z"/>',
 
 			'reemplazar' => '<path fill="currentColor" d="M17 3l4 4-4 4V8H8a3 3 0 0 0-3 3H3a5 5 0 0 1 5-5h9V3ZM7 21l-4-4 4-4v3h9a3 3 0 0 0 3-3h2a5 5 0 0 1-5 5H7v3Z"/>',
+
+			'duplicar'   => '<path fill="currentColor" d="M8 3h11a2 2 0 0 1 2 2v11h-2V5H8V3ZM5 7h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/>',
 
 			'cargar'     => '<path fill="currentColor" d="M12 3l5 5h-3.5v6h-3V8H7l5-5ZM4 15h2v4h12v-4h2v6H4v-6Z"/>',
 		);
@@ -13218,14 +13364,14 @@ final class Captcha {
 
 
 
-	public const VERSION = '3.7.0';
+	public const VERSION = '3.8.0';
 	public const VENDOR  = array(
 		'evt-altcha'    => array(
-			'url' => 'https://cdn.jsdelivr.net/npm/altcha@3.7.0/dist/main/altcha.min.js',
-			'sri' => 'sha384-0Qr4sX6FMOZoM6rCjOpev5Wz8ONvhRJ3nrkythJ+l88RYdAXZo4xxpr2DphTK8Ut',
+			'url' => 'https://cdn.jsdelivr.net/npm/altcha@3.8.0/dist/main/altcha.min.js',
+			'sri' => 'sha384-+GO53IMWKlX9LF5/mRR/1Q2/FvuXoqiE4i4ELKmvfZSWyFsGRcDjn2Nt9c8bKquf',
 		),
 		'evt-altcha-es' => array(
-			'url' => 'https://cdn.jsdelivr.net/npm/altcha@3.7.0/dist/i18n/es-es.js',
+			'url' => 'https://cdn.jsdelivr.net/npm/altcha@3.8.0/dist/i18n/es-es.js',
 			'sri' => 'sha384-FPU1jg1nTZxuaSQvMs6QRGjdOXxG4rL7tnZ/tY0RdoKPRN0z/CZX7QjHEWzGW1pS',
 		),
 	);
@@ -13428,6 +13574,73 @@ final class Captcha {
 
 	private static function sign( string $challenge ): string {
 		return hash_hmac( 'sha256', $challenge, hash_hmac( 'sha256', 'evt_altcha', wp_salt( 'nonce' ) ) );
+	}
+}
+
+
+
+
+
+
+
+
+namespace Evt\PublicFront;
+
+use Evt\Domain\WorkshopChoice;
+use Evt\Meta\RegistrationMetaKeys;
+
+
+
+
+
+
+
+
+
+final class WorkshopRule {
+
+
+
+
+
+
+
+
+
+
+	public static function required( int $event_id ): bool {
+		return ! get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_OPTIONAL, true );
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	public static function error( int $event_id, int $registration_id, array $chosen, bool $choosing = true ): string {
+		$maximo = Registrations::max_workshops( $event_id );
+		$mapa   = Registrations::workshop_map( $event_id );
+		$un_dia = Registrations::one_day( $event_id );
+		$regla  = WorkshopChoice::check( $mapa, $chosen, $maximo, $un_dia );
+		if ( '' !== $regla || ! $choosing || ! self::required( $event_id ) ) {
+			return $regla;
+		}
+		$lista  = RegistrationMetaKeys::VIEW_LIST === SignupForm::workshop_view( $event_id );
+		$libres = wp_list_pluck( Registrations::choices( $event_id, $registration_id ), 'id' );
+
+		return WorkshopChoice::missing( $mapa, $chosen, $lista ? 1 : $maximo, $maximo, $un_dia, $libres ) ? WorkshopChoice::MISSING : '';
 	}
 }
 
@@ -13666,11 +13879,12 @@ final class SignupForm {
 
 
 
-		$talleres = self::workshops_open( $event_id ) && self::workshops_in_form( $event_id )
-			? WorkshopChoice::ids( $raw[ self::FIELD_WORKSHOP ] ?? array() )
-			: array();
+		$lleva    = self::workshops_open( $event_id ) && self::workshops_in_form( $event_id );
+		$talleres = $lleva ? WorkshopChoice::ids( $raw[ self::FIELD_WORKSHOP ] ?? array() ) : array();
 		$maximo   = Registrations::max_workshops( $event_id );
-		$regla    = WorkshopChoice::check( Registrations::workshop_map( $event_id ), $talleres, $maximo, Registrations::one_day( $event_id ) );
+
+
+		$regla = WorkshopRule::error( $event_id, 0, $talleres, $lleva );
 		if ( '' !== $regla ) {
 			self::$notice = array(
 				'level'   => 'error',
@@ -13787,7 +14001,16 @@ final class SignupForm {
 			return;
 		}
 
-		$res = Registrations::seat( $event_id, $id, WorkshopChoice::ids( $raw[ self::FIELD_WORKSHOP ] ?? array() ) );
+		$pedidos = WorkshopChoice::ids( $raw[ self::FIELD_WORKSHOP ] ?? array() );
+		if ( WorkshopChoice::MISSING === WorkshopRule::error( $event_id, $id, $pedidos ) ) {
+			self::$notice = array(
+				'level'   => 'error',
+				'message' => WorkshopChoice::why( WorkshopChoice::MISSING, Registrations::max_workshops( $event_id ) ) . ' No se ha cambiado nada.',
+			);
+			return;
+		}
+
+		$res = Registrations::seat( $event_id, $id, $pedidos );
 		if ( ! $res['ok'] ) {
 			self::$notice = array(
 				'level'   => 'error',
@@ -15074,6 +15297,15 @@ final class EventWorkspace {
 
 
 	public const ARG_NEW = 'alta';
+
+
+
+
+
+
+
+
+	public const ARG_COPY = 'copia';
 
 
 
@@ -16890,24 +17122,25 @@ final class EventWorkspace {
 			'public' => SignupForm::is_public( $event_id ),
 		);
 		$m['signup']        = array(
-			'open'            => (bool) get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_OPEN, true ),
-			'start'           => (string) get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_START, true ),
-			'end'             => (string) get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_END, true ),
-			'public'          => (bool) get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_PUBLIC, true ),
-			'workshop_open'   => (bool) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_OPEN, true ),
-			'workshop_start'  => (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_START, true ),
-			'workshop_end'    => (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_END, true ),
-			'workshop_max'    => Registrations::max_workshops( $event_id ),
-			'workshop_help'   => (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_HELP, true ),
-			'workshop_where'  => SignupForm::workshop_where( $event_id ),
-			'workshop_view'   => SignupForm::workshop_view( $event_id ),
-			'one_day'         => Registrations::one_day( $event_id ),
-			'centre_types'    => CentreTypes::of_event( $event_id ),
-			'centre_kinds'    => CentreTypes::options(),
-			'consent_privacy' => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_PRIVACY, true ),
-			'consent_image'   => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_IMAGE, true ),
-			'consent_version' => (int) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_VERSION, true ),
-			'has_signups'     => $m['q_locked'],
+			'open'              => (bool) get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_OPEN, true ),
+			'start'             => (string) get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_START, true ),
+			'end'               => (string) get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_END, true ),
+			'public'            => (bool) get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_PUBLIC, true ),
+			'workshop_open'     => (bool) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_OPEN, true ),
+			'workshop_start'    => (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_START, true ),
+			'workshop_end'      => (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_END, true ),
+			'workshop_max'      => Registrations::max_workshops( $event_id ),
+			'workshop_help'     => (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_HELP, true ),
+			'workshop_where'    => SignupForm::workshop_where( $event_id ),
+			'workshop_view'     => SignupForm::workshop_view( $event_id ),
+			'one_day'           => Registrations::one_day( $event_id ),
+			'workshop_optional' => ! WorkshopRule::required( $event_id ),
+			'centre_types'      => CentreTypes::of_event( $event_id ),
+			'centre_kinds'      => CentreTypes::options(),
+			'consent_privacy'   => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_PRIVACY, true ),
+			'consent_image'     => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_IMAGE, true ),
+			'consent_version'   => (int) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_VERSION, true ),
+			'has_signups'       => $m['q_locked'],
 		);
 		return $m;
 	}
@@ -16960,6 +17193,8 @@ final class EventWorkspace {
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_VIEW, RegistrationMetaRegistration::sanitize_workshop_view( self::field( 'evt_workshop_view' ) ) );
 		$un_dia = self::field( 'evt_workshop_one_day' );
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_ONE_DAY, '' !== $un_dia );
+		$opcional = self::field( 'evt_workshop_optional' );
+		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_OPTIONAL, '' !== $opcional );
 
 		$tipos = isset( $_POST['evt_signup_centre_types'] ) ? (array) wp_unslash( $_POST['evt_signup_centre_types'] ) : array();
 		update_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_CENTRE_TYPES, RegistrationMetaRegistration::sanitize_centre_types( $tipos ) );
@@ -17486,6 +17721,7 @@ final class EventWorkspace {
 		}
 
 		$m['edit_values'] = self::row_values( $event_id, (int) $m['edit_row'], (string) $m['panel'] );
+		$m['edit_values'] = self::copy_values( $event_id, (string) $m['panel'], (array) $m['edit_values'] );
 		if ( self::PANEL_PEOPLE === $m['panel'] && true === $m['adding'] && array() === $m['edit_values'] ) {
 			$m['edit_values'] = self::blank_registration( (array) $m['flash']['values'] );
 		}
@@ -17521,6 +17757,29 @@ final class EventWorkspace {
 		}
 
 		return $m;
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+	private static function copy_values( int $event_id, string $panel, array $values ): array {
+
+		$copia = absint( wp_unslash( $_GET[ self::ARG_COPY ] ?? 0 ) );
+		if ( self::PANEL_PROGRAMME !== $panel || array() !== $values || $copia <= 0 ) {
+			return $values;
+		}
+		$original = self::row_values( $event_id, $copia, $panel );
+
+		return array() === $original ? array() : array_merge( $original, array( 'id' => 0 ) );
 	}
 
 
@@ -18740,7 +18999,7 @@ final class EventProgrammePanel {
 		<?php
 		$edita = array() !== (array) $m['edit_values'];
 		$cajon = PanelParts::drawer(
-			$edita ? 'Editar actividad' : 'Añadir actividad',
+			self::drawer_title( (array) $m['edit_values'] ),
 			self::form( $m ),
 			EventWorkspace::url( (int) $m['event_id'], EventWorkspace::PANEL_PROGRAMME ),
 			(array) $m['flash'],
@@ -18926,6 +19185,21 @@ final class EventProgrammePanel {
 
 
 
+
+	private static function drawer_title( array $valores ): string {
+		if ( array() === $valores ) {
+			return 'Añadir actividad';
+		}
+		return (int) ( $valores['id'] ?? 0 ) > 0 ? 'Editar actividad' : 'Duplicar actividad';
+	}
+
+
+
+
+
+
+
+
 	private static function row( array $m, array $fila ): string {
 		$id     = (int) $fila['id'];
 		$titulo = '' !== trim( (string) $fila['title'] ) ? (string) $fila['title'] : '(sin título)';
@@ -18964,6 +19238,12 @@ final class EventProgrammePanel {
 						'Editar esta actividad'
 					);
 					echo $editar; 
+					$duplicar = PanelParts::icon_link(
+						EventWorkspace::url( (int) $m['event_id'], EventWorkspace::PANEL_PROGRAMME, array( EventWorkspace::ARG_COPY => $id ) ),
+						'duplicar',
+						'Duplicar esta actividad'
+					);
+					echo $duplicar; 
 					?>
 					<?php echo $borrar; ?>
 				</span>
@@ -19857,6 +20137,10 @@ final class EventSignupPanel {
 				. '<small>Nadie puede elegir dos sesiones del mismo taller ni dos talleres que coincidan en hora.</small></p>',
 			max( 1, (int) ( $a['workshop_max'] ?? 1 ) )
 		);
+		$html .= self::toggle( 'evt_workshop_optional', 'Elegir taller es opcional', ! empty( $a['workshop_optional'] ) );
+		$html .= '<p class="evt-ayuda">Sin marcar, elegir taller es <strong>obligatorio</strong> mientras queden plazas: en lista, al menos uno; '
+			. 'por franjas y en cuadrante, uno en cada franja hasta completar «Talleres por persona». Si ya no queda ninguno que pueda coger, '
+			. 'la inscripción se envía igual. Con la casilla marcada se puede enviar sin taller, y cada franja ofrece su «ninguno».</p>';
 		$vista = (string) ( $a['workshop_view'] ?? RegistrationMetaKeys::VIEW_LIST );
 		$html .= '<fieldset class="evt-campo"><legend>Cómo se enseñan los talleres a quien elige</legend>';
 		foreach ( RegistrationMetaKeys::workshop_views() as $valor => $rotulo ) {
@@ -24883,6 +25167,7 @@ use Evt\PublicFront\Captcha;
 use Evt\PublicFront\Registrations;
 use Evt\PublicFront\RegistrationFiles;
 use Evt\PublicFront\SignupForm;
+use Evt\PublicFront\WorkshopRule;
 
 
 
@@ -25342,6 +25627,34 @@ final class SignupBlock {
 
 
 
+	private static function no_workshop( int $evento, array $opciones, bool $varios ): string {
+		if ( $varios || WorkshopRule::required( $evento ) ) {
+			return '';
+		}
+		$ninguno = array() === array_filter( wp_list_pluck( $opciones, 'mine' ) );
+
+		return '<div class="evt-opcion form-check"><input class="form-check-input" type="radio" id="evt-taller-0" name="' . esc_attr( SignupForm::FIELD_WORKSHOP ) . '" value="0"' . ( $ninguno ? ' checked' : '' ) . '> <label class="form-check-label" for="evt-taller-0">No elijo taller</label></div>';
+	}
+
+
+
+
+
+
+
+
+	private static function required_mark( int $evento, bool $varios ): string {
+		return ! $varios && WorkshopRule::required( $evento ) ? ' required' : '';
+	}
+
+
+
+
+
+
+
+
+
 
 
 
@@ -25363,6 +25676,11 @@ final class SignupBlock {
 		$varios = $maximo > 1;
 		$ayuda  = trim( (string) get_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_HELP, true ) );
 
+
+
+
+		$pide = self::required_mark( $evento, $varios );
+
 		$html = '<fieldset class="evt-ins__talleres mb-3"><legend class="h5">' . ( $varios ? 'Talleres' : 'Taller' ) . '</legend>';
 
 
@@ -25370,18 +25688,15 @@ final class SignupBlock {
 		if ( '' !== $ayuda ) {
 			$html .= wp_kses_post( wpautop( esc_html( $ayuda ) ) );
 		}
-		$html .= '<p>' . esc_html( WorkshopChoice::rules_text( $maximo, Registrations::one_day( $evento ) ) ) . '</p></div>';
+		$html .= '<p>' . esc_html( WorkshopChoice::rules_text( $maximo, Registrations::one_day( $evento ), false, WorkshopRule::required( $evento ) ) ) . '</p></div>';
+		$html .= self::no_workshop( $evento, $opciones, $varios );
 
-		if ( ! $varios ) {
-			$ninguno = array() === array_filter( wp_list_pluck( $opciones, 'mine' ) );
-			$html   .= '<div class="evt-opcion form-check"><input class="form-check-input" type="radio" id="evt-taller-0" name="' . esc_attr( SignupForm::FIELD_WORKSHOP ) . '" value="0"' . ( $ninguno ? ' checked' : '' ) . '> <label class="form-check-label" for="evt-taller-0">No elijo taller</label></div>';
-		}
 		foreach ( $opciones as $taller ) {
 			$detalle = array_filter( array( $taller['when'], $taller['venue'] ), 'strlen' );
 			$html   .= sprintf(
 				'<div class="evt-opcion form-check"><input class="form-check-input" type="%5$s" id="evt-taller-%1$d" name="%6$s" value="%1$d"%2$s> <label class="form-check-label" for="evt-taller-%1$d">%3$s%7$s%4$s</label></div>',
 				$taller['id'],
-				$taller['mine'] ? ' checked' : '',
+				( $taller['mine'] ? ' checked' : '' ) . $pide,
 				esc_html( $taller['title'] ),
 				' ' . self::seats( $taller ),
 				$varios ? 'checkbox' : 'radio',
@@ -25549,6 +25864,7 @@ use Evt\Meta\RegistrationMetaKeys;
 use Evt\PublicFront\Assets;
 use Evt\PublicFront\Registrations;
 use Evt\PublicFront\SignupForm;
+use Evt\PublicFront\WorkshopRule;
 
 
 
@@ -25560,6 +25876,11 @@ use Evt\PublicFront\SignupForm;
 
 
 final class WorkshopTimetable {
+
+
+
+
+
 
 
 
@@ -25588,6 +25909,7 @@ final class WorkshopTimetable {
 		$dias    = WorkshopChoice::slots( $opciones );
 		$rotulos = self::day_labels( $dias, $opciones );
 		$varios  = count( $dias ) > 1;
+		$marcas  = self::compulsory_marks( $evento, $dias, $un_dia );
 
 		$html = '<fieldset class="evt-ins__talleres evt-tall mb-3" data-evt-talleres><legend class="h5">Talleres</legend>'
 			. self::instructions( $evento, $un_dia );
@@ -25598,7 +25920,7 @@ final class WorkshopTimetable {
 		$n = 0;
 		foreach ( $dias as $dia => $franjas ) {
 			$rotulo = implode( ' – ', array_filter( $rotulos[ $dia ], 'strlen' ) );
-			$html  .= '<section class="evt-tall__dia" data-evt-talleres-dia="' . esc_attr( (string) $dia ) . '">';
+			$html  .= '<section class="evt-tall__dia" data-evt-talleres-dia="' . esc_attr( (string) $dia ) . '"' . $marcas[ $dia ] . '>';
 			if ( $varios ) {
 				$html .= '<h3 class="evt-tall__fecha h6">' . esc_html( $rotulo ) . '</h3>';
 			}
@@ -25620,11 +25942,34 @@ final class WorkshopTimetable {
 
 
 
+
+
+
+
+
+
+	private static function compulsory_marks( int $evento, array $dias, bool $un_dia ): array {
+		$tope   = WorkshopRule::required( $evento ) ? Registrations::max_workshops( $evento ) : -1;
+		$todas  = array_sum( array_map( 'count', $dias ) );
+		$marcas = array();
+		foreach ( $dias as $dia => $franjas ) {
+			$marcas[ $dia ] = ( $un_dia ? count( $franjas ) : $todas ) <= $tope ? ' data-evt-talleres-obligatorio' : '';
+		}
+		return $marcas;
+	}
+
+
+
+
+
+
+
+
 	private static function instructions( int $evento, bool $un_dia ): string {
 		$ayuda = trim( (string) get_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_HELP, true ) );
 		return '<div class="evt-ins__instrucciones form-text mb-2">'
 			. ( '' !== $ayuda ? wp_kses_post( wpautop( esc_html( $ayuda ) ) ) : '' )
-			. '<p>' . esc_html( WorkshopChoice::rules_text( Registrations::max_workshops( $evento ), $un_dia, true ) ) . '</p></div>';
+			. '<p>' . esc_html( WorkshopChoice::rules_text( Registrations::max_workshops( $evento ), $un_dia, true, WorkshopRule::required( $evento ) ) ) . '</p></div>';
 	}
 
 
@@ -33070,6 +33415,9 @@ body .swal2-container { z-index: 100010; }
 }
 
 /* Toda la celda es el botón: en un móvil el círculo solo es poco blanco. */
+/* Lo que el guion esconde —otro día, un «ninguno» que no se ofrece— se va de
+   verdad: las celdas tienen su `display` y le ganarían al atributo. */
+.evt-tall [hidden] { display: none !important; }
 .evt-tall__celda {
 	display: flex;
 	flex-direction: column;
@@ -35445,7 +35793,11 @@ body .swal2-container { z-index: 100010; }
  * - si se asiste un solo día, se pregunta primero cuál y solo salen sus
  *   franjas; lo marcado en otro día se desmarca;
  * - un taller que se da en varias franjas se hace en una: al elegirlo, deja de
- *   poder marcarse en las demás.
+ *   poder marcarse en las demás;
+ * - donde elegir es obligatorio (`data-evt-talleres-obligatorio` en el día), el
+ *   «ninguno» de cada franja no se ofrece y el navegador pide un taller en cada
+ *   una antes de enviar. La franja que no tiene nada que se pueda marcar se
+ *   queda en «ninguno» y no pide nada: obligatorio no es imposible.
  */
 ( function () {
 	document.querySelectorAll( \'[data-evt-talleres]\' ).forEach( function ( caja ) {
@@ -35469,6 +35821,43 @@ body .swal2-container { z-index: 100010; }
 					campo.disabled = ! campo.checked && elegidos.indexOf( campo.getAttribute( \'data-evt-taller\' ) ) >= 0;
 				}
 			} );
+			exige( todos );
+		}
+
+		// Donde elegir es obligatorio, cada franja pide su taller y deja de
+		// ofrecer «ninguno». Menos la que no tiene nada que marcar —todo completo,
+		// o solo queda otra sesión de lo ya elegido—: esa se queda en «ninguno»,
+		// a la vista, y no pide nada. Si pidiera, el navegador no dejaría enviar
+		// y no tendría dónde decir por qué: «ninguno» sigue siendo de su grupo.
+		function exige( todos ) {
+			dias.forEach( function ( seccion ) {
+				var obligatorio = seccion.hasAttribute( \'data-evt-talleres-obligatorio\' );
+				seccion.querySelectorAll( \'input[type="radio"][value="0"]\' ).forEach( function ( ninguno ) {
+					var franja = todos.filter( function ( campo ) {
+						return campo.name === ninguno.name;
+					} );
+					var hay = franja.some( function ( campo ) {
+						return ! campo.disabled;
+					} );
+					var pide = obligatorio && ! seccion.hidden && hay;
+					franja.forEach( function ( campo ) {
+						campo.required = pide;
+					} );
+					if ( ! obligatorio ) {
+						return;
+					}
+					ninguno.closest( \'.evt-tall__celda, .evt-opcion\' ).hidden = hay;
+					if ( pide ) {
+						ninguno.checked = false;
+					} else if ( ! hay ) {
+						ninguno.checked = true;
+					}
+				} );
+				// En el cuadrante «ninguno» es una fila: se va cuando no queda ninguna celda.
+				seccion.querySelectorAll( \'.evt-tall__ninguno\' ).forEach( function ( fila ) {
+					fila.hidden = ! fila.querySelector( \'.evt-tall__celda:not([hidden])\' );
+				} );
+			} );
 		}
 
 		function elige( dia ) {
@@ -35488,6 +35877,10 @@ body .swal2-container { z-index: 100010; }
 		if ( selector && dias.length > 1 ) {
 			var marcado = selector.querySelector( \'input:checked\' );
 			selector.hidden = false;
+			// Si algún día pide taller, primero hay que decir cuál se viene.
+			selector.querySelectorAll( \'input\' ).forEach( function ( campo ) {
+				campo.required = !! caja.querySelector( \'[data-evt-talleres-obligatorio]\' );
+			} );
 			elige( marcado ? marcado.value : \'\' );
 			selector.addEventListener( \'change\', function ( e ) {
 				elige( e.target.value );

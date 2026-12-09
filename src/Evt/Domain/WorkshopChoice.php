@@ -24,6 +24,10 @@ namespace Evt\Domain;
  * jornada que se repite en dos sedes, cada una en su fecha, no quiere a nadie
  * con un taller en cada una.
  *
+ * Y otra que es del evento salvo que diga lo contrario (ADR-0062): **elegir es
+ * obligatorio** mientras se pueda. {@see self::missing()} dice si a una
+ * elección le falta un taller que la persona todavía podía coger.
+ *
  * {@see self::slots()} ordena los talleres por día y franja horaria, que es
  * como se enseñan para elegir cuando el evento lo pide; no añade ninguna regla:
  * dos talleres de la misma franja ya chocaban por la hora.
@@ -61,6 +65,11 @@ final class WorkshopChoice {
 	 * Not a workshop of this event.
 	 */
 	public const NOT_HERE = 'no_es_un_taller_del_evento';
+
+	/**
+	 * Fewer workshops than this person had to choose, and could.
+	 */
+	public const MISSING = 'falta';
 
 	/**
 	 * The workshop IDs a stored or submitted value holds, in order, without repeats.
@@ -153,6 +162,35 @@ final class WorkshopChoice {
 			}
 		}
 		return '';
+	}
+
+	/**
+	 * Whether a choice is short of a workshop this person still could take.
+	 *
+	 * «Obligatorio» no puede ser «imposible»: a quien ya no le cabe ninguno más
+	 * —porque no quedan plazas, o porque lo que queda choca con lo que tiene o
+	 * es de otro día— no le falta nada. Por eso no se cuenta: se prueba a
+	 * añadir cada taller con plaza y se mira si las reglas lo dejarían.
+	 *
+	 * @param array<int, array<string, string>> $workshops Workshops of the event: id => {title, date, start, end}.
+	 * @param int[]                             $chosen    Workshop IDs chosen.
+	 * @param int                               $needed    How many this person has to choose.
+	 * @param int                               $max       How many may be chosen.
+	 * @param bool                              $one_day   Whether every workshop has to be on the same day.
+	 * @param int[]                             $open      Workshops with a seat for this person.
+	 * @return bool
+	 */
+	public static function missing( array $workshops, array $chosen, int $needed, int $max, bool $one_day, array $open ): bool {
+		$chosen = self::ids( $chosen );
+		if ( count( $chosen ) >= min( $needed, max( 1, $max ) ) ) {
+			return false;
+		}
+		foreach ( array_diff( self::ids( $open ), $chosen ) as $id ) {
+			if ( '' === self::check( $workshops, array_merge( $chosen, array( $id ) ), $max, $one_day ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -277,6 +315,7 @@ final class WorkshopChoice {
 			self::CLASH     => 'Ha elegido dos talleres que coinciden en hora. Elija uno de los dos.',
 			self::OTHER_DAY => 'Ha elegido talleres de dos días distintos, y a este evento se asiste un solo día. Elija todos sus talleres del mismo día.',
 			self::NOT_HERE  => 'Ese taller no es de este evento.',
+			self::MISSING   => 'Le falta algún taller por elegir: en este evento es obligatorio elegir taller mientras queden plazas.',
 		);
 		return $textos[ $error ] ?? '';
 	}
@@ -290,12 +329,14 @@ final class WorkshopChoice {
 	 * @param int  $max      How many may be chosen.
 	 * @param bool $one_day  Whether every workshop has to be on the same day.
 	 * @param bool $by_slots Whether they are shown by time slot.
+	 * @param bool $required Whether choosing is compulsory (ADR-0062).
 	 * @return string
 	 */
-	public static function rules_text( int $max, bool $one_day = false, bool $by_slots = false ): string {
-		$cuantos = 1 === $max
-			? 'Puede elegir un taller.'
-			: sprintf( 'Puede elegir hasta %d talleres.', $max );
+	public static function rules_text( int $max, bool $one_day = false, bool $by_slots = false, bool $required = false ): string {
+		$cuantos = $required ? self::how_many( $max, $by_slots ) : sprintf( 'Puede elegir hasta %d talleres.', $max );
+		if ( 1 === $max ) {
+			$cuantos = $required ? 'Tiene que elegir un taller.' : 'Puede elegir un taller.';
+		}
 		if ( $one_day ) {
 			$cuantos .= ' Se asiste un solo día: todos sus talleres tienen que ser del mismo.';
 		}
@@ -306,6 +347,22 @@ final class WorkshopChoice {
 		return $cuantos . ' Si un taller se repite en dos horarios, apúntese solo a una sesión;'
 			. ' y no puede elegir dos talleres que coincidan en hora.'
 			. ' Mientras el plazo esté abierto puede cambiar su elección; un taller lleno deja de aparecer.';
+	}
+
+	/**
+	 * How many workshops have to be chosen, said for somebody choosing several.
+	 *
+	 * En lista basta con uno: ahí «Talleres por persona» es un tope. Por
+	 * franjas es la cuenta: uno en cada una, mientras quepa.
+	 *
+	 * @param int  $max      How many may be chosen.
+	 * @param bool $by_slots Whether they are shown by time slot.
+	 * @return string
+	 */
+	private static function how_many( int $max, bool $by_slots ): string {
+		return $by_slots
+			? sprintf( 'Tiene que elegir %d talleres, uno por franja, mientras queden plazas.', $max )
+			: sprintf( 'Tiene que elegir al menos un taller, y puede elegir hasta %d.', $max );
 	}
 
 	/**

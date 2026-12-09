@@ -219,6 +219,14 @@ final class RegistrationMetaKeys {
 	public const WORKSHOP_ONE_DAY = 'evt_workshop_one_day';
 
 	/**
+	 * Whether a signup may go without a workshop (ADR-0062).
+	 *
+	 * Al revés de como se pregunta, a propósito: sin el ajuste, elegir taller
+	 * es **obligatorio**, que es lo que casi todos los eventos quieren.
+	 */
+	public const WORKSHOP_OPTIONAL = 'evt_workshop_optional';
+
+	/**
 	 * The kinds of centre that may sign up, as the catalogue names them (ADR-0061).
 	 *
 	 * Separados por comas —«CEIP,CEO»—; vacío, cualquier centro. Los tipos
@@ -291,6 +299,7 @@ final class RegistrationMetaKeys {
 			self::WORKSHOP_WHERE,
 			self::WORKSHOP_VIEW,
 			self::WORKSHOP_ONE_DAY,
+			self::WORKSHOP_OPTIONAL,
 			self::SIGNUP_CENTRE_TYPES,
 			self::ATTENDANCE_POINTS,
 			self::CONSENT_PRIVACY,

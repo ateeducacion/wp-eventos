@@ -1368,6 +1368,7 @@ class Test_Event_Workspace extends WP_UnitTestCase {
 
 		$this->assertSame( 'lista', \Evt\PublicFront\SignupForm::workshop_view( $evento ), 'un evento que no dice nada sigue como estaba' );
 		$this->assertFalse( \Evt\PublicFront\Registrations::one_day( $evento ) );
+		$this->assertTrue( \Evt\PublicFront\WorkshopRule::required( $evento ), 'y elegir taller es obligatorio (ADR-0062)' );
 
 		$this->submit(
 			$uid,
@@ -1375,12 +1376,14 @@ class Test_Event_Workspace extends WP_UnitTestCase {
 			$evento,
 			0,
 			array(
-				'evt_workshop_view'    => 'cuadrante',
-				'evt_workshop_one_day' => '1',
+				'evt_workshop_view'     => 'cuadrante',
+				'evt_workshop_one_day'  => '1',
+				'evt_workshop_optional' => '1',
 			)
 		);
 		$this->assertSame( 'cuadrante', \Evt\PublicFront\SignupForm::workshop_view( $evento ) );
 		$this->assertTrue( \Evt\PublicFront\Registrations::one_day( $evento ) );
+		$this->assertFalse( \Evt\PublicFront\WorkshopRule::required( $evento ) );
 
 		$this->acting_as( $uid );
 		$_GET[ EventWorkspace::ARG_EVENT ] = (string) $evento;
@@ -1389,11 +1392,14 @@ class Test_Event_Workspace extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Cómo se enseñan los talleres a quien elige', $html );
 		$this->assertStringContainsString( 'name="evt_workshop_view" value="cuadrante" checked', $html );
 		$this->assertMatchesRegularExpression( '/name="evt_workshop_one_day" value="1"\s+checked/', $html );
+		$this->assertMatchesRegularExpression( '/name="evt_workshop_optional" value="1"\s+checked/', $html );
+		$this->assertStringContainsString( 'Elegir taller es opcional', $html );
 
 		// Un valor que no es de la lista vuelve a la lista; y la casilla sin marcar apaga la regla.
 		$this->submit( $uid, EventWorkspace::PANEL_SIGNUP, $evento, 0, array( 'evt_workshop_view' => 'cualquier-cosa' ) );
 		$this->assertSame( 'lista', \Evt\PublicFront\SignupForm::workshop_view( $evento ) );
 		$this->assertFalse( \Evt\PublicFront\Registrations::one_day( $evento ) );
+		$this->assertTrue( \Evt\PublicFront\WorkshopRule::required( $evento ), 'y sin la casilla vuelve a ser obligatorio' );
 	}
 
 	/**

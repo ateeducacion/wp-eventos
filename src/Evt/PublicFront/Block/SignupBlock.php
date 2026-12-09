@@ -16,6 +16,7 @@ use Evt\PublicFront\Captcha;
 use Evt\PublicFront\Registrations;
 use Evt\PublicFront\RegistrationFiles;
 use Evt\PublicFront\SignupForm;
+use Evt\PublicFront\WorkshopRule;
 
 /**
  * El formulario de inscripción, en la sección de tipo `inscripcion`.
@@ -468,6 +469,34 @@ final class SignupBlock {
 	}
 
 	/**
+	 * The «No elijo taller» option of the one-workshop list, where choosing is optional.
+	 *
+	 * @param int                              $evento   Event post ID.
+	 * @param array<int, array<string, mixed>> $opciones Workshops on offer.
+	 * @param bool                             $varios   Whether several can be chosen.
+	 * @return string
+	 */
+	private static function no_workshop( int $evento, array $opciones, bool $varios ): string {
+		if ( $varios || WorkshopRule::required( $evento ) ) {
+			return '';
+		}
+		$ninguno = array() === array_filter( wp_list_pluck( $opciones, 'mine' ) );
+
+		return '<div class="evt-opcion form-check"><input class="form-check-input" type="radio" id="evt-taller-0" name="' . esc_attr( SignupForm::FIELD_WORKSHOP ) . '" value="0"' . ( $ninguno ? ' checked' : '' ) . '> <label class="form-check-label" for="evt-taller-0">No elijo taller</label></div>';
+	}
+
+	/**
+	 * The `required` attribute of the one-workshop list, where choosing is compulsory.
+	 *
+	 * @param int  $evento Event post ID.
+	 * @param bool $varios Whether several can be chosen.
+	 * @return string
+	 */
+	private static function required_mark( int $evento, bool $varios ): string {
+		return ! $varios && WorkshopRule::required( $evento ) ? ' required' : '';
+	}
+
+	/**
 	 * The workshops still choosable, when the window is open.
 	 *
 	 * Un taller lleno no sale. Que no salga **no es el control**: la página se
@@ -495,6 +524,11 @@ final class SignupBlock {
 		$maximo = Registrations::max_workshops( $evento );
 		$varios = $maximo > 1;
 		$ayuda  = trim( (string) get_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_HELP, true ) );
+		// Elegir es obligatorio salvo que el evento diga otra cosa (ADR-0062):
+		// con un solo taller por persona, «No elijo taller» no se ofrece y el
+		// navegador pide uno. Con varios no hay nada nativo que lo pida, y lo
+		// dice el servidor.
+		$pide = self::required_mark( $evento, $varios );
 
 		$html = '<fieldset class="evt-ins__talleres mb-3"><legend class="h5">' . ( $varios ? 'Talleres' : 'Taller' ) . '</legend>';
 		// Las instrucciones, antes de la lista: las reglas que el aplicativo hace
@@ -503,18 +537,15 @@ final class SignupBlock {
 		if ( '' !== $ayuda ) {
 			$html .= wp_kses_post( wpautop( esc_html( $ayuda ) ) );
 		}
-		$html .= '<p>' . esc_html( WorkshopChoice::rules_text( $maximo, Registrations::one_day( $evento ) ) ) . '</p></div>';
+		$html .= '<p>' . esc_html( WorkshopChoice::rules_text( $maximo, Registrations::one_day( $evento ), false, WorkshopRule::required( $evento ) ) ) . '</p></div>';
+		$html .= self::no_workshop( $evento, $opciones, $varios );
 
-		if ( ! $varios ) {
-			$ninguno = array() === array_filter( wp_list_pluck( $opciones, 'mine' ) );
-			$html   .= '<div class="evt-opcion form-check"><input class="form-check-input" type="radio" id="evt-taller-0" name="' . esc_attr( SignupForm::FIELD_WORKSHOP ) . '" value="0"' . ( $ninguno ? ' checked' : '' ) . '> <label class="form-check-label" for="evt-taller-0">No elijo taller</label></div>';
-		}
 		foreach ( $opciones as $taller ) {
 			$detalle = array_filter( array( $taller['when'], $taller['venue'] ), 'strlen' );
 			$html   .= sprintf(
 				'<div class="evt-opcion form-check"><input class="form-check-input" type="%5$s" id="evt-taller-%1$d" name="%6$s" value="%1$d"%2$s> <label class="form-check-label" for="evt-taller-%1$d">%3$s%7$s%4$s</label></div>',
 				$taller['id'],
-				$taller['mine'] ? ' checked' : '',
+				( $taller['mine'] ? ' checked' : '' ) . $pide,
 				esc_html( $taller['title'] ),
 				' ' . self::seats( $taller ),
 				$varios ? 'checkbox' : 'radio',

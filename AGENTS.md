@@ -52,7 +52,9 @@ el formulario es un núcleo fijo más unas pocas preguntas por evento (ADR-0031)
 una inscripción es un `evt_registration` colgado del evento (ADR-0032) y elegir
 taller tiene aforo duro y cambio hasta el cierre (ADR-0033); cada persona
 puede elegir varios talleres, sin repetir taller ni solaparse (ADR-0050), en
-lista, por franjas o en cuadrante según diga el evento (ADR-0060). Al
+lista, por franjas o en cuadrante según diga el evento (ADR-0060), y elegir es
+obligatorio mientras queden plazas salvo que el evento lo haga opcional
+(ADR-0062). Al
 inscribirse llega un correo con el enlace personal (ADR-0051), la organización
 puede inscribir a alguien (ADR-0052) y la asistencia se marca con un QR por
 punto de control (ADR-0053). **No se lee nada del gestor de formularios
@@ -123,7 +125,7 @@ src/Evt/
 │   ├── ActivityInput.php          Valida el alta/edición de ponentes y actividades
 │   ├── RegistrationInput.php      Valida el núcleo fijo de la inscripción (ADR-0031)
 │   ├── SignupQuestions.php        Las preguntas de cada evento y sus respuestas
-│   └── WorkshopChoice.php         Cuántos talleres, sin repetir taller ni solaparse (ADR-0050); por franjas y un solo día (ADR-0060)
+│   └── WorkshopChoice.php         Cuántos talleres, sin repetir taller ni solaparse (ADR-0050); por franjas y un solo día (ADR-0060); obligatorio mientras se pueda (ADR-0062)
 │
 ├── Access/EventAccess.php         Único guardián: quién abre y edita qué, acotado por ámbito (map_meta_cap)
 │
@@ -155,6 +157,7 @@ src/Evt/
 │   ├── CentreTypes.php            Los tipos de centro que admite un evento, tal como los nombra el catálogo (ADR-0061)
 │   ├── RegistrationFiles.php      Documentos de una inscripción: fuera de la biblioteca de medios (ADR-0036)
 │   ├── Captcha.php                ALTCHA para la inscripción sin sesión (ADR-0040)
+│   ├── WorkshopRule.php           Si elegir taller es obligatorio en un evento, y cuándo a una elección le falta alguno (ADR-0062)
 │   ├── SignupForm.php             El formulario público de inscripción y su envío
 │   ├── SignupMail.php             El único sitio que manda correo: la confirmación con el enlace (ADR-0051)
 │   ├── Attendance.php             Asistencia: puntos con QR, marcas a mano, CSV y hoja de firmas (ADR-0053)
@@ -263,7 +266,11 @@ simplemente no llegaría a producción, en silencio.
 donde el bundler inyecta la guarda `EVT_BUNDLE_LOADED`, que evita que el
 segundo `eval()` de Code Snippets muera con «Cannot redeclare class». Es una
 constante y no un `class_exists()` a propósito: PHP resuelve pronto las clases
-sin padre y `App` ya existiría en la primera pasada.
+sin padre y `App` ya existiría en la primera pasada. Dentro de esa guarda el
+bundler escribe además un `class_exists( '…', false )` por cada clase del
+bundle: no es código para PHP sino para el validador de Code Snippets 4, que
+sin eso guarda el snippet **desactivado**
+([ADR-0063](docs/adr/ADR-0063-el-bundle-nombra-sus-clases-para-el-validador-de-code-snippets.md)).
 
 **El bundle sale sin comentarios**: el empaquetador se los quita con el
 analizador léxico de PHP —no con expresiones regulares— para que el snippet sea

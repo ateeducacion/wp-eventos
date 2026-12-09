@@ -54,6 +54,7 @@ return array(
 	'PublicFront/CentreTypes.php',
 	'PublicFront/RegistrationFiles.php',
 	'PublicFront/Captcha.php',
+	'PublicFront/WorkshopRule.php',
 	'PublicFront/SignupForm.php',
 	'PublicFront/SignupMail.php',
 	'PublicFront/Attendance.php',

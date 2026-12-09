@@ -1366,6 +1366,9 @@
 }
 
 /* Toda la celda es el botón: en un móvil el círculo solo es poco blanco. */
+/* Lo que el guion esconde —otro día, un «ninguno» que no se ofrece— se va de
+   verdad: las celdas tienen su `display` y le ganarían al atributo. */
+.evt-tall [hidden] { display: none !important; }
 .evt-tall__celda {
 	display: flex;
 	flex-direction: column;

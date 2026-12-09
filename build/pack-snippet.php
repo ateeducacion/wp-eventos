@@ -55,7 +55,54 @@ HDR;
 
 $header = str_replace( '{{VERSION}}', $evt_version[1], $header );
 
-$body = '';
+/**
+ * Placeholder, inside the double-eval guard, for the classes the bundle declares.
+ */
+const EVT_DECLARED_MARK = "\t// @@EVT_DECLARED_CLASSES@@";
+
+/**
+ * The fully qualified names of the classes a unit declares.
+ *
+ * Con el analizador léxico y no con una expresión regular, por lo mismo que
+ * los comentarios: `Foo::class` y `new class` llevan la palabra y no declaran
+ * nada, y dentro de una cadena puede haber cualquier cosa.
+ *
+ * @param string $code One source file, without its opening tag.
+ * @return string[]
+ */
+function evt_declared_classes( string $code ): array {
+	$tokens    = array_values(
+		array_filter(
+			token_get_all( '<?php ' . $code ),
+			static function ( $token ) {
+				return ! is_array( $token ) || T_WHITESPACE !== $token[0];
+			}
+		)
+	);
+	$namespace = '';
+	$classes   = array();
+
+	foreach ( $tokens as $i => $token ) {
+		if ( ! is_array( $token ) ) {
+			continue;
+		}
+		$next = $tokens[ $i + 1 ] ?? '';
+		if ( T_NAMESPACE === $token[0] && is_array( $next ) && in_array( $next[0], array( T_STRING, T_NAME_QUALIFIED ), true ) ) {
+			$namespace = $next[1] . '\\';
+			continue;
+		}
+		$prev = $tokens[ $i - 1 ] ?? '';
+		if ( T_CLASS === $token[0] && is_array( $next ) && T_STRING === $next[0]
+			&& ! ( is_array( $prev ) && in_array( $prev[0], array( T_DOUBLE_COLON, T_NEW ), true ) ) ) {
+			$classes[] = $namespace . $next[1];
+		}
+	}
+
+	return $classes;
+}
+
+$body     = '';
+$declared = array();
 foreach ( $order as $rel ) {
 	$path = $src_dir . '/' . $rel;
 	if ( ! is_readable( $path ) ) {
@@ -77,7 +124,7 @@ foreach ( $order as $rel ) {
 	if ( $rel === $order[0] ) {
 		$code = preg_replace(
 			'/^namespace [^;]+;/m',
-			"$0\n\n// La guarda de acceso directo va AQUÍ y no en la cabecera: antes de un\n// `namespace` no puede haber ninguna sentencia, y el bundle empieza por el\n// suyo. Code Snippets evalúa este código, no lo incluye, así que no hay\n// acceso directo que valga; va igual por si el fichero acaba servido.\ndefined( 'ABSPATH' ) || exit;\n\n// Code Snippets vuelve a evaluar un snippet activo al guardarlo: si el\n// bundle ya se cargó hay que salir, o el segundo eval() muere redeclarando\n// clases. Una constante, porque class_exists() ya es cierto al compilar.\nif ( \\defined( 'EVT_BUNDLE_LOADED' ) ) {\n\treturn;\n}\n\\define( 'EVT_BUNDLE_LOADED', true );",
+			"$0\n\n// La guarda de acceso directo va AQUÍ y no en la cabecera: antes de un\n// `namespace` no puede haber ninguna sentencia, y el bundle empieza por el\n// suyo. Code Snippets evalúa este código, no lo incluye, así que no hay\n// acceso directo que valga; va igual por si el fichero acaba servido.\ndefined( 'ABSPATH' ) || exit;\n\n// Code Snippets vuelve a evaluar un snippet activo al guardarlo: si el\n// bundle ya se cargó hay que salir, o el segundo eval() muere redeclarando\n// clases. Una constante, porque class_exists() ya es cierto al compilar.\nif ( \\defined( 'EVT_BUNDLE_LOADED' ) ) {\n" . EVT_DECLARED_MARK . "\n\treturn;\n}\n\\define( 'EVT_BUNDLE_LOADED', true );",
 			(string) $code,
 			1,
 			$n
@@ -87,8 +134,28 @@ foreach ( $order as $rel ) {
 			exit( 1 );
 		}
 	}
-	$body .= "\n// ---- src/Evt/{$rel} ----\n";
-	$body .= trim( $code ) . "\n";
+	$declared = array_merge( $declared, evt_declared_classes( (string) $code ) );
+	$body    .= "\n// ---- src/Evt/{$rel} ----\n";
+	$body    .= trim( $code ) . "\n";
+}
+
+// Desde la versión 4, el validador de Code Snippets compara las clases de un
+// snippet por su nombre completo con las ya declaradas. Al guardar un snippet
+// activo lo están todas —el bundle ya corrió en esa petición—, lo da por
+// «Cannot redeclare class» sin llegar a evaluar nada y lo guarda DESACTIVADO.
+// La constante de arriba no la ve: solo entiende un `class_exists( '…' )` con
+// el nombre escrito, y uno por clase. Van dentro de la guarda, que es donde
+// son verdad y donde no se ejecutan más que en esa segunda pasada. Tienen que
+// ir sin barra delante y con el nombre en barras simples: el validador busca
+// la palabra `class_exists` y lee la cadena tal cual está escrita.
+$exceptions = array();
+foreach ( $declared as $class ) {
+	$exceptions[] = "\tclass_exists( '{$class}', false );";
+}
+$body = str_replace( EVT_DECLARED_MARK, implode( "\n", $exceptions ), $body, $n );
+if ( 1 !== $n || array() === $exceptions ) {
+	fwrite( STDERR, "The double-eval guard did not get its list of classes.\n" );
+	exit( 1 );
 }
 
 // Los assets viajan dentro del bundle: en producción no hay repositorio en
