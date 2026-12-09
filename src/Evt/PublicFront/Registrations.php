@@ -948,7 +948,7 @@ final class Registrations {
 	 * @return array{ok:bool, errors:string[], core:array<string, mixed>, answers:array<string, mixed>}
 	 */
 	public static function validate( int $event_id, array $raw, array $answers ): array {
-		$nucleo     = RegistrationInput::core( $raw, self::centres() );
+		$nucleo     = RegistrationInput::core( $raw, self::centres( $event_id ) );
 		$preguntas  = self::questions( $event_id );
 		$contestado = SignupQuestions::answers( $preguntas, $answers );
 
@@ -967,9 +967,14 @@ final class Registrations {
 	 * mediante el filtro `evt_centres`, cuyo contrato exige un mapa asociativo
 	 * de código oficial de 8 dígitos a denominación.
 	 *
+	 * Con un evento que solo admite unos tipos de centro (ADR-0061), quedan
+	 * los de esos tipos ({@see CentreTypes}). Sin evento, el catálogo entero:
+	 * es el que usa la organización, que puede inscribir a quien haga falta.
+	 *
+	 * @param int $event_id Event whose signup form asks; 0 for the whole catalogue.
 	 * @return array<string, string> Map of 8-digit code => name.
 	 */
-	public static function centres(): array {
+	public static function centres( int $event_id = 0 ): array {
 		/**
 		 * Filter the catalogue of centres.
 		 *
@@ -990,6 +995,7 @@ final class Registrations {
 				$out[ $codigo ] = $denominacion;
 			}
 		}
-		return $out;
+
+		return $event_id > 0 ? CentreTypes::admitted( $event_id, $out ) : $out;
 	}
 }

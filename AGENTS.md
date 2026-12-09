@@ -137,7 +137,7 @@ src/Evt/
 ├── Centre/                        Catálogo externo de centros, cacheado (ADR-0037)
 │   ├── CentreCatalogue.php        La copia local
 │   ├── CentreCatalogueSync.php    La sincronización con manifiesto y SHA-256
-│   └── CentreCatalog.php          Contesta al filtro evt_centres desde la copia local
+│   └── CentreCatalog.php          Contesta a los filtros evt_centres y evt_centre_types desde la copia local (ADR-0061)
 │
 ├── PublicFront/                   Todo lo que se pinta fuera del escritorio
 │   ├── ExitSignal.php             Sustituye a exit() en los tests
@@ -152,6 +152,7 @@ src/Evt/
 │   ├── Programme.php              Ponentes y actividades de un evento: leer y escribir
 │   ├── Participants.php           Inscritos: el filtro evt_participants, la búsqueda y el CSV
 │   ├── Registrations.php          Inscripciones: guardar, leer, corregir, borrar y tomar plaza de taller
+│   ├── CentreTypes.php            Los tipos de centro que admite un evento, tal como los nombra el catálogo (ADR-0061)
 │   ├── RegistrationFiles.php      Documentos de una inscripción: fuera de la biblioteca de medios (ADR-0036)
 │   ├── Captcha.php                ALTCHA para la inscripción sin sesión (ADR-0040)
 │   ├── SignupForm.php             El formulario público de inscripción y su envío

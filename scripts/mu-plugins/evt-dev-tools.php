@@ -544,6 +544,29 @@ if ( ! function_exists( 'evt_dev_centres' ) ) {
 }
 add_filter( 'evt_centres', 'evt_dev_centres' );
 
+if ( ! function_exists( 'evt_dev_centre_types' ) ) {
+	/**
+	 * What kind of centre each made-up one is, to try the limit by kind (ADR-0061).
+	 *
+	 * @param array<string, string> $tipos Kinds so far, by centre code.
+	 * @return array<string, string>
+	 */
+	function evt_dev_centre_types( array $tipos ): array {
+		if ( array() !== $tipos ) {
+			return $tipos;
+		}
+		return array(
+			'00000001' => 'CEIP',
+			'00000002' => 'CEIP',
+			'00000003' => 'CEIP',
+			'00000004' => 'CEO',
+			'00000005' => 'IES',
+			'00000006' => 'IES',
+		);
+	}
+}
+add_filter( 'evt_centre_types', 'evt_dev_centre_types' );
+
 /*
  * -----------------------------------------------------------------------------
  * El armazón de la página pública, para poder verlo en desarrollo

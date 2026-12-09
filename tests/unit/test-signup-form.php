@@ -10,6 +10,7 @@ use Evt\Meta\ProgrammeMetaKeys;
 use Evt\Meta\RegistrationMetaKeys;
 use Evt\PublicFront\Block\SignupBlock;
 use Evt\PublicFront\Programme;
+use Evt\PublicFront\CentreTypes;
 use Evt\PublicFront\Registrations;
 use Evt\PublicFront\Captcha;
 use Evt\PublicFront\SignupForm;
@@ -684,5 +685,97 @@ class Test_Signup_Form extends WP_UnitTestCase {
 		unset( $_GET[ SignupForm::ARG_TOKEN ] );
 		$this->assertStringContainsString( 'name="' . SignupForm::FIELD_WORKSHOP, $html );
 		$this->assertStringContainsString( 'Quedan 20 de 20 plazas', $html );
+	}
+
+	// ─── solo unos tipos de centro (ADR-0061) ──────────────────────────────
+
+	/**
+	 * De qué tipo es cada centro del catálogo de estos tests.
+	 */
+	private function con_tipos(): void {
+		add_filter(
+			'evt_centre_types',
+			static function (): array {
+				return array(
+					'38000001' => 'CEIP',
+					'38000002' => ' IES ',
+					'38000009' => array( 'esto no es un tipo' ),
+				);
+			}
+		);
+	}
+
+	/**
+	 * Un evento solo para unos tipos de centro ofrece esos centros, y lo dice.
+	 */
+	public function test_an_event_for_some_kinds_of_centre_offers_only_those() {
+		list( $evento ) = $this->evento_abierto();
+		$this->con_tipos();
+
+		$this->assertSame( array(), CentreTypes::of_event( $evento ) );
+		$this->assertSame( '', CentreTypes::text( $evento ) );
+		$this->assertStringContainsString( 'IES El Mirador', $this->pintar( $evento ), 'sin decir nada, cualquier centro' );
+		$this->assertSame( array( 'CEIP', 'IES' ), CentreTypes::options(), 'los tipos que hay, limpios y en orden' );
+
+		update_post_meta( $evento, RegistrationMetaKeys::SIGNUP_CENTRE_TYPES, 'CEIP,CEO' );
+
+		$html = $this->pintar( $evento );
+		$this->assertStringContainsString( '<option value="38000001">CEIP El Molino</option>', $html );
+		$this->assertStringNotContainsString( 'IES El Mirador', $html );
+		$this->assertStringContainsString( 'Este evento es solo para centros de tipo CEIP y CEO.', $html );
+		$this->assertSame( array( '38000001' => 'CEIP El Molino' ), Registrations::centres( $evento ) );
+		$this->assertCount( 2, Registrations::centres(), 'la organización sigue teniendo el catálogo entero' );
+	}
+
+	/**
+	 * Un centro de otro tipo colado en el envío no se inscribe, y se dice por qué.
+	 */
+	public function test_a_centre_of_another_kind_is_refused_and_told_why() {
+		list( $evento ) = $this->evento_abierto();
+		$this->con_tipos();
+		update_post_meta( $evento, RegistrationMetaKeys::SIGNUP_CENTRE_TYPES, 'CEIP' );
+
+		$url = $this->enviar( $evento, $this->datos( array( 'centre' => '38000002' ) ) );
+
+		$this->assertNull( $url, 'no redirige: se queda en la página con el aviso' );
+		$this->assertSame( array(), Registrations::all( $evento ) );
+		$this->assertSame(
+			'Este evento es solo para centros de tipo CEIP. El centro IES El Mirador no lo es, así que no puede inscribirse.',
+			SignupForm::notice()['message']
+		);
+
+		// El de un tipo admitido entra como siempre.
+		$this->assertNotNull( $this->enviar( $evento, $this->datos() ) );
+		$this->assertCount( 1, Registrations::all( $evento ) );
+	}
+
+	/**
+	 * A quien su cuenta trae un centro de otro tipo se le dice, sin formulario.
+	 */
+	public function test_an_account_from_another_kind_of_centre_sees_no_form() {
+		list( $evento ) = $this->evento_abierto();
+		$this->con_tipos();
+		update_post_meta( $evento, RegistrationMetaKeys::SIGNUP_CENTRE_TYPES, 'CEIP' );
+		$this->acting_as( $this->con_ficha() );
+
+		$html = $this->pintar( $evento );
+		$this->assertStringContainsString( 'El centro IES El Mirador no lo es, así que no puede inscribirse.', $html );
+		$this->assertStringNotContainsString( '<form class="evt-ins"', $html );
+
+		// Un envío directo tampoco entra: la cuenta manda sobre lo que llegue.
+		$this->assertNull( $this->enviar( $evento, $this->datos() ) );
+		$this->assertSame( array(), Registrations::all( $evento ) );
+	}
+
+	/**
+	 * Si nadie dice de qué tipo son los centros, un evento que limita no ofrece ninguno, y lo dice.
+	 */
+	public function test_with_no_kinds_known_a_limited_event_says_so() {
+		list( $evento ) = $this->evento_abierto();
+		update_post_meta( $evento, RegistrationMetaKeys::SIGNUP_CENTRE_TYPES, 'CEIP' );
+
+		$html = $this->pintar( $evento );
+		$this->assertStringContainsString( 'Ahora mismo el catálogo no trae ningún centro de esos tipos', $html );
+		$this->assertStringNotContainsString( '<select class="form-select" id="evt-ins-centre"', $html );
 	}
 }

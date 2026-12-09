@@ -6,7 +6,7 @@ date: 2026-09-14
 related:
   issues: []
   prs: []
-  adrs: [ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027, ADR-0028, ADR-0029, ADR-0030, ADR-0031, ADR-0032, ADR-0033, ADR-0034, ADR-0035, ADR-0036, ADR-0037, ADR-0038, ADR-0039, ADR-0040, ADR-0041, ADR-0042, ADR-0043, ADR-0044, ADR-0045, ADR-0046, ADR-0047, ADR-0048, ADR-0049, ADR-0050, ADR-0051, ADR-0052, ADR-0053, ADR-0054, ADR-0055, ADR-0056, ADR-0057, ADR-0058, ADR-0059, ADR-0060]
+  adrs: [ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027, ADR-0028, ADR-0029, ADR-0030, ADR-0031, ADR-0032, ADR-0033, ADR-0034, ADR-0035, ADR-0036, ADR-0037, ADR-0038, ADR-0039, ADR-0040, ADR-0041, ADR-0042, ADR-0043, ADR-0044, ADR-0045, ADR-0046, ADR-0047, ADR-0048, ADR-0049, ADR-0050, ADR-0051, ADR-0052, ADR-0053, ADR-0054, ADR-0055, ADR-0056, ADR-0057, ADR-0058, ADR-0059, ADR-0060, ADR-0061]
   sdds: [SDD-0001, SDD-0002]
 supersedes: []
 superseded_by: []
@@ -305,6 +305,7 @@ lleva una adenda que apunta a la nueva. No es un estado más: la ADR sigue
 | [ADR-0058](ADR-0058-las-fechas-y-las-horas-se-piden-con-los-campos-del-navegador.md) | Las fechas y las horas se piden con los campos del navegador, y la página se declara en castellano | Propuesta | 2026-12-09 | [ADR-0015](ADR-0015-librerias-de-terceros-desde-cdn-con-sri.md), [ADR-0022](ADR-0022-la-pagina-de-evento-se-pinta-entera.md), [ADR-0047](ADR-0047-un-evento-en-dos-idiomas-son-dos-eventos-enlazados.md), [ADR-0057](ADR-0057-los-dias-del-evento-se-dan-uno-a-uno.md) |
 | [ADR-0059](ADR-0059-el-programa-en-pdf-puede-verse-dentro-de-la-pagina.md) | El programa en PDF se sube en «Programa» y puede verse dentro de la página | Propuesta | 2026-12-09 | [ADR-0015](ADR-0015-librerias-de-terceros-desde-cdn-con-sri.md), [ADR-0042](ADR-0042-los-eventos-conservan-sus-url-y-pintan-su-programa.md) |
 | [ADR-0060](ADR-0060-los-talleres-se-eligen-en-lista-por-franjas-o-en-cuadrante.md) | Los talleres se eligen en lista, por franjas o en cuadrante, y asistir un solo día es una regla del evento | Propuesta | 2026-12-09 | [ADR-0033](ADR-0033-elegir-taller-aforo-duro-y-cambio-hasta-el-cierre.md), [ADR-0050](ADR-0050-varios-talleres-por-persona-sin-repetir-ni-solapar.md), [ADR-0056](ADR-0056-los-talleres-se-eligen-en-el-formulario-o-aparte-y-dicen-sus-plazas.md) |
+| [ADR-0061](ADR-0061-un-evento-puede-admitir-solo-unos-tipos-de-centro.md) | Un evento puede admitir solo unos tipos de centro, y el tipo lo dice el catálogo | Propuesta | 2026-12-09 | [ADR-0031](ADR-0031-el-formulario-de-inscripcion-es-nucleo-fijo-mas-preguntas.md), [ADR-0037](ADR-0037-el-catalogo-de-centros-es-externo-y-se-cachea-localmente.md), [ADR-0039](ADR-0039-inscribirse-pide-sesion-salvo-que-el-evento-la-abra.md), [ADR-0052](ADR-0052-la-organizacion-inscribe-a-una-persona.md) |
 
 **Ampliación del 2026-09-14: ADR-0024 y ADR-0025.** Las dos cierran preguntas
 que quedaron abiertas al implementar el diseño del día anterior. Un día **puede**
@@ -700,3 +701,13 @@ día». La franja no se guarda: sale del día y de las horas que el taller ya
 tiene. Completa a la
 [ADR-0050](ADR-0050-varios-talleres-por-persona-sin-repetir-ni-solapar.md), que
 ya avisaba de que su tope era por evento y no por franja.
+
+**Solo unos tipos de centro, 2026-12-09: ADR-0061.** Otra petición del mismo
+evento: que solo se inscriban los centros de unas etapas. La
+[ADR-0061](ADR-0061-un-evento-puede-admitir-solo-unos-tipos-de-centro.md) deja
+a cada evento marcar qué tipos de centro admite. Los tipos no son una lista
+del aplicativo: son los que traiga el catálogo de la
+[ADR-0037](ADR-0037-el-catalogo-de-centros-es-externo-y-se-cachea-localmente.md),
+y de qué tipo es cada centro se pregunta con un filtro, `evt_centre_types`,
+igual que los centros. La organización sigue inscribiendo a quien haga falta
+([ADR-0052](ADR-0052-la-organizacion-inscribe-a-una-persona.md)).

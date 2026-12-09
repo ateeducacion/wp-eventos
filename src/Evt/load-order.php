@@ -51,6 +51,7 @@ return array(
 	'PublicFront/Programme.php',
 	'PublicFront/Participants.php',
 	'PublicFront/Registrations.php',
+	'PublicFront/CentreTypes.php',
 	'PublicFront/RegistrationFiles.php',
 	'PublicFront/Captcha.php',
 	'PublicFront/SignupForm.php',

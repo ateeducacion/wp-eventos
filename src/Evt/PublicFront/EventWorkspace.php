@@ -1978,6 +1978,8 @@ final class EventWorkspace {
 			'workshop_where'  => SignupForm::workshop_where( $event_id ),
 			'workshop_view'   => SignupForm::workshop_view( $event_id ),
 			'one_day'         => Registrations::one_day( $event_id ),
+			'centre_types'    => CentreTypes::of_event( $event_id ),
+			'centre_kinds'    => CentreTypes::options(),
 			'consent_privacy' => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_PRIVACY, true ),
 			'consent_image'   => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_IMAGE, true ),
 			'consent_version' => (int) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_VERSION, true ),
@@ -2034,6 +2036,9 @@ final class EventWorkspace {
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_VIEW, RegistrationMetaRegistration::sanitize_workshop_view( self::field( 'evt_workshop_view' ) ) );
 		$un_dia = self::field( 'evt_workshop_one_day' );
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_ONE_DAY, '' !== $un_dia );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- el nonce lo comprobó handle(); cada tipo lo sanea sanitize_centre_types().
+		$tipos = isset( $_POST['evt_signup_centre_types'] ) ? (array) wp_unslash( $_POST['evt_signup_centre_types'] ) : array();
+		update_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_CENTRE_TYPES, RegistrationMetaRegistration::sanitize_centre_types( $tipos ) );
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- el nonce lo comprobó handle().
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_HELP, sanitize_textarea_field( wp_unslash( (string) ( $_POST['evt_workshop_help'] ?? '' ) ) ) );
 

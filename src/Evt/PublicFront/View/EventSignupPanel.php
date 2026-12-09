@@ -104,12 +104,42 @@ final class EventSignupPanel {
 		$html .= '<p class="evt-ayuda">Además, el evento tiene que estar publicado y sin marcar como histórico.</p>';
 		$html .= self::toggle( 'evt_signup_public', 'Pública: también sin iniciar sesión', (bool) $a['public'] );
 		$html .= '<p class="evt-ayuda">Sin sesión se pide la casilla «No soy un robot» y no se adjuntan archivos.</p>';
+		$html .= self::centre_types( (array) ( $a['centre_kinds'] ?? array() ), (array) ( $a['centre_types'] ?? array() ) );
 		if ( (bool) $a['public'] && self::has_file_question( $preguntas ) ) {
 			$html .= '<p class="' . esc_attr( Assets::alert_class( 'warning' ) ) . '">Quien se inscriba <strong>sin iniciar sesión no puede adjuntar '
 				. 'archivos</strong>: las preguntas de archivo no le salen, y si alguna es obligatoria tendrá que '
 				. 'iniciar sesión para inscribirse.</p>';
 		}
 		return $html . '</fieldset>';
+	}
+
+	/**
+	 * Which kinds of centre may sign up: a checkbox per kind the catalogue has (ADR-0061).
+	 *
+	 * Un tipo ya guardado que el catálogo dejó de traer sigue a la vista: si
+	 * no, no habría forma de quitarlo. Sin tipos que ofrecer, no sale nada.
+	 *
+	 * @param string[] $tipos   Kinds of the centres on offer.
+	 * @param string[] $puestos Kinds this event admits.
+	 * @return string
+	 */
+	private static function centre_types( array $tipos, array $puestos ): string {
+		$tipos = array_values( array_unique( array_merge( $tipos, $puestos ) ) );
+		if ( array() === $tipos ) {
+			return '';
+		}
+		$html = '<fieldset class="evt-campo"><legend>Tipos de centro que pueden inscribirse</legend>';
+		foreach ( $tipos as $tipo ) {
+			$html .= sprintf(
+				'<label class="evt-check"><input type="checkbox" name="evt_signup_centre_types[]" value="%1$s"%2$s> %3$s</label>',
+				esc_attr( (string) $tipo ),
+				in_array( $tipo, $puestos, true ) ? ' checked' : '',
+				esc_html( (string) $tipo )
+			);
+		}
+		return $html . '<small>Sin marcar ninguno, se admite cualquier centro. Con alguno marcado, el formulario solo ofrece los centros de esos tipos, '
+			. 'y a quien su cuenta trae un centro de otro tipo se le dice que no puede inscribirse. '
+			. 'Desde «Participantes», la organización puede seguir inscribiendo a quien haga falta.</small></fieldset>';
 	}
 
 	/**

@@ -1709,6 +1709,14 @@ final class RegistrationMetaKeys {
 
 
 
+	public const SIGNUP_CENTRE_TYPES = 'evt_signup_centre_types';
+
+
+
+
+
+
+
 
 	public const ATTENDANCE_POINTS = 'evt_attendance_points';
 
@@ -1768,6 +1776,7 @@ final class RegistrationMetaKeys {
 			self::WORKSHOP_WHERE,
 			self::WORKSHOP_VIEW,
 			self::WORKSHOP_ONE_DAY,
+			self::SIGNUP_CENTRE_TYPES,
 			self::ATTENDANCE_POINTS,
 			self::CONSENT_PRIVACY,
 			self::CONSENT_IMAGE,
@@ -5769,6 +5778,7 @@ namespace Evt\Centre;
 
 
 
+
 final class CentreCatalog {
 
 
@@ -5778,6 +5788,7 @@ final class CentreCatalog {
 
 	public static function register(): void {
 		add_filter( 'evt_centres', array( self::class, 'provide_centres' ), 5, 1 );
+		add_filter( 'evt_centre_types', array( self::class, 'provide_types' ), 5, 1 );
 	}
 
 
@@ -5792,6 +5803,25 @@ final class CentreCatalog {
 		}
 
 		return CentreCatalogue::active_options();
+	}
+
+
+
+
+
+
+
+	public static function provide_types( array $types ): array {
+		if ( array() !== $types ) {
+			return $types;
+		}
+
+		return array_map(
+			static function ( array $centre ): string {
+				return (string) ( $centre['type'] ?? '' );
+			},
+			CentreCatalogue::all_active()
+		);
 	}
 }
 
@@ -5912,71 +5942,75 @@ final class RegistrationMetaRegistration {
 
 	public static function signup_schema(): array {
 		return array(
-			RegistrationMetaKeys::SIGNUP_OPEN       => array(
+			RegistrationMetaKeys::SIGNUP_OPEN         => array(
 				'type'     => 'boolean',
 				'sanitize' => array( self::class, 'sanitize_bool' ),
 			),
-			RegistrationMetaKeys::SIGNUP_START      => array(
+			RegistrationMetaKeys::SIGNUP_START        => array(
 				'type'     => 'string',
 				'sanitize' => array( EventMetaRegistration::class, 'sanitize_date' ),
 			),
-			RegistrationMetaKeys::SIGNUP_END        => array(
+			RegistrationMetaKeys::SIGNUP_END          => array(
 				'type'     => 'string',
 				'sanitize' => array( EventMetaRegistration::class, 'sanitize_date' ),
 			),
-			RegistrationMetaKeys::SIGNUP_PUBLIC     => array(
+			RegistrationMetaKeys::SIGNUP_PUBLIC       => array(
 				'type'     => 'boolean',
 				'sanitize' => array( self::class, 'sanitize_bool' ),
 			),
-			RegistrationMetaKeys::SIGNUP_QUESTIONS  => array(
+			RegistrationMetaKeys::SIGNUP_QUESTIONS    => array(
 				'type'     => 'string',
 				'sanitize' => array( self::class, 'sanitize_questions' ),
 			),
-			RegistrationMetaKeys::WORKSHOP_OPEN     => array(
+			RegistrationMetaKeys::WORKSHOP_OPEN       => array(
 				'type'     => 'boolean',
 				'sanitize' => array( self::class, 'sanitize_bool' ),
 			),
-			RegistrationMetaKeys::WORKSHOP_START    => array(
+			RegistrationMetaKeys::WORKSHOP_START      => array(
 				'type'     => 'string',
 				'sanitize' => array( EventMetaRegistration::class, 'sanitize_date' ),
 			),
-			RegistrationMetaKeys::WORKSHOP_END      => array(
+			RegistrationMetaKeys::WORKSHOP_END        => array(
 				'type'     => 'string',
 				'sanitize' => array( EventMetaRegistration::class, 'sanitize_date' ),
 			),
-			RegistrationMetaKeys::WORKSHOP_MAX      => array(
+			RegistrationMetaKeys::WORKSHOP_MAX        => array(
 				'type'     => 'integer',
 				'sanitize' => array( EventMetaRegistration::class, 'sanitize_id' ),
 			),
-			RegistrationMetaKeys::WORKSHOP_HELP     => array(
+			RegistrationMetaKeys::WORKSHOP_HELP       => array(
 				'type'     => 'string',
 				'sanitize' => 'sanitize_textarea_field',
 			),
-			RegistrationMetaKeys::WORKSHOP_WHERE    => array(
+			RegistrationMetaKeys::WORKSHOP_WHERE      => array(
 				'type'     => 'string',
 				'sanitize' => array( self::class, 'sanitize_workshop_where' ),
 			),
-			RegistrationMetaKeys::WORKSHOP_VIEW     => array(
+			RegistrationMetaKeys::WORKSHOP_VIEW       => array(
 				'type'     => 'string',
 				'sanitize' => array( self::class, 'sanitize_workshop_view' ),
 			),
-			RegistrationMetaKeys::WORKSHOP_ONE_DAY  => array(
+			RegistrationMetaKeys::WORKSHOP_ONE_DAY    => array(
 				'type'     => 'boolean',
 				'sanitize' => array( self::class, 'sanitize_bool' ),
 			),
-			RegistrationMetaKeys::ATTENDANCE_POINTS => array(
+			RegistrationMetaKeys::SIGNUP_CENTRE_TYPES => array(
+				'type'     => 'string',
+				'sanitize' => array( self::class, 'sanitize_centre_types' ),
+			),
+			RegistrationMetaKeys::ATTENDANCE_POINTS   => array(
 				'type'     => 'string',
 				'sanitize' => array( self::class, 'sanitize_points' ),
 			),
-			RegistrationMetaKeys::CONSENT_PRIVACY   => array(
+			RegistrationMetaKeys::CONSENT_PRIVACY     => array(
 				'type'     => 'string',
 				'sanitize' => 'wp_kses_post',
 			),
-			RegistrationMetaKeys::CONSENT_IMAGE     => array(
+			RegistrationMetaKeys::CONSENT_IMAGE       => array(
 				'type'     => 'string',
 				'sanitize' => 'wp_kses_post',
 			),
-			RegistrationMetaKeys::CONSENT_VERSION   => array(
+			RegistrationMetaKeys::CONSENT_VERSION     => array(
 				'type'     => 'integer',
 				'sanitize' => array( EventMetaRegistration::class, 'sanitize_id' ),
 			),
@@ -6202,6 +6236,23 @@ final class RegistrationMetaRegistration {
 	public static function sanitize_workshop_view( $value ): string {
 		$value = is_scalar( $value ) ? (string) $value : '';
 		return isset( RegistrationMetaKeys::workshop_views()[ $value ] ) ? $value : RegistrationMetaKeys::VIEW_LIST;
+	}
+
+
+
+
+
+
+
+	public static function sanitize_centre_types( $value ): string {
+		$tipos = is_array( $value ) ? $value : explode( ',', is_scalar( $value ) ? (string) $value : '' );
+		$tipos = array_map(
+			static function ( $tipo ): string {
+				return is_scalar( $tipo ) ? trim( str_replace( ',', ' ', sanitize_text_field( (string) $tipo ) ) ) : '';
+			},
+			$tipos
+		);
+		return implode( ',', array_values( array_unique( array_filter( $tipos, 'strlen' ) ) ) );
 	}
 }
 
@@ -12177,7 +12228,7 @@ final class Registrations {
 
 
 	public static function validate( int $event_id, array $raw, array $answers ): array {
-		$nucleo     = RegistrationInput::core( $raw, self::centres() );
+		$nucleo     = RegistrationInput::core( $raw, self::centres( $event_id ) );
 		$preguntas  = self::questions( $event_id );
 		$contestado = SignupQuestions::answers( $preguntas, $answers );
 
@@ -12198,7 +12249,12 @@ final class Registrations {
 
 
 
-	public static function centres(): array {
+
+
+
+
+
+	public static function centres( int $event_id = 0 ): array {
 
 
 
@@ -12217,6 +12273,130 @@ final class Registrations {
 			$denominacion = trim( (string) $denominacion );
 			if ( 1 === preg_match( '/^\d{8}$/', $codigo ) && '' !== $denominacion ) {
 				$out[ $codigo ] = $denominacion;
+			}
+		}
+
+		return $event_id > 0 ? CentreTypes::admitted( $event_id, $out ) : $out;
+	}
+}
+
+
+
+
+
+
+
+
+namespace Evt\PublicFront;
+
+use Evt\Meta\RegistrationMetaKeys;
+use Evt\Meta\RegistrationMetaRegistration;
+
+
+
+
+
+
+
+
+
+final class CentreTypes {
+
+
+
+
+
+
+
+	public static function of_event( int $event_id ): array {
+		$tipos = RegistrationMetaRegistration::sanitize_centre_types( get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_CENTRE_TYPES, true ) );
+		return '' === $tipos ? array() : explode( ',', $tipos );
+	}
+
+
+
+
+
+
+	public static function options(): array {
+		$tipos = array_values( array_unique( array_intersect_key( self::map(), Registrations::centres() ) ) );
+		sort( $tipos );
+		return $tipos;
+	}
+
+
+
+
+
+
+
+
+	public static function admitted( int $event_id, array $centres ): array {
+		$tipos = self::of_event( $event_id );
+		if ( array() === $tipos ) {
+			return $centres;
+		}
+
+		$de_tipo = self::map();
+		foreach ( array_keys( $centres ) as $codigo ) {
+			if ( ! in_array( $de_tipo[ $codigo ] ?? '', $tipos, true ) ) {
+				unset( $centres[ $codigo ] );
+			}
+		}
+		return $centres;
+	}
+
+
+
+
+
+
+
+	public static function text( int $event_id ): string {
+		$tipos = self::of_event( $event_id );
+		if ( array() === $tipos ) {
+			return '';
+		}
+		$ultimo = array_pop( $tipos );
+		return 'Este evento es solo para centros de tipo ' . ( array() === $tipos ? $ultimo : implode( ', ', $tipos ) . ' y ' . $ultimo ) . '.';
+	}
+
+
+
+
+
+
+
+
+
+
+
+	public static function refusal( int $event_id, string $code ): string {
+		$todos = Registrations::centres();
+		if ( ! isset( $todos[ $code ] ) || isset( self::admitted( $event_id, $todos )[ $code ] ) ) {
+			return '';
+		}
+		return self::text( $event_id ) . ' El centro ' . $todos[ $code ] . ' no lo es, así que no puede inscribirse.';
+	}
+
+
+
+
+
+
+	private static function map(): array {
+
+
+
+
+
+		$tipos = apply_filters( 'evt_centre_types', array() );
+		$out   = array();
+		foreach ( is_array( $tipos ) ? $tipos : array() as $codigo => $tipo ) {
+
+			$tipo = is_scalar( $tipo ) ? trim( str_replace( ',', ' ', sanitize_text_field( (string) $tipo ) ) ) : '';
+			if ( '' !== $tipo ) {
+				$out[ trim( (string) $codigo ) ] = $tipo;
 			}
 		}
 		return $out;
@@ -13452,7 +13632,20 @@ final class SignupForm {
 
 
 		$raw = array_merge( $raw, Registrations::from_profile() );
-		$v   = Registrations::validate( $event_id, $raw, $respuestas );
+
+
+
+
+		$rechazo = CentreTypes::refusal( $event_id, is_scalar( $raw['centre'] ?? null ) ? trim( (string) $raw['centre'] ) : '' );
+		if ( '' !== $rechazo ) {
+			self::$notice = array(
+				'level'   => 'error',
+				'message' => $rechazo,
+			);
+			return;
+		}
+
+		$v = Registrations::validate( $event_id, $raw, $respuestas );
 
 
 
@@ -16709,6 +16902,8 @@ final class EventWorkspace {
 			'workshop_where'  => SignupForm::workshop_where( $event_id ),
 			'workshop_view'   => SignupForm::workshop_view( $event_id ),
 			'one_day'         => Registrations::one_day( $event_id ),
+			'centre_types'    => CentreTypes::of_event( $event_id ),
+			'centre_kinds'    => CentreTypes::options(),
 			'consent_privacy' => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_PRIVACY, true ),
 			'consent_image'   => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_IMAGE, true ),
 			'consent_version' => (int) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_VERSION, true ),
@@ -16765,6 +16960,9 @@ final class EventWorkspace {
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_VIEW, RegistrationMetaRegistration::sanitize_workshop_view( self::field( 'evt_workshop_view' ) ) );
 		$un_dia = self::field( 'evt_workshop_one_day' );
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_ONE_DAY, '' !== $un_dia );
+
+		$tipos = isset( $_POST['evt_signup_centre_types'] ) ? (array) wp_unslash( $_POST['evt_signup_centre_types'] ) : array();
+		update_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_CENTRE_TYPES, RegistrationMetaRegistration::sanitize_centre_types( $tipos ) );
 
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_HELP, sanitize_textarea_field( wp_unslash( (string) ( $_POST['evt_workshop_help'] ?? '' ) ) ) );
 
@@ -19592,12 +19790,42 @@ final class EventSignupPanel {
 		$html .= '<p class="evt-ayuda">Además, el evento tiene que estar publicado y sin marcar como histórico.</p>';
 		$html .= self::toggle( 'evt_signup_public', 'Pública: también sin iniciar sesión', (bool) $a['public'] );
 		$html .= '<p class="evt-ayuda">Sin sesión se pide la casilla «No soy un robot» y no se adjuntan archivos.</p>';
+		$html .= self::centre_types( (array) ( $a['centre_kinds'] ?? array() ), (array) ( $a['centre_types'] ?? array() ) );
 		if ( (bool) $a['public'] && self::has_file_question( $preguntas ) ) {
 			$html .= '<p class="' . esc_attr( Assets::alert_class( 'warning' ) ) . '">Quien se inscriba <strong>sin iniciar sesión no puede adjuntar '
 				. 'archivos</strong>: las preguntas de archivo no le salen, y si alguna es obligatoria tendrá que '
 				. 'iniciar sesión para inscribirse.</p>';
 		}
 		return $html . '</fieldset>';
+	}
+
+
+
+
+
+
+
+
+
+
+
+	private static function centre_types( array $tipos, array $puestos ): string {
+		$tipos = array_values( array_unique( array_merge( $tipos, $puestos ) ) );
+		if ( array() === $tipos ) {
+			return '';
+		}
+		$html = '<fieldset class="evt-campo"><legend>Tipos de centro que pueden inscribirse</legend>';
+		foreach ( $tipos as $tipo ) {
+			$html .= sprintf(
+				'<label class="evt-check"><input type="checkbox" name="evt_signup_centre_types[]" value="%1$s"%2$s> %3$s</label>',
+				esc_attr( (string) $tipo ),
+				in_array( $tipo, $puestos, true ) ? ' checked' : '',
+				esc_html( (string) $tipo )
+			);
+		}
+		return $html . '<small>Sin marcar ninguno, se admite cualquier centro. Con alguno marcado, el formulario solo ofrece los centros de esos tipos, '
+			. 'y a quien su cuenta trae un centro de otro tipo se le dice que no puede inscribirse. '
+			. 'Desde «Participantes», la organización puede seguir inscribiendo a quien haga falta.</small></fieldset>';
 	}
 
 
@@ -24649,6 +24877,7 @@ namespace Evt\PublicFront\Block;
 use Evt\Domain\WorkshopChoice;
 use Evt\Meta\RegistrationMetaKeys;
 use Evt\PublicFront\Assets;
+use Evt\PublicFront\CentreTypes;
 use Evt\PublicFront\Attendance;
 use Evt\PublicFront\Captcha;
 use Evt\PublicFront\Registrations;
@@ -24726,6 +24955,14 @@ final class SignupBlock {
 			);
 		}
 
+
+
+
+		$rechazo = CentreTypes::refusal( $evento, Registrations::from_profile()['centre'] ?? '' );
+		if ( '' !== $rechazo ) {
+			return $aviso . '<p class="evt-ins__cerrada alert alert-info">' . esc_html( $rechazo ) . '</p>' . self::resend_form( $evento );
+		}
+
 		return $aviso . self::form( $evento ) . self::resend_form( $evento );
 	}
 
@@ -24792,7 +25029,7 @@ final class SignupBlock {
 		foreach ( self::core_fields() as $nombre => $campo ) {
 			$html .= self::field( $nombre, $campo, $ficha[ $nombre ] ?? '' );
 		}
-		$html .= self::centre( $ficha['centre'] ?? '' );
+		$html .= self::centre( $evento, $ficha['centre'] ?? '' );
 		$html .= '</fieldset>';
 
 		$html .= self::questions( $evento );
@@ -24967,8 +25204,17 @@ final class SignupBlock {
 
 
 
-	private static function centre( string $codigo = '' ): string {
-		$centros = Registrations::centres();
+
+
+
+
+	private static function centre( int $evento, string $codigo = '' ): string {
+		$centros = Registrations::centres( $evento );
+		$solo    = CentreTypes::text( $evento );
+		if ( array() === $centros && '' !== $solo ) {
+			return '<p class="evt-aviso evt-aviso--error alert alert-danger">' . esc_html( $solo ) . ' Ahora mismo el catálogo no trae ningún centro de esos tipos, '
+				. 'así que no se puede completar la inscripción. Avise a quien organiza el evento.</p>';
+		}
 		if ( array() === $centros ) {
 			return '<p class="evt-aviso evt-aviso--error alert alert-danger">No hay catálogo de centros configurado, '
 				. 'así que no se puede completar la inscripción. Avise a quien organiza el evento.</p>';
@@ -24993,7 +25239,7 @@ final class SignupBlock {
 				esc_html( (string) $denominacion )
 			);
 		}
-		return $html . '</select></p>';
+		return $html . '</select>' . ( '' !== $solo ? ' <span class="form-text">' . esc_html( $solo ) . '</span>' : '' ) . '</p>';
 	}
 
 

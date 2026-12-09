@@ -115,71 +115,75 @@ final class RegistrationMetaRegistration {
 	 */
 	public static function signup_schema(): array {
 		return array(
-			RegistrationMetaKeys::SIGNUP_OPEN       => array(
+			RegistrationMetaKeys::SIGNUP_OPEN         => array(
 				'type'     => 'boolean',
 				'sanitize' => array( self::class, 'sanitize_bool' ),
 			),
-			RegistrationMetaKeys::SIGNUP_START      => array(
+			RegistrationMetaKeys::SIGNUP_START        => array(
 				'type'     => 'string',
 				'sanitize' => array( EventMetaRegistration::class, 'sanitize_date' ),
 			),
-			RegistrationMetaKeys::SIGNUP_END        => array(
+			RegistrationMetaKeys::SIGNUP_END          => array(
 				'type'     => 'string',
 				'sanitize' => array( EventMetaRegistration::class, 'sanitize_date' ),
 			),
-			RegistrationMetaKeys::SIGNUP_PUBLIC     => array(
+			RegistrationMetaKeys::SIGNUP_PUBLIC       => array(
 				'type'     => 'boolean',
 				'sanitize' => array( self::class, 'sanitize_bool' ),
 			),
-			RegistrationMetaKeys::SIGNUP_QUESTIONS  => array(
+			RegistrationMetaKeys::SIGNUP_QUESTIONS    => array(
 				'type'     => 'string',
 				'sanitize' => array( self::class, 'sanitize_questions' ),
 			),
-			RegistrationMetaKeys::WORKSHOP_OPEN     => array(
+			RegistrationMetaKeys::WORKSHOP_OPEN       => array(
 				'type'     => 'boolean',
 				'sanitize' => array( self::class, 'sanitize_bool' ),
 			),
-			RegistrationMetaKeys::WORKSHOP_START    => array(
+			RegistrationMetaKeys::WORKSHOP_START      => array(
 				'type'     => 'string',
 				'sanitize' => array( EventMetaRegistration::class, 'sanitize_date' ),
 			),
-			RegistrationMetaKeys::WORKSHOP_END      => array(
+			RegistrationMetaKeys::WORKSHOP_END        => array(
 				'type'     => 'string',
 				'sanitize' => array( EventMetaRegistration::class, 'sanitize_date' ),
 			),
-			RegistrationMetaKeys::WORKSHOP_MAX      => array(
+			RegistrationMetaKeys::WORKSHOP_MAX        => array(
 				'type'     => 'integer',
 				'sanitize' => array( EventMetaRegistration::class, 'sanitize_id' ),
 			),
-			RegistrationMetaKeys::WORKSHOP_HELP     => array(
+			RegistrationMetaKeys::WORKSHOP_HELP       => array(
 				'type'     => 'string',
 				'sanitize' => 'sanitize_textarea_field',
 			),
-			RegistrationMetaKeys::WORKSHOP_WHERE    => array(
+			RegistrationMetaKeys::WORKSHOP_WHERE      => array(
 				'type'     => 'string',
 				'sanitize' => array( self::class, 'sanitize_workshop_where' ),
 			),
-			RegistrationMetaKeys::WORKSHOP_VIEW     => array(
+			RegistrationMetaKeys::WORKSHOP_VIEW       => array(
 				'type'     => 'string',
 				'sanitize' => array( self::class, 'sanitize_workshop_view' ),
 			),
-			RegistrationMetaKeys::WORKSHOP_ONE_DAY  => array(
+			RegistrationMetaKeys::WORKSHOP_ONE_DAY    => array(
 				'type'     => 'boolean',
 				'sanitize' => array( self::class, 'sanitize_bool' ),
 			),
-			RegistrationMetaKeys::ATTENDANCE_POINTS => array(
+			RegistrationMetaKeys::SIGNUP_CENTRE_TYPES => array(
+				'type'     => 'string',
+				'sanitize' => array( self::class, 'sanitize_centre_types' ),
+			),
+			RegistrationMetaKeys::ATTENDANCE_POINTS   => array(
 				'type'     => 'string',
 				'sanitize' => array( self::class, 'sanitize_points' ),
 			),
-			RegistrationMetaKeys::CONSENT_PRIVACY   => array(
+			RegistrationMetaKeys::CONSENT_PRIVACY     => array(
 				'type'     => 'string',
 				'sanitize' => 'wp_kses_post',
 			),
-			RegistrationMetaKeys::CONSENT_IMAGE     => array(
+			RegistrationMetaKeys::CONSENT_IMAGE       => array(
 				'type'     => 'string',
 				'sanitize' => 'wp_kses_post',
 			),
-			RegistrationMetaKeys::CONSENT_VERSION   => array(
+			RegistrationMetaKeys::CONSENT_VERSION     => array(
 				'type'     => 'integer',
 				'sanitize' => array( EventMetaRegistration::class, 'sanitize_id' ),
 			),
@@ -405,5 +409,22 @@ final class RegistrationMetaRegistration {
 	public static function sanitize_workshop_view( $value ): string {
 		$value = is_scalar( $value ) ? (string) $value : '';
 		return isset( RegistrationMetaKeys::workshop_views()[ $value ] ) ? $value : RegistrationMetaKeys::VIEW_LIST;
+	}
+
+	/**
+	 * The kinds of centre admitted: a list, or the same list separated by commas.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string Comma-separated, without blanks or repeats.
+	 */
+	public static function sanitize_centre_types( $value ): string {
+		$tipos = is_array( $value ) ? $value : explode( ',', is_scalar( $value ) ? (string) $value : '' );
+		$tipos = array_map(
+			static function ( $tipo ): string {
+				return is_scalar( $tipo ) ? trim( str_replace( ',', ' ', sanitize_text_field( (string) $tipo ) ) ) : '';
+			},
+			$tipos
+		);
+		return implode( ',', array_values( array_unique( array_filter( $tipos, 'strlen' ) ) ) );
 	}
 }

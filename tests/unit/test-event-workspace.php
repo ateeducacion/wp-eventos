@@ -1397,6 +1397,59 @@ class Test_Event_Workspace extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Los tipos de centro que pueden inscribirse se marcan en «Formulario y plazos» y se guardan (ADR-0061).
+	 */
+	public function test_the_kinds_of_centre_admitted_are_saved() {
+		$area   = $this->area( 'Innovación' );
+		$uid    = $this->organiser( array( $area ) );
+		$evento = $this->event( $uid, array( $area ) );
+
+		$pintar = function () use ( $uid, $evento ): string {
+			$this->acting_as( $uid );
+			$_GET[ EventWorkspace::ARG_EVENT ] = (string) $evento;
+			$_GET[ EventWorkspace::ARG_PANEL ] = EventWorkspace::PANEL_SIGNUP;
+			return \Evt\PublicFront\View\EventWorkspaceView::html( EventWorkspace::model() );
+		};
+		// El entorno de desarrollo trae sus tipos de pega: aquí no cuentan.
+		remove_all_filters( 'evt_centre_types' );
+		$this->assertStringNotContainsString( 'Tipos de centro', $pintar(), 'sin tipos que ofrecer, no se pregunta' );
+
+		add_filter(
+			'evt_centres',
+			static function (): array {
+				return array(
+					'38000001' => 'CEIP El Molino',
+					'38000002' => 'IES El Mirador',
+					'38000003' => 'CEO Las Dunas',
+				);
+			}
+		);
+		add_filter(
+			'evt_centre_types',
+			static function (): array {
+				return array(
+					'38000001' => 'CEIP',
+					'38000002' => 'IES',
+					'38000003' => 'CEO',
+				);
+			}
+		);
+
+		$this->submit( $uid, EventWorkspace::PANEL_SIGNUP, $evento, 0, array( 'evt_signup_centre_types' => array( 'CEIP', 'CEO', 'CEIP' ) ) );
+		$this->assertSame( array( 'CEIP', 'CEO' ), \Evt\PublicFront\CentreTypes::of_event( $evento ) );
+
+		$html = $pintar();
+		$this->assertStringContainsString( 'Tipos de centro que pueden inscribirse', $html );
+		$this->assertStringContainsString( 'name="evt_signup_centre_types[]" value="CEIP" checked>', $html );
+		$this->assertStringContainsString( 'name="evt_signup_centre_types[]" value="CEO" checked>', $html );
+		$this->assertStringContainsString( 'name="evt_signup_centre_types[]" value="IES">', $html );
+
+		// Sin marcar ninguno, vuelve a admitirse cualquier centro.
+		$this->submit( $uid, EventWorkspace::PANEL_SIGNUP, $evento );
+		$this->assertSame( array(), \Evt\PublicFront\CentreTypes::of_event( $evento ) );
+	}
+
+	/**
 	 * «Quitar esta pregunta al guardar» la quita; varias filas nuevas se añaden de una vez.
 	 */
 	public function test_signup_questions_are_removed_and_added_in_one_go() {
