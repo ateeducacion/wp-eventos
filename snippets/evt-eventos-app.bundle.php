@@ -24646,7 +24646,6 @@ final class SectionsBlock {
 
 namespace Evt\PublicFront\Block;
 
-use Evt\Domain\DateRange;
 use Evt\Domain\WorkshopChoice;
 use Evt\Meta\RegistrationMetaKeys;
 use Evt\PublicFront\Assets;
@@ -25106,7 +25105,7 @@ final class SignupBlock {
 		}
 
 		if ( RegistrationMetaKeys::VIEW_LIST !== SignupForm::workshop_view( $evento ) ) {
-			return self::workshops_by_slot( $evento, $mia );
+			return WorkshopTimetable::html( $evento, $mia );
 		}
 
 		$opciones = Registrations::choices( $evento, $mia );
@@ -25157,52 +25156,196 @@ final class SignupBlock {
 
 
 
+	public static function seats( array $taller ): string {
+
+		if ( ! empty( $taller['full'] ) ) {
+			return '<span class="evt-cupo evt-cupo--completo badge text-bg-secondary">Completo</span>';
+		}
+		$aforo = (int) $taller['seats'];
+		if ( $aforo <= 0 ) {
+			return '<span class="evt-cupo evt-cupo--libre badge text-bg-light">Sin límite de plazas</span>';
+		}
+		$libres = max( 0, $aforo - (int) $taller['taken'] );
+		if ( ! empty( $taller['mine'] ) ) {
+			$texto = sprintf( 'Usted ocupa una de las %d plazas', $aforo );
+			$clase = 'evt-cupo--suya text-bg-success';
+		} elseif ( 1 === $libres ) {
+			$texto = sprintf( 'Queda 1 plaza de %d', $aforo );
+			$clase = 'evt-cupo--pocas text-bg-warning';
+		} else {
+			$texto = sprintf( 'Quedan %1$d de %2$d plazas', $libres, $aforo );
+			$clase = $libres <= max( 2, (int) ceil( $aforo / 10 ) ) ? 'evt-cupo--pocas text-bg-warning' : 'text-bg-light';
+		}
+		return '<span class="evt-cupo badge ' . esc_attr( $clase ) . '">' . esc_html( $texto ) . '</span>';
+	}
 
 
 
 
 
 
-	private static function workshops_by_slot( int $evento, int $mia ): string {
+
+	private static function workshops_later( int $evento ): string {
+		if ( array() === Registrations::workshop_labels( $evento ) ) {
+			return '';
+		}
+		return '<p class="evt-ins__talleres-despues alert alert-info">Los talleres se eligen después de inscribirse: '
+			. 'con el enlace que le llegará por correo, o entrando con su cuenta, mientras el plazo de talleres esté abierto.</p>';
+	}
+
+
+
+
+
+
+
+	private static function consent( int $evento ): string {
+		$privacidad = (string) get_post_meta( $evento, RegistrationMetaKeys::CONSENT_PRIVACY, true );
+		$imagen     = (string) get_post_meta( $evento, RegistrationMetaKeys::CONSENT_IMAGE, true );
+
+		$html = '<fieldset class="evt-ins__consentimiento"><legend class="h5">Protección de datos</legend>';
+		foreach ( array(
+			'Información sobre el tratamiento de sus datos' => $privacidad,
+			'Consentimiento informado' => $imagen,
+		) as $titulo => $texto ) {
+			if ( '' === trim( $texto ) ) {
+				continue;
+			}
+			$html .= '<details class="evt-consent__doc mb-2"><summary>' . esc_html( $titulo ) . '</summary>'
+
+				. wp_kses_post( wpautop( $texto ) ) . '</details>';
+		}
+
+		$html .= '<div class="evt-campo evt-campo--casilla form-check mb-3">'
+			. '<input class="form-check-input" type="checkbox" id="evt-ins-consent" name="consent" value="1" required> '
+			. '<label class="form-check-label" for="evt-ins-consent">'
+			. 'He leído la información sobre el tratamiento de mis datos y el consentimiento informado, y los acepto '
+			. '<span class="evt-campo__obl" aria-hidden="true">*</span></label>'
+			. '<div class="form-text">Obligatorio para inscribirse. Se guarda la versión exacta que ha aceptado y el momento.</div></div>';
+
+		return $html . '</fieldset>';
+	}
+}
+
+
+
+
+
+
+
+
+namespace Evt\PublicFront\Block;
+
+use Evt\Meta\EventMetaKeys;
+
+
+
+
+
+
+
+
+
+
+final class SponsorsBlock {
+
+
+
+
+	public const NAME = 'logos';
+
+
+
+
+	public const PRIORITY = 90;
+
+
+
+
+
+
+
+	public static function html( array $m ): string {
+		if ( empty( $m['is_root'] ) ) {
+			return '';
+		}
+		$logos = json_decode( (string) get_post_meta( (int) $m['event_id'], EventMetaKeys::SPONSORS, true ), true );
+
+		$piezas = '';
+		foreach ( is_array( $logos ) ? $logos : array() as $logo ) {
+			$id  = absint( $logo['id'] ?? 0 );
+			$src = $id > 0 ? (string) wp_get_attachment_image_url( $id, 'medium' ) : '';
+			if ( '' === $src ) {
+				continue;
+			}
+			$alt     = trim( (string) get_post_meta( $id, '_wp_attachment_image_alt', true ) );
+			$imagen  = '<img src="' . esc_url( $src ) . '" alt="' . esc_attr( '' !== $alt ? $alt : 'Logo' ) . '" loading="lazy" />';
+			$url     = (string) ( $logo['url'] ?? '' );
+			$piezas .= '<li>' . ( '' !== $url ? '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . $imagen . '</a>' : $imagen ) . '</li>';
+		}
+
+		return '' !== $piezas ? '<ul class="evt-ev__logos">' . $piezas . '</ul>' : '';
+	}
+}
+
+
+
+
+
+
+
+
+namespace Evt\PublicFront\Block;
+
+use Evt\Domain\DateRange;
+use Evt\Domain\WorkshopChoice;
+use Evt\Meta\RegistrationMetaKeys;
+use Evt\PublicFront\Assets;
+use Evt\PublicFront\Registrations;
+use Evt\PublicFront\SignupForm;
+
+
+
+
+
+
+
+
+
+
+final class WorkshopTimetable {
+
+
+
+
+
+
+
+
+
+
+
+
+
+	public static function html( int $evento, int $mia ): string {
 		$opciones = array();
-		$quedan   = false;
 		foreach ( Registrations::choices( $evento, $mia, true ) as $taller ) {
 			$opciones[ $taller['id'] ] = $taller;
-			$quedan                    = $quedan || ! $taller['full'];
 		}
-		if ( ! $quedan ) {
+
+		if ( ! in_array( false, array_column( $opciones, 'full' ), true ) ) {
 			return '<p class="evt-ins__sin-talleres alert alert-warning">Ahora mismo no queda ningún taller con plazas libres.</p>';
 		}
 
 		$un_dia  = Registrations::one_day( $evento );
 		$rejilla = RegistrationMetaKeys::VIEW_GRID === SignupForm::workshop_view( $evento );
 		$dias    = WorkshopChoice::slots( $opciones );
-		$ayuda   = trim( (string) get_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_HELP, true ) );
+		$rotulos = self::day_labels( $dias, $opciones );
+		$varios  = count( $dias ) > 1;
 
-		$html  = '<fieldset class="evt-ins__talleres evt-tall mb-3" data-evt-talleres><legend class="h5">Talleres</legend>';
-		$html .= '<div class="evt-ins__instrucciones form-text mb-2">';
-		if ( '' !== $ayuda ) {
-			$html .= wp_kses_post( wpautop( esc_html( $ayuda ) ) );
-		}
-		$html .= '<p>' . esc_html( WorkshopChoice::rules_text( Registrations::max_workshops( $evento ), $un_dia, true ) ) . '</p></div>';
-
-
-
-		$rotulos = array();
-		foreach ( $dias as $dia => $franjas ) {
-			$sitios          = array();
-			$rotulos[ $dia ] = array( '', '' === (string) $dia ? 'Sin día asignado' : DateRange::of( (string) $dia, (string) $dia ) );
-			foreach ( $franjas as $ids ) {
-				foreach ( $ids as $id ) {
-					$sitios[ $opciones[ $id ]['venue'] ] = true;
-				}
-			}
-			if ( 1 === count( $sitios ) ) {
-				$rotulos[ $dia ][0] = (string) key( $sitios );
-			}
-		}
-
-		if ( $un_dia && count( $dias ) > 1 ) {
+		$html = '<fieldset class="evt-ins__talleres evt-tall mb-3" data-evt-talleres><legend class="h5">Talleres</legend>'
+			. self::instructions( $evento, $un_dia );
+		if ( $un_dia && $varios ) {
 			$html .= self::day_question( $rotulos, $opciones );
 		}
 
@@ -25210,7 +25353,7 @@ final class SignupBlock {
 		foreach ( $dias as $dia => $franjas ) {
 			$rotulo = implode( ' – ', array_filter( $rotulos[ $dia ], 'strlen' ) );
 			$html  .= '<section class="evt-tall__dia" data-evt-talleres-dia="' . esc_attr( (string) $dia ) . '">';
-			if ( count( $dias ) > 1 ) {
+			if ( $varios ) {
 				$html .= '<h3 class="evt-tall__fecha h6">' . esc_html( $rotulo ) . '</h3>';
 			}
 			$html .= $rejilla
@@ -25222,6 +25365,45 @@ final class SignupBlock {
 
 		$js = Assets::contents( 'js/evt-talleres.js' );
 		return $html . '</fieldset>' . ( '' !== $js ? '<script>' . $js . '</script>' : '' );
+	}
+
+
+
+
+
+
+
+
+	private static function instructions( int $evento, bool $un_dia ): string {
+		$ayuda = trim( (string) get_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_HELP, true ) );
+		return '<div class="evt-ins__instrucciones form-text mb-2">'
+			. ( '' !== $ayuda ? wp_kses_post( wpautop( esc_html( $ayuda ) ) ) : '' )
+			. '<p>' . esc_html( WorkshopChoice::rules_text( Registrations::max_workshops( $evento ), $un_dia, true ) ) . '</p></div>';
+	}
+
+
+
+
+
+
+
+
+
+
+
+	private static function day_labels( array $dias, array $opciones ): array {
+		$rotulos = array();
+		foreach ( $dias as $dia => $franjas ) {
+			$sitios = array();
+			foreach ( array_merge( ...array_values( $franjas ) ) as $id ) {
+				$sitios[ $opciones[ $id ]['venue'] ] = true;
+			}
+			$rotulos[ $dia ] = array(
+				1 === count( $sitios ) ? (string) key( $sitios ) : '',
+				'' === (string) $dia ? 'Sin día asignado' : DateRange::of( (string) $dia, (string) $dia ),
+			);
+		}
+		return $rotulos;
 	}
 
 
@@ -25286,7 +25468,7 @@ final class SignupBlock {
 					self::slot_state( $taller ),
 					esc_html( $taller['title'] ),
 					'' !== $taller['venue'] && $taller['venue'] !== $sitio ? ' <span class="evt-taller__cuando">— ' . esc_html( $taller['venue'] ) . '</span>' : '',
-					self::seats( $taller )
+					SignupBlock::seats( $taller )
 				);
 			}
 			$html .= '</fieldset>';
@@ -25438,147 +25620,6 @@ final class SignupBlock {
 		}
 		$libres = max( 0, $aforo - (int) $taller['taken'] );
 		return 1 === $libres ? '1 libre' : $libres . ' libres';
-	}
-
-
-
-
-
-
-
-
-
-
-
-	public static function seats( array $taller ): string {
-
-		if ( ! empty( $taller['full'] ) ) {
-			return '<span class="evt-cupo evt-cupo--completo badge text-bg-secondary">Completo</span>';
-		}
-		$aforo = (int) $taller['seats'];
-		if ( $aforo <= 0 ) {
-			return '<span class="evt-cupo evt-cupo--libre badge text-bg-light">Sin límite de plazas</span>';
-		}
-		$libres = max( 0, $aforo - (int) $taller['taken'] );
-		if ( ! empty( $taller['mine'] ) ) {
-			$texto = sprintf( 'Usted ocupa una de las %d plazas', $aforo );
-			$clase = 'evt-cupo--suya text-bg-success';
-		} elseif ( 1 === $libres ) {
-			$texto = sprintf( 'Queda 1 plaza de %d', $aforo );
-			$clase = 'evt-cupo--pocas text-bg-warning';
-		} else {
-			$texto = sprintf( 'Quedan %1$d de %2$d plazas', $libres, $aforo );
-			$clase = $libres <= max( 2, (int) ceil( $aforo / 10 ) ) ? 'evt-cupo--pocas text-bg-warning' : 'text-bg-light';
-		}
-		return '<span class="evt-cupo badge ' . esc_attr( $clase ) . '">' . esc_html( $texto ) . '</span>';
-	}
-
-
-
-
-
-
-
-	private static function workshops_later( int $evento ): string {
-		if ( array() === Registrations::workshop_labels( $evento ) ) {
-			return '';
-		}
-		return '<p class="evt-ins__talleres-despues alert alert-info">Los talleres se eligen después de inscribirse: '
-			. 'con el enlace que le llegará por correo, o entrando con su cuenta, mientras el plazo de talleres esté abierto.</p>';
-	}
-
-
-
-
-
-
-
-	private static function consent( int $evento ): string {
-		$privacidad = (string) get_post_meta( $evento, RegistrationMetaKeys::CONSENT_PRIVACY, true );
-		$imagen     = (string) get_post_meta( $evento, RegistrationMetaKeys::CONSENT_IMAGE, true );
-
-		$html = '<fieldset class="evt-ins__consentimiento"><legend class="h5">Protección de datos</legend>';
-		foreach ( array(
-			'Información sobre el tratamiento de sus datos' => $privacidad,
-			'Consentimiento informado' => $imagen,
-		) as $titulo => $texto ) {
-			if ( '' === trim( $texto ) ) {
-				continue;
-			}
-			$html .= '<details class="evt-consent__doc mb-2"><summary>' . esc_html( $titulo ) . '</summary>'
-
-				. wp_kses_post( wpautop( $texto ) ) . '</details>';
-		}
-
-		$html .= '<div class="evt-campo evt-campo--casilla form-check mb-3">'
-			. '<input class="form-check-input" type="checkbox" id="evt-ins-consent" name="consent" value="1" required> '
-			. '<label class="form-check-label" for="evt-ins-consent">'
-			. 'He leído la información sobre el tratamiento de mis datos y el consentimiento informado, y los acepto '
-			. '<span class="evt-campo__obl" aria-hidden="true">*</span></label>'
-			. '<div class="form-text">Obligatorio para inscribirse. Se guarda la versión exacta que ha aceptado y el momento.</div></div>';
-
-		return $html . '</fieldset>';
-	}
-}
-
-
-
-
-
-
-
-
-namespace Evt\PublicFront\Block;
-
-use Evt\Meta\EventMetaKeys;
-
-
-
-
-
-
-
-
-
-
-final class SponsorsBlock {
-
-
-
-
-	public const NAME = 'logos';
-
-
-
-
-	public const PRIORITY = 90;
-
-
-
-
-
-
-
-	public static function html( array $m ): string {
-		if ( empty( $m['is_root'] ) ) {
-			return '';
-		}
-		$logos = json_decode( (string) get_post_meta( (int) $m['event_id'], EventMetaKeys::SPONSORS, true ), true );
-
-		$piezas = '';
-		foreach ( is_array( $logos ) ? $logos : array() as $logo ) {
-			$id  = absint( $logo['id'] ?? 0 );
-			$src = $id > 0 ? (string) wp_get_attachment_image_url( $id, 'medium' ) : '';
-			if ( '' === $src ) {
-				continue;
-			}
-			$alt     = trim( (string) get_post_meta( $id, '_wp_attachment_image_alt', true ) );
-			$imagen  = '<img src="' . esc_url( $src ) . '" alt="' . esc_attr( '' !== $alt ? $alt : 'Logo' ) . '" loading="lazy" />';
-			$url     = (string) ( $logo['url'] ?? '' );
-			$piezas .= '<li>' . ( '' !== $url ? '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . $imagen . '</a>' : $imagen ) . '</li>';
-		}
-
-		return '' !== $piezas ? '<ul class="evt-ev__logos">' . $piezas . '</ul>' : '';
 	}
 }
 

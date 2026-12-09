@@ -170,7 +170,8 @@ src/Evt/
 │   │   ├── ProgrammeBlock.php     ponentes y programa, en sus secciones
 │   │   ├── SectionsBlock.php      secciones (las tarjetas de la portada)
 │   │   ├── SignupBlock.php        inscripcion
-│   │   └── SponsorsBlock.php      logos
+│   │   ├── SponsorsBlock.php      logos
+│   │   └── WorkshopTimetable.php  No es un bloque: el horario de talleres del de inscripción, por franjas o en cuadrante (ADR-0060)
 │   └── View/                      Solo pintan lo que ya decidió su modelo
 │       ├── EventListView.php      «Eventos»
 │       ├── EventWorkspaceView.php El taller del evento

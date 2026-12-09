@@ -172,3 +172,17 @@ día» va como regla aparte.
 - [ADR-0033](ADR-0033-elegir-taller-aforo-duro-y-cambio-hasta-el-cierre.md),
   [ADR-0050](ADR-0050-varios-talleres-por-persona-sin-repetir-ni-solapar.md),
   [ADR-0056](ADR-0056-los-talleres-se-eligen-en-el-formulario-o-aparte-y-dicen-sus-plazas.md).
+
+## Adenda — 2026-12-09: el horario se pinta en su propia clase
+
+Lo que esta ADR sitúa en `SignupBlock::workshops_by_slot()` y sus métodos
+vive en `src/Evt/PublicFront/Block/WorkshopTimetable.php`, con `html()` de
+entrada; `slots_lists()`, `slots_grid()` y `day_question()` conservan el
+nombre. No cambia nada de lo decidido ni de lo que se ve.
+
+El motivo es de tamaño: con el horario dentro, `SignupBlock` pasaba del tope
+de complejidad por clase que fija `phpmd.xml`, y el método de entrada, de los
+dos topes por método. Partirlo en dos clases es lo que el analizador pedía y
+además lo que se lee mejor: una pinta el formulario y la otra, el horario.
+`WorkshopTimetable` está en `Block/` porque es parte de ese bloque, pero **no
+es un bloque**: no tiene nombre ni prioridad, y a la página no se engancha.
