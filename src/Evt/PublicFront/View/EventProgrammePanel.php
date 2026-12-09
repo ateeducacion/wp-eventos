@@ -426,6 +426,10 @@ final class EventProgrammePanel {
 						<?php endforeach; ?>
 					</datalist>
 					<small>Dónde ocurre esta actividad. Si repite la de otra, elíjala de la lista y el día saldrá en un solo bloque.</small>
+					<label class="evt-check">
+						<input type="checkbox" name="evt_ac_venue_day" value="1" />
+						Poner esta sede a todas las actividades de ese día
+					</label>
 				</div>
 				<div class="evt-form-campo">
 					<label for="evt-ac-room">Sala</label>

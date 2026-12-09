@@ -172,6 +172,7 @@ src/Evt/
 │   │   ├── ContentBlock.php       contenido
 │   │   ├── PosterBlock.php        cartel
 │   │   ├── ProgrammeBlock.php     ponentes y programa, en sus secciones
+│   │   ├── ProgrammeGrid.php      No es un bloque: la parrilla de la sección `programa`, por franjas (ADR-0064)
 │   │   ├── SectionsBlock.php      secciones (las tarjetas de la portada)
 │   │   ├── SignupBlock.php        inscripcion
 │   │   ├── SponsorsBlock.php      logos

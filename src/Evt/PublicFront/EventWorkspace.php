@@ -1141,7 +1141,16 @@ final class EventWorkspace {
 			return;
 		}
 
-		self::set_flash( 'ok', $row_id > 0 ? 'Actividad actualizada.' : 'Actividad añadida al programa.' );
+		// La sede, a todo el día, si lo pide la casilla: se cuenta sin esta.
+		$mas = '' !== self::field( 'evt_ac_venue_day' )
+			? Programme::set_day_venue( $event_id, (string) $check['data']['date'], (string) $check['data']['venue'] )
+			: 0;
+
+		self::set_flash(
+			'ok',
+			( $row_id > 0 ? 'Actividad actualizada.' : 'Actividad añadida al programa.' )
+				. ( $mas > 0 ? sprintf( ' La sede se ha puesto también en otras actividades de ese día: %d.', $mas ) : '' )
+		);
 		Shell::leave( $destino );
 	}
 

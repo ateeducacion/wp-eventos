@@ -563,30 +563,34 @@ final class SignupBlock {
 	 * plaza no se cuenta como libre, y se le dice que ocupa una. Sin aforo, se
 	 * dice también, para que la ausencia de cifra no parezca un olvido.
 	 *
+	 * El color dice cuánto queda —verde, ámbar cuando quedan pocas, gris el
+	 * completo— y lo pone nuestra hoja: con las clases de Bootstrap cada
+	 * estado salía con un peso distinto según estuviera o no en la página.
+	 *
 	 * @param array<string, mixed> $taller One of Registrations::choices().
 	 * @return string
 	 */
 	public static function seats( array $taller ): string {
 		// Solo por franjas y en cuadrante: en la lista, el lleno no llega a salir.
 		if ( ! empty( $taller['full'] ) ) {
-			return '<span class="evt-cupo evt-cupo--completo badge text-bg-secondary">Completo</span>';
+			return '<span class="evt-cupo evt-cupo--completo">Completo</span>';
 		}
 		$aforo = (int) $taller['seats'];
 		if ( $aforo <= 0 ) {
-			return '<span class="evt-cupo evt-cupo--libre badge text-bg-light">Sin límite de plazas</span>';
+			return '<span class="evt-cupo evt-cupo--libre">Sin límite de plazas</span>';
 		}
 		$libres = max( 0, $aforo - (int) $taller['taken'] );
 		if ( ! empty( $taller['mine'] ) ) {
 			$texto = sprintf( 'Usted ocupa una de las %d plazas', $aforo );
-			$clase = 'evt-cupo--suya text-bg-success';
+			$clase = 'evt-cupo--suya';
 		} elseif ( 1 === $libres ) {
 			$texto = sprintf( 'Queda 1 plaza de %d', $aforo );
-			$clase = 'evt-cupo--pocas text-bg-warning';
+			$clase = 'evt-cupo--pocas';
 		} else {
 			$texto = sprintf( 'Quedan %1$d de %2$d plazas', $libres, $aforo );
-			$clase = $libres <= max( 2, (int) ceil( $aforo / 10 ) ) ? 'evt-cupo--pocas text-bg-warning' : 'text-bg-light';
+			$clase = $libres <= max( 2, (int) ceil( $aforo / 10 ) ) ? 'evt-cupo--pocas' : 'evt-cupo--hay';
 		}
-		return '<span class="evt-cupo badge ' . esc_attr( $clase ) . '">' . esc_html( $texto ) . '</span>';
+		return '<span class="evt-cupo ' . esc_attr( $clase ) . '">' . esc_html( $texto ) . '</span>';
 	}
 
 	/**

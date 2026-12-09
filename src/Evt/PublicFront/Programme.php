@@ -229,6 +229,35 @@ final class Programme {
 	}
 
 	/**
+	 * Give every activity of one day of this event the same sede.
+	 *
+	 * La sede sigue siendo un dato de cada actividad (ADR-0024): esto solo la
+	 * escribe en todas las de un día de una vez, que es lo que hace falta
+	 * cuando el día entero ocurre en un sitio y las actividades son decenas.
+	 * Lo que no tiene día no es «de ese día» y no se toca.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param string $date     Day, as the activities store it.
+	 * @param string $venue    Sede to write; empty removes it.
+	 * @return int How many activities changed.
+	 */
+	public static function set_day_venue( int $event_id, string $date, string $venue ): int {
+		$cambiadas = 0;
+		if ( '' === $date ) {
+			return $cambiadas;
+		}
+		foreach ( self::activities( $event_id ) as $actividad ) {
+			$id = (int) $actividad->ID;
+			if ( (string) get_post_meta( $id, ProgrammeMetaKeys::ACTIVITY_DATE, true ) === $date
+				&& (string) get_post_meta( $id, ProgrammeMetaKeys::ACTIVITY_VENUE, true ) !== $venue ) {
+				update_post_meta( $id, ProgrammeMetaKeys::ACTIVITY_VENUE, $venue );
+				++$cambiadas;
+			}
+		}
+		return $cambiadas;
+	}
+
+	/**
 	 * Send a speaker or an activity of this event to the trash.
 	 *
 	 * @param int $event_id Event post ID.
