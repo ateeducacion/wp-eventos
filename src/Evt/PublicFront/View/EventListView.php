@@ -250,7 +250,7 @@ final class EventListView {
 								<?php echo esc_html( (string) $row['title'] ); ?>
 							<?php endif; ?>
 						</h2>
-						<p class="evt-ficha__dato"><?php echo esc_html( self::dates( (string) $row['start'], (string) $row['end'] ) ); ?></p>
+						<p class="evt-ficha__dato"><?php echo esc_html( self::dates( $row ) ); ?></p>
 						<p class="evt-ficha__dato"><?php echo esc_html( self::names( $row['areas'] ) ); ?></p>
 						<?php if ( $dentro ) : ?>
 							<?php echo self::restore_form( (int) $row['id'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
@@ -337,7 +337,7 @@ final class EventListView {
 								<?php endif; ?>
 								<div class="evt-ficha__chapas"><?php echo self::badges( (array) $row ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?></div>
 							</td>
-							<td data-rotulo="Fechas"><?php echo esc_html( self::dates( (string) $row['start'], (string) $row['end'] ) ); ?></td>
+							<td data-rotulo="Fechas"><?php echo esc_html( self::dates( $row ) ); ?></td>
 							<td data-rotulo="Ámbito"><?php echo esc_html( self::names( $row['areas'] ) ); ?></td>
 							<td data-rotulo="Publicación">
 								<?php if ( $dentro || true !== $row['can_pub'] ) : ?>
@@ -478,12 +478,11 @@ final class EventListView {
 	/**
 	 * The dates of an event, written the way they are announced.
 	 *
-	 * @param string $start First day, Y-m-d.
-	 * @param string $end   Last day, Y-m-d; empty when there is none yet.
+	 * @param array<string, mixed> $row One event of the list: its days, or its first and last day.
 	 * @return string
 	 */
-	private static function dates( string $start, string $end ): string {
-		$texto = DateRange::of( $start, $end );
+	private static function dates( array $row ): string {
+		$texto = DateRange::text( (string) ( $row['days'] ?? '' ), (string) $row['start'], (string) $row['end'] );
 		return '' !== $texto ? $texto : 'Sin fechas';
 	}
 }

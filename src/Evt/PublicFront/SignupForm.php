@@ -224,7 +224,7 @@ final class SignupForm {
 			? WorkshopChoice::ids( $raw[ self::FIELD_WORKSHOP ] ?? array() )
 			: array();
 		$maximo   = Registrations::max_workshops( $event_id );
-		$regla    = WorkshopChoice::check( Registrations::workshop_map( $event_id ), $talleres, $maximo );
+		$regla    = WorkshopChoice::check( Registrations::workshop_map( $event_id ), $talleres, $maximo, Registrations::one_day( $event_id ) );
 		if ( '' !== $regla ) {
 			self::$notice = array(
 				'level'   => 'error',
@@ -518,6 +518,17 @@ final class SignupForm {
 	public static function workshop_where( int $event_id ): string {
 		$valor = (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_WHERE, true );
 		return isset( RegistrationMetaKeys::workshop_places()[ $valor ] ) ? $valor : RegistrationMetaKeys::WHERE_SIGNUP;
+	}
+
+	/**
+	 * How the workshops are shown in this event: a list, by slots or in a grid (ADR-0060).
+	 *
+	 * @param int $event_id Event post ID.
+	 * @return string One of RegistrationMetaKeys::workshop_views().
+	 */
+	public static function workshop_view( int $event_id ): string {
+		$valor = (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_VIEW, true );
+		return isset( RegistrationMetaKeys::workshop_views()[ $valor ] ) ? $valor : RegistrationMetaKeys::VIEW_LIST;
 	}
 
 	/**

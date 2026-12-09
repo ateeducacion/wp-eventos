@@ -185,6 +185,50 @@ class Test_Programme_Block extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Con el PDF incrustado, la página del programa enseña el PDF y no la parrilla.
+	 */
+	public function test_the_embedded_pdf_takes_the_place_of_the_grid() {
+		$this->actividad();
+		$pagina = $this->event_page( $this->evento, 'programa' );
+		$pdf    = self::factory()->attachment->create(
+			array(
+				'post_mime_type' => 'application/pdf',
+				'file'           => 'programa.pdf',
+				'post_parent'    => $this->evento,
+			)
+		);
+		update_post_meta( $this->evento, EventMetaKeys::PROGRAMME_FILE_ID, $pdf );
+
+		$html = ProgrammeBlock::html( $this->modelo( $pagina ) );
+		$this->assertStringContainsString( 'programa-estandar', $html, 'sin marcar, la parrilla de siempre' );
+		$this->assertStringNotContainsString( 'evt-ev__visor', $html );
+
+		update_post_meta( $this->evento, EventMetaKeys::PROGRAMME_EMBED, true );
+		$html = ProgrammeBlock::html( $this->modelo( $pagina ) );
+		$this->assertStringContainsString( '<object class="evt-ev__visor"', $html );
+		$this->assertStringContainsString( 'programa.pdf#view=FitH" type="application/pdf"', $html );
+		$this->assertStringContainsString( 'Descargar programa', $html, 'el botón se queda' );
+		$this->assertStringNotContainsString( 'programa-estandar', $html, 'incrustado, la parrilla no sale' );
+		$this->assertStringContainsString( 'ábralo con «Descargar programa»', $html, 'sin vista previa, lo de dentro es un texto' );
+
+		// Donde WordPress sacó la primera página del PDF, eso es lo que ve quien no tiene visor.
+		$previa = static function (): string {
+			return '<img src="programa-pdf.jpg" alt="Primera página del programa">';
+		};
+		add_filter( 'wp_get_attachment_image', $previa );
+		$html = ProgrammeBlock::html( $this->modelo( $pagina ) );
+		remove_filter( 'wp_get_attachment_image', $previa );
+		$this->assertMatchesRegularExpression( '~<a href="[^"]*programa\.pdf"><img src="programa-pdf\.jpg"~', $html );
+		$this->assertStringNotContainsString( 'ábralo con «Descargar programa»', $html );
+
+		// La marca sin PDF no deja la página vacía: vuelve la parrilla.
+		delete_post_meta( $this->evento, EventMetaKeys::PROGRAMME_FILE_ID );
+		$html = ProgrammeBlock::html( $this->modelo( $pagina ) );
+		$this->assertStringContainsString( 'programa-estandar', $html );
+		$this->assertStringNotContainsString( 'evt-ev__visor', $html );
+	}
+
+	/**
 	 * Un panel por día y sede, con la clase de siempre y el guion de las pestañas.
 	 *
 	 * La clase `programa-estandar` es la que esconde el CSS a medida de los

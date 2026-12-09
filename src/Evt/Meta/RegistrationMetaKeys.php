@@ -185,6 +185,40 @@ final class RegistrationMetaKeys {
 	}
 
 	/**
+	 * How the workshops are shown to whoever chooses (ADR-0060).
+	 *
+	 * «Lista» es lo de siempre y el valor por defecto: todos seguidos. Las otras
+	 * dos los ordenan por día y franja horaria, que es como los piensa quien
+	 * asiste: una lista por franja, o un cuadrante con una fila por taller.
+	 */
+	public const WORKSHOP_VIEW = 'evt_workshop_view';
+
+	/**
+	 * Values of WORKSHOP_VIEW.
+	 */
+	public const VIEW_LIST  = 'lista';
+	public const VIEW_SLOTS = 'franjas';
+	public const VIEW_GRID  = 'cuadrante';
+
+	/**
+	 * How the workshops are shown, as people read it.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function workshop_views(): array {
+		return array(
+			self::VIEW_LIST  => 'En una lista, todos seguidos',
+			self::VIEW_SLOTS => 'Por franjas: una lista de talleres en cada franja horaria',
+			self::VIEW_GRID  => 'En cuadrante: una fila por taller y una columna por franja',
+		);
+	}
+
+	/**
+	 * Whether each person comes one day only: every workshop on the same day (ADR-0060).
+	 */
+	public const WORKSHOP_ONE_DAY = 'evt_workshop_one_day';
+
+	/**
 	 * The attendance checkpoints of the event, as JSON (ADR-0053).
 	 *
 	 * Una lista de `{"id","label","token","open"}`: «Entrada», «Mediodía»,
@@ -247,6 +281,8 @@ final class RegistrationMetaKeys {
 			self::WORKSHOP_MAX,
 			self::WORKSHOP_HELP,
 			self::WORKSHOP_WHERE,
+			self::WORKSHOP_VIEW,
+			self::WORKSHOP_ONE_DAY,
 			self::ATTENDANCE_POINTS,
 			self::CONSENT_PRIVACY,
 			self::CONSENT_IMAGE,

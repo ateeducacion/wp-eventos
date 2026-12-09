@@ -43,6 +43,12 @@ const FORM = `<!doctype html><meta charset="utf-8">
     <input id="fe-correo" type="email" name="evt_confirm_email" /></label>
   <button id="be" type="submit" class="evt-btn evt-mini evt-btn-borrar">Borrar</button>
 </form>
+<form id="fp" method="post" action="/enviado"
+      data-evt-confirm="¿Eliminar el punto de control «Entrada»? Su código QR dejará de servir."
+      data-evt-confirm-ok="Eliminar el punto">
+  <input type="hidden" name="evt_do" value="att_pt_delete" />
+</form>
+<button id="bp" type="submit" form="fp" class="evt-btn evt-mini evt-btn-borrar">Eliminar</button>
 <a id="fuera" href="#">un enlace fuera del diálogo</a>
 <a id="editar" class="evt-abre-marco" href="/pagina">Editar la página</a>
 </body>`;
@@ -203,6 +209,48 @@ async function abrir( ctx, conSwal ) {
 		await Promise.all( [ page.waitForNavigation(), page.mouse.click( 5, 300 ) ] );
 		ok( ! page.url().includes( 'undefined' ), 'cerrar pulsando el fondo no lleva a …/undefined: ' + page.url() );
 		ok( page.url().endsWith( '/panel' ), 'vuelve a la pantalla de la que salió' );
+		await page.close();
+	}
+
+	// --- 6. El botón que vive fuera de su formulario (`form="…"`) -------------
+	// El de «Eliminar» de un punto de control: está en la tarjeta del punto,
+	// dentro de otro formulario, y envía el suyo.
+	{
+		const page = await abrir( ctx, false );
+		let preguntado = null;
+		page.on( 'dialog', async ( d ) => { preguntado = d.message(); await d.dismiss(); } );
+		await page.click( '#bp' );
+		await page.waitForTimeout( 300 );
+		ok( null !== preguntado && preguntado.startsWith( '¿Eliminar el punto de control «Entrada»?' ), 'el botón de fuera también pregunta con confirm()' );
+		ok( ! page.url().includes( 'enviado' ), 'y al cancelar no se envía' );
+		page.removeAllListeners( 'dialog' );
+		page.on( 'dialog', ( d ) => d.accept() );
+		await Promise.all( [ page.waitForURL( '**/enviado' ), page.click( '#bp' ) ] );
+		ok( ( await enviado( page ) ).includes( 'evt_do=att_pt_delete' ), 'al aceptar se envía su formulario, no otro' );
+		await page.close();
+	}
+	{
+		const sinJs = await browser.newContext( { javaScriptEnabled: false } );
+		const page = await abrir( sinJs, true );
+		await Promise.all( [ page.waitForURL( '**/enviado' ), page.click( '#bp' ) ] );
+		ok( ( await enviado( page ) ).includes( 'evt_do=att_pt_delete' ), 'sin JavaScript el botón de fuera envía su formulario' );
+		await sinJs.close();
+	}
+	{
+		const page = await abrir( ctx, true );
+		await page.click( '#bp' );
+		await page.waitForSelector( '.swal2-popup', { state: 'visible' } );
+		const titulo = ( await page.textContent( '.swal2-title' ) ).trim();
+		ok( '¿Eliminar el punto de control «Entrada»?' === titulo, 'con SweetAlert2, titular: ' + titulo );
+		const confirmar = ( await page.textContent( '.swal2-confirm' ) ).trim();
+		ok( 'Eliminar el punto' === confirmar, 'el botón dice el verbo: ' + confirmar );
+		await page.click( '.swal2-cancel' );
+		await page.waitForSelector( '.swal2-popup', { state: 'hidden' } );
+		ok( ! page.url().includes( 'enviado' ), 'Cancelar no envía' );
+		await page.click( '#bp' );
+		await page.waitForSelector( '.swal2-popup', { state: 'visible' } );
+		await Promise.all( [ page.waitForURL( '**/enviado' ), page.click( '.swal2-confirm' ) ] );
+		ok( ( await enviado( page ) ).includes( 'evt_do=att_pt_delete' ), 'confirmar envía su formulario' );
 		await page.close();
 	}
 

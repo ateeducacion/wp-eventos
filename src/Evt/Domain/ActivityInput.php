@@ -59,9 +59,11 @@ final class ActivityInput {
 
 		$title = self::text( $raw, 'title' );
 		$kind  = self::text( $raw, 'kind' );
-		$date  = self::text( $raw, 'date' );
-		$start = self::text( $raw, 'start' );
-		$end   = self::text( $raw, 'end' );
+		// Los campos del navegador mandan AAAA-MM-DD y HH:MM (ADR-0058); si uno
+		// los degrada a texto, también se entiende «6/2/2027», «9:30» o «16.45».
+		$date  = DateRange::iso( self::text( $raw, 'date' ) );
+		$start = self::hour( self::text( $raw, 'start' ) );
+		$end   = self::hour( self::text( $raw, 'end' ) );
 		$seats = isset( $raw['seats'] ) ? (int) $raw['seats'] : 0;
 
 		if ( '' === $title ) {
@@ -123,7 +125,7 @@ final class ActivityInput {
 			'name'       => 'el nombre',
 			'title'      => 'el título',
 			'kind'       => 'el tipo de actividad',
-			'date'       => 'el día (con el formato AAAA-MM-DD)',
+			'date'       => 'el día',
 			'start'      => 'la hora de inicio',
 			'end'        => 'la hora de fin',
 			'time_order' => 'la hora de fin, que es anterior a la de inicio',
@@ -188,6 +190,19 @@ final class ActivityInput {
 		}
 		$parts = array_map( 'intval', explode( '-', $date ) );
 		return checkdate( $parts[1], $parts[2], $parts[0] );
+	}
+
+	/**
+	 * A time typed by hand —«9:30», «16.45», «1645»—, as H:i.
+	 *
+	 * @param string $typed What was typed.
+	 * @return string H:i, or the same text when it does not look like a time: is_time() rejects it.
+	 */
+	private static function hour( string $typed ): string {
+		if ( 1 !== preg_match( '/^(\d{1,2})\s*[:.h]?\s*(\d{2})$/i', $typed, $trozos ) ) {
+			return $typed;
+		}
+		return sprintf( '%02d:%02d', $trozos[1], $trozos[2] );
 	}
 
 	/**

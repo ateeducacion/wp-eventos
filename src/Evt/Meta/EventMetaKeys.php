@@ -41,6 +41,18 @@ final class EventMetaKeys {
 	public const END_DATE = 'evt_end_date';
 
 	/**
+	 * Los días del evento, uno a uno: `Y-m-d` separados por comas, en orden.
+	 *
+	 * Un evento no siempre es un intervalo: dos viernes, o una sede cada
+	 * semana, son días sueltos, y escritos «del 6 al 13» dicen ocho días que
+	 * no hay. START_DATE y END_DATE siguen siendo el primero y el último —de
+	 * ellos salen el estado, el orden y los filtros—; esta lista solo decide
+	 * cómo se escriben las fechas. Vacía, el evento es su intervalo, como los
+	 * de antes (ADR-0057).
+	 */
+	public const DAYS = 'evt_days';
+
+	/**
 	 * Sede, tal y como se anuncia.
 	 */
 	public const VENUE = 'evt_venue';
@@ -166,6 +178,14 @@ final class EventMetaKeys {
 	 * ID del adjunto con el programa en PDF, para el botón «Descargar programa».
 	 */
 	public const PROGRAMME_FILE_ID = 'evt_programme_file_id';
+
+	/**
+	 * El PDF del programa se ve dentro de la página, en lugar de la parrilla.
+	 *
+	 * Para el evento que ya trae su programa maquetado y no quiere verlo dos
+	 * veces. Sin PDF la marca no hace nada: sale la parrilla, como siempre.
+	 */
+	public const PROGRAMME_EMBED = 'evt_programme_embed';
 
 	/**
 	 * Los logos corporativos del pie de la portada: JSON, `[{id, url}, …]`.
@@ -315,6 +335,7 @@ final class EventMetaKeys {
 			self::SECTION_TYPE,
 			self::START_DATE,
 			self::END_DATE,
+			self::DAYS,
 			self::VENUE,
 			self::TAGLINE,
 			self::HASHTAG,
@@ -336,6 +357,7 @@ final class EventMetaKeys {
 			self::SEPARATOR,
 			self::PROGRAMME_LAYOUT,
 			self::PROGRAMME_FILE_ID,
+			self::PROGRAMME_EMBED,
 			self::SPONSORS,
 			self::CONTACT_ADDRESS,
 			self::CONTACT_PHONE,

@@ -8,6 +8,7 @@
 namespace Evt\Meta;
 
 use Evt\Access\EventAccess;
+use Evt\Domain\DateRange;
 use Evt\PostType\EventPostType;
 
 /**
@@ -50,6 +51,10 @@ final class EventMetaRegistration {
 			EventMetaKeys::END_DATE           => array(
 				'type'     => 'string',
 				'sanitize' => array( self::class, 'sanitize_date' ),
+			),
+			EventMetaKeys::DAYS               => array(
+				'type'     => 'string',
+				'sanitize' => array( self::class, 'sanitize_days' ),
 			),
 			EventMetaKeys::VENUE              => array(
 				'type'     => 'string',
@@ -134,6 +139,10 @@ final class EventMetaRegistration {
 			EventMetaKeys::PROGRAMME_FILE_ID  => array(
 				'type'     => 'integer',
 				'sanitize' => array( self::class, 'sanitize_id' ),
+			),
+			EventMetaKeys::PROGRAMME_EMBED    => array(
+				'type'     => 'boolean',
+				'sanitize' => array( self::class, 'sanitize_bool' ),
 			),
 			EventMetaKeys::SPONSORS           => array(
 				'type'     => 'string',
@@ -337,6 +346,16 @@ final class EventMetaRegistration {
 		}
 		$parts = array_map( 'intval', explode( '-', $value ) );
 		return checkdate( $parts[1], $parts[2], $parts[0] ) ? $value : '';
+	}
+
+	/**
+	 * The days of the event: real dates, in order, without repeats.
+	 *
+	 * @param mixed $value Raw value: a list, or comma-separated.
+	 * @return string Comma-separated Y-m-d.
+	 */
+	public static function sanitize_days( $value ): string {
+		return implode( ',', DateRange::days( is_array( $value ) ? $value : (string) $value ) );
 	}
 
 	/**

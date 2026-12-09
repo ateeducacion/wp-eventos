@@ -141,6 +141,22 @@ final class EventSignupPanel {
 				. '<small>Nadie puede elegir dos sesiones del mismo taller ni dos talleres que coincidan en hora.</small></p>',
 			max( 1, (int) ( $a['workshop_max'] ?? 1 ) )
 		);
+		$vista = (string) ( $a['workshop_view'] ?? RegistrationMetaKeys::VIEW_LIST );
+		$html .= '<fieldset class="evt-campo"><legend>Cómo se enseñan los talleres a quien elige</legend>';
+		foreach ( RegistrationMetaKeys::workshop_views() as $valor => $rotulo ) {
+			$html .= sprintf(
+				'<label class="evt-check"><input type="radio" name="evt_workshop_view" value="%1$s"%2$s> %3$s</label>',
+				esc_attr( $valor ),
+				checked( $vista, $valor, false ),
+				esc_html( $rotulo )
+			);
+		}
+		$html .= '<small>Una franja son los talleres del mismo día que empiezan y acaban a la misma hora. «Por franjas» y «En cuadrante» '
+			. 'los agrupan así y dejan elegir uno en cada una: ponga en «Talleres por persona» tantos como franjas tenga un día. '
+			. 'El cuadrante va bien con dos o tres franjas; con más, mejor por franjas.</small></fieldset>';
+		$html .= self::toggle( 'evt_workshop_one_day', 'Cada persona asiste un solo día', ! empty( $a['one_day'] ) );
+		$html .= '<p class="evt-ayuda">Para una jornada que se repite en varias sedes, cada una en su fecha: todos los talleres de una '
+			. 'persona tienen que ser del mismo día. Por franjas y en cuadrante, el formulario pregunta primero qué día viene.</p>';
 		$html .= sprintf(
 			'<p class="evt-campo"><label for="evt-ws-help">Instrucciones para elegir taller <span class="evt-opcional">(opcional)</span></label>'
 				. '<textarea id="evt-ws-help" name="evt_workshop_help" rows="3">%1$s</textarea>'
@@ -165,14 +181,12 @@ final class EventSignupPanel {
 	private static function dates( string $desde, string $hasta, string $id, string $inicio, string $fin ): string {
 		return sprintf(
 			'<div class="evt-form-fila evt-form-fila--2">'
-				. '<p class="evt-campo evt-campo--fecha"><label for="%1$s-desde">Desde</label><input type="date" id="%1$s-desde" name="%2$s" value="%3$s"></p>'
-				. '<p class="evt-campo evt-campo--fecha"><label for="%1$s-hasta">Hasta</label><input type="date" id="%1$s-hasta" name="%4$s" value="%5$s"></p>'
+				. '<p class="evt-campo evt-campo--fecha"><label for="%1$s-desde">Desde</label>%2$s</p>'
+				. '<p class="evt-campo evt-campo--fecha"><label for="%1$s-hasta">Hasta</label>%3$s</p>'
 				. '</div>',
 			esc_attr( $id ),
-			esc_attr( $desde ),
-			esc_attr( $inicio ),
-			esc_attr( $hasta ),
-			esc_attr( $fin )
+			PanelParts::date_input( $id . '-desde', $desde, $inicio ),
+			PanelParts::date_input( $id . '-hasta', $hasta, $fin )
 		);
 	}
 

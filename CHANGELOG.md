@@ -8,6 +8,24 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el subsitio `eventos` se hace después.
 
+## [0.2.7] — 2026-12-09
+
+### Añadido
+
+- **Programa: el PDF del programa puede verse dentro de la página, en lugar de la parrilla.** En «Programa y talleres» hay una tarjeta «Programa en PDF» con el fichero y una casilla, «Mostrar el PDF dentro de la página del programa, en lugar de la parrilla». Marcada, la página del programa enseña el documento con el visor del navegador y deja el botón «Descargar programa» encima; donde el navegador no sabe pintar un PDF —casi todos los móviles— sale su primera página, y pulsarla lo abre. Las actividades siguen haciendo falta: de ellas salen los talleres de la inscripción (ADR-0059)
+- **Datos del evento: los días se dan uno a uno, con «Añadir otro día».** Un evento de dos sábados se anuncia «6 y 13 de febrero de 2027» y no «Del 6 al 13»; los días seguidos se siguen anunciando como intervalo. Vale para la página pública, la línea del tiempo, «Mis eventos» y el correo de confirmación. Cada día va en su línea, con una × para quitarlo (ADR-0057)
+- Al añadir una actividad, el campo del día ofrece los días del evento, con su día de la semana
+- **Inscripción: los talleres se pueden enseñar por franjas o en cuadrante.** En «Formulario y plazos» → «Elegir taller» se elige cómo los ve quien se inscribe: en una lista, todos seguidos, como hasta ahora; por franjas, con una lista de talleres bajo cada franja horaria; o en cuadrante, con una fila por taller y una columna por franja. En las dos nuevas se elige uno por franja, y un taller completo sigue a la vista, apagado, en vez de desaparecer. Una franja son los talleres del mismo día que empiezan y acaban a la misma hora: no hay nada nuevo que rellenar en «Programa» (ADR-0060)
+- **Inscripción: «Cada persona asiste un solo día».** Para la jornada que se repite en varias sedes, cada una en su fecha: con la casilla marcada, todos los talleres de una persona tienen que ser del mismo día, se enseñen como se enseñen. Por franjas y en cuadrante el formulario pregunta primero qué día viene y solo enseña los talleres de ese día (ADR-0060)
+
+### Cambiado
+
+- **Las páginas del aplicativo se declaran en castellano (`lang="es"`), sea cual sea el idioma del sitio**: las pantallas del taller, la página pública del evento y la línea del tiempo. Los campos de fecha y de hora siguen siendo los del navegador, con su calendario; **cómo se escriben lo decide el idioma del navegador de cada cual, no la página**: con el navegador en español, día/mes/año y 24 horas; con uno en inglés, mes/día/año y «AM/PM». Está medido en Chromium, Firefox y WebKit (ADR-0058)
+- El programa en PDF se sube en la pestaña «Programa», no en «Apariencia». El que ya estuviera subido sigue puesto
+- Un evento ya guardado con fecha de inicio y de fin se abre con todos sus días, uno por línea; mientras sean seguidos se anuncia igual que antes
+- Asistencia: un punto de control se elimina con su botón «Eliminar», que pregunta antes y dice qué se pierde —su código QR deja de servir y sus marcas dejan de verse—, en lugar de con la casilla «Quitar este punto al guardar», que se leía como cerrarlo. Para dejar de registrar sin eliminarlo se apaga «Abierto»
+- El formulario de una sección de programa dice qué enseña la página —la parrilla, o el PDF si está marcado— y enlaza a «Programa y talleres», que es donde se prepara
+
 ## [0.2.6] — 2026-12-04
 
 ### Cambiado

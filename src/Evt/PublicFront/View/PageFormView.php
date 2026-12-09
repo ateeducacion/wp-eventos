@@ -147,6 +147,9 @@ final class PageFormView {
 
 			<fieldset class="evt-tarjeta">
 				<legend>Contenido</legend>
+				<?php if ( 'programa' === (string) $valores['section_type'] ) : ?>
+					<?php echo self::programme_note( (array) $m['programme'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
+				<?php endif; ?>
 				<?php
 				// El editor de WordPress, el mismo que en el escritorio. El HTML se
 				// filtra al guardar, aquí no hay `unfiltered_html`.
@@ -183,6 +186,24 @@ final class PageFormView {
 		</form>
 		<?php
 		return (string) ob_get_clean();
+	}
+
+	/**
+	 * What a programme page shows besides its text, and where that is edited.
+	 *
+	 * La parrilla y el PDF no se escriben aquí: salen de «Programa y
+	 * talleres», y sin decirlo la sección parece vacía.
+	 *
+	 * @param array<string, mixed> $programa `url` of that tab, `pdf` when the page shows the PDF.
+	 * @return string
+	 */
+	private static function programme_note( array $programa ): string {
+		// El formulario solo se pinta con su evento, y con él viene la dirección.
+		$enlace = '<a href="' . esc_url( (string) ( $programa['url'] ?? '' ) ) . '" target="_top">«Programa y talleres»</a>';
+		$texto  = empty( $programa['pdf'] )
+			? 'Debajo de este texto, la página enseña la parrilla de actividades, que se prepara en ' . $enlace . '.'
+			: 'Debajo de este texto, la página enseña el programa en PDF en lugar de la parrilla: así está marcado en ' . $enlace . '.';
+		return '<p class="evt-ayuda">' . $texto . '</p>';
 	}
 
 	/**

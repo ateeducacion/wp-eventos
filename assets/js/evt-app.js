@@ -1383,6 +1383,11 @@
 	 * `data-evt-filas-nueva` en el botón, dentro del mismo campo. El botón
 	 * copia la última fila vacía con el índice siguiente. Sin guion, la fila en
 	 * blanco del final, de una en una.
+	 *
+	 * Si la fila trae un `data-evt-fila-quita` (nace oculto), quita la fila:
+	 * la vacía y la esconde, y la última a la vista solo se vacía. Esconder y
+	 * no borrar, para que «Descartar» la devuelva con su valor. Sin guion, una
+	 * fila se quita vaciándola y guardando, que para el servidor es lo mismo.
 	 */
 	document.addEventListener( 'DOMContentLoaded', function () {
 		Array.prototype.forEach.call( document.querySelectorAll( '[data-evt-filas-nueva]' ), function ( boton ) {
@@ -1392,9 +1397,33 @@
 			if ( ! filas.length ) {
 				return;
 			}
+			Array.prototype.forEach.call( caja.querySelectorAll( '[data-evt-fila-quita]' ), function ( quita ) {
+				quita.hidden = false;
+			} );
 			var molde = filas[ filas.length - 1 ].cloneNode( true );
 			var siguiente = filas.length;
 			boton.hidden = false;
+			caja.addEventListener( 'click', function ( e ) {
+				var quita = e.target.closest ? e.target.closest( '[data-evt-fila-quita]' ) : null;
+				var fila = quita ? quita.closest( '[data-evt-fila]' ) : null;
+				if ( ! fila ) {
+					return;
+				}
+				Array.prototype.forEach.call( fila.querySelectorAll( 'input' ), function ( entrada ) {
+					entrada.value = '';
+				} );
+				fila.hidden = caja.querySelectorAll( '[data-evt-fila]:not([hidden])' ).length > 1;
+				caja.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+				boton.focus();
+			} );
+			var form = caja.closest( 'form' );
+			if ( form ) {
+				form.addEventListener( 'reset', function () {
+					Array.prototype.forEach.call( caja.querySelectorAll( '[data-evt-fila]' ), function ( fila ) {
+						fila.hidden = false;
+					} );
+				} );
+			}
 			boton.addEventListener( 'click', function () {
 				var fila = molde.cloneNode( true );
 				var i = siguiente++;

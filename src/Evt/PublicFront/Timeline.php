@@ -373,7 +373,7 @@ final class Timeline {
 			'id'          => $id,
 			'title'       => '' !== trim( (string) $post->post_title ) ? (string) $post->post_title : 'Evento sin título',
 			'url'         => (string) get_permalink( $id ),
-			'dates'       => DateRange::of( $inicio, $fin ),
+			'dates'       => DateRange::text( (string) get_post_meta( $id, EventMetaKeys::DAYS, true ), $inicio, $fin ),
 			'venue'       => (string) get_post_meta( $id, EventMetaKeys::VENUE, true ),
 			'state'       => $historia ? 'archived' : $estado,
 			'state_label' => $historia ? 'Histórico' : EventState::label( $estado ),

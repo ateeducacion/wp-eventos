@@ -610,7 +610,7 @@ final class Registrations {
 				);
 			}
 
-			$regla = WorkshopChoice::check( $mapa, $pedidos, self::max_workshops( $event_id ) );
+			$regla = WorkshopChoice::check( $mapa, $pedidos, self::max_workshops( $event_id ), self::one_day( $event_id ) );
 			if ( '' !== $regla ) {
 				return array(
 					'ok'    => false,
@@ -663,6 +663,16 @@ final class Registrations {
 	}
 
 	/**
+	 * Whether each person comes one day only, so all their workshops are on the same day (ADR-0060).
+	 *
+	 * @param int $event_id Event post ID.
+	 * @return bool
+	 */
+	public static function one_day( int $event_id ): bool {
+		return (bool) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_ONE_DAY, true );
+	}
+
+	/**
 	 * Whether one more person fits in a workshop.
 	 *
 	 * Un aforo de cero significa «sin límite», que es lo que ya hacía la
@@ -710,11 +720,16 @@ final class Registrations {
 	 * candado, al guardar (ADR-0033). Quien lo tuviera ya elegido lo conserva:
 	 * llenarse no echa a nadie.
 	 *
-	 * @param int $event_id        Event post ID.
-	 * @param int $registration_id Who is choosing, 0 for a new signup.
-	 * @return array<int, array{id:int, title:string, label:string, when:string, venue:string, seats:int, taken:int, mine:bool}>
+	 * Por franjas y en cuadrante (ADR-0060) el lleno sí sale, apagado: ahí su
+	 * hueco es parte del dibujo, y un taller que desaparece de una franja y no
+	 * de la otra desconcierta más que uno que dice «completo».
+	 *
+	 * @param int  $event_id        Event post ID.
+	 * @param int  $registration_id Who is choosing, 0 for a new signup.
+	 * @param bool $with_full       Whether to list the full ones too, marked `full`.
+	 * @return array<int, array{id:int, title:string, label:string, when:string, date:string, start:string, end:string, venue:string, seats:int, taken:int, mine:bool, full:bool}>
 	 */
-	public static function choices( int $event_id, int $registration_id = 0 ): array {
+	public static function choices( int $event_id, int $registration_id = 0, bool $with_full = false ): array {
 		$mios = $registration_id > 0 ? self::workshops_of( $registration_id ) : array();
 
 		// Se cuentan todas las plazas de una pasada, no una vuelta por taller.
@@ -731,8 +746,9 @@ final class Registrations {
 			$aforo   = (int) $taller['seats'];
 			$ocupado = $ocupados[ $id ] ?? 0;
 			$suyo    = in_array( $id, $mios, true );
+			$lleno   = ! $suyo && $aforo > 0 && $ocupado >= $aforo;
 
-			if ( ! $suyo && $aforo > 0 && $ocupado >= $aforo ) {
+			if ( $lleno && ! $with_full ) {
 				continue;
 			}
 
@@ -741,10 +757,14 @@ final class Registrations {
 				'title' => (string) $taller['title'],
 				'label' => (string) ( $rotulos[ $id ] ?? $taller['title'] ),
 				'when'  => self::when( $taller ),
+				'date'  => (string) $taller['date'],
+				'start' => (string) $taller['start'],
+				'end'   => (string) $taller['end'],
 				'venue' => (string) $taller['venue'],
 				'seats' => $aforo,
 				'taken' => $ocupado,
 				'mine'  => $suyo,
+				'full'  => $lleno,
 			);
 		}
 		return $out;

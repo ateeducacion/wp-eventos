@@ -6,7 +6,7 @@
  * Priority: 15
  *
  * @package Evt
- * @version 0.2.6
+ * @version 0.2.7
  */
 
 // phpcs:disable
@@ -66,6 +66,18 @@ final class EventMetaKeys {
 
 
 	public const END_DATE = 'evt_end_date';
+
+
+
+
+
+
+
+
+
+
+
+	public const DAYS = 'evt_days';
 
 
 
@@ -193,6 +205,14 @@ final class EventMetaKeys {
 
 
 	public const PROGRAMME_FILE_ID = 'evt_programme_file_id';
+
+
+
+
+
+
+
+	public const PROGRAMME_EMBED = 'evt_programme_embed';
 
 
 
@@ -342,6 +362,7 @@ final class EventMetaKeys {
 			self::SECTION_TYPE,
 			self::START_DATE,
 			self::END_DATE,
+			self::DAYS,
 			self::VENUE,
 			self::TAGLINE,
 			self::HASHTAG,
@@ -363,6 +384,7 @@ final class EventMetaKeys {
 			self::SEPARATOR,
 			self::PROGRAMME_LAYOUT,
 			self::PROGRAMME_FILE_ID,
+			self::PROGRAMME_EMBED,
 			self::SPONSORS,
 			self::CONTACT_ADDRESS,
 			self::CONTACT_PHONE,
@@ -593,6 +615,7 @@ final class EventMetaKeys {
 namespace Evt\Meta;
 
 use Evt\Access\EventAccess;
+use Evt\Domain\DateRange;
 use Evt\PostType\EventPostType;
 
 
@@ -635,6 +658,10 @@ final class EventMetaRegistration {
 			EventMetaKeys::END_DATE           => array(
 				'type'     => 'string',
 				'sanitize' => array( self::class, 'sanitize_date' ),
+			),
+			EventMetaKeys::DAYS               => array(
+				'type'     => 'string',
+				'sanitize' => array( self::class, 'sanitize_days' ),
 			),
 			EventMetaKeys::VENUE              => array(
 				'type'     => 'string',
@@ -719,6 +746,10 @@ final class EventMetaRegistration {
 			EventMetaKeys::PROGRAMME_FILE_ID  => array(
 				'type'     => 'integer',
 				'sanitize' => array( self::class, 'sanitize_id' ),
+			),
+			EventMetaKeys::PROGRAMME_EMBED    => array(
+				'type'     => 'boolean',
+				'sanitize' => array( self::class, 'sanitize_bool' ),
 			),
 			EventMetaKeys::SPONSORS           => array(
 				'type'     => 'string',
@@ -922,6 +953,16 @@ final class EventMetaRegistration {
 		}
 		$parts = array_map( 'intval', explode( '-', $value ) );
 		return checkdate( $parts[1], $parts[2], $parts[0] ) ? $value : '';
+	}
+
+
+
+
+
+
+
+	public static function sanitize_days( $value ): string {
+		return implode( ',', DateRange::days( is_array( $value ) ? $value : (string) $value ) );
 	}
 
 
@@ -1635,6 +1676,40 @@ final class RegistrationMetaKeys {
 
 
 
+	public const WORKSHOP_VIEW = 'evt_workshop_view';
+
+
+
+
+	public const VIEW_LIST  = 'lista';
+	public const VIEW_SLOTS = 'franjas';
+	public const VIEW_GRID  = 'cuadrante';
+
+
+
+
+
+
+	public static function workshop_views(): array {
+		return array(
+			self::VIEW_LIST  => 'En una lista, todos seguidos',
+			self::VIEW_SLOTS => 'Por franjas: una lista de talleres en cada franja horaria',
+			self::VIEW_GRID  => 'En cuadrante: una fila por taller y una columna por franja',
+		);
+	}
+
+
+
+
+	public const WORKSHOP_ONE_DAY = 'evt_workshop_one_day';
+
+
+
+
+
+
+
+
 	public const ATTENDANCE_POINTS = 'evt_attendance_points';
 
 
@@ -1691,6 +1766,8 @@ final class RegistrationMetaKeys {
 			self::WORKSHOP_MAX,
 			self::WORKSHOP_HELP,
 			self::WORKSHOP_WHERE,
+			self::WORKSHOP_VIEW,
+			self::WORKSHOP_ONE_DAY,
 			self::ATTENDANCE_POINTS,
 			self::CONSENT_PRIVACY,
 			self::CONSENT_IMAGE,
@@ -1794,6 +1871,158 @@ final class DateRange {
 			return sprintf( 'Del %d de %s al %s', $desde['d'], self::month( $desde['m'] ), self::day( $hasta ) );
 		}
 		return sprintf( 'Del %d al %s', $desde['d'], self::day( $hasta ) );
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+	public static function text( $days, string $start, string $end = '' ): string {
+		$lista = self::days( $days );
+		return array() === $lista ? self::of( $start, $end ) : self::of_days( $lista );
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	public static function of_days( array $days ): string {
+		$days = self::days( $days );
+		if ( array() === $days ) {
+			return '';
+		}
+		$primero = self::parts( (string) reset( $days ) );
+		$ultimo  = self::parts( (string) end( $days ) );
+
+
+		if ( count( $days ) === 1 + (int) round( ( self::stamp( $ultimo ) - self::stamp( $primero ) ) / 86400 ) ) {
+			return self::of( (string) reset( $days ), (string) end( $days ) );
+		}
+
+		$un_anio = $primero['y'] === $ultimo['y'];
+		$meses   = array();
+		foreach ( $days as $dia ) {
+			$trozo                                      = self::parts( $dia );
+			$meses[ $trozo['y'] * 100 + $trozo['m'] ][] = (string) $trozo['d'];
+		}
+		$frases = array();
+		foreach ( $meses as $clave => $dias ) {
+			$frases[] = self::enumerate( $dias ) . ' de ' . self::month( $clave % 100 ) . ( $un_anio ? '' : ' de ' . intdiv( $clave, 100 ) );
+		}
+		return self::enumerate( $frases ) . ( $un_anio ? ' de ' . $primero['y'] : '' );
+	}
+
+
+
+
+
+
+
+	public static function days( $days ): array {
+		$out = array();
+		foreach ( is_array( $days ) ? $days : explode( ',', (string) $days ) as $dia ) {
+			$trozo = self::parts( self::iso( (string) $dia ) );
+			if ( array() !== $trozo ) {
+				$out[ $trozo['n'] ] = sprintf( '%04d-%02d-%02d', $trozo['y'], $trozo['m'], $trozo['d'] );
+			}
+		}
+		ksort( $out );
+		return array_values( $out );
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	public static function between( string $start, string $end ): array {
+		$primero = self::parts( $start );
+		$ultimo  = self::parts( $end );
+		if ( array() === $primero ) {
+			return array();
+		}
+		if ( array() === $ultimo || $ultimo['n'] <= $primero['n'] ) {
+			return self::days( array( $start ) );
+		}
+		$desde = self::stamp( $primero );
+		$hasta = self::stamp( $ultimo );
+		if ( $hasta - $desde > 62 * 86400 ) {
+			return self::days( array( $start, $end ) );
+		}
+		$todos = array();
+		for ( $t = $desde; $t <= $hasta; $t += 86400 ) {
+			$todos[] = gmdate( 'Y-m-d', $t );
+		}
+		return $todos;
+	}
+
+
+
+
+
+
+
+
+
+
+
+	public static function iso( string $typed ): string {
+		$typed = trim( $typed );
+		if ( 1 !== preg_match( '/^(\d{1,2})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{2}|\d{4})$/', $typed, $trozos ) ) {
+			return $typed;
+		}
+		$anio = (int) $trozos[3] + ( 2 === strlen( $trozos[3] ) ? 2000 : 0 );
+		if ( ! checkdate( (int) $trozos[2], (int) $trozos[1], $anio ) ) {
+			return $typed;
+		}
+		return sprintf( '%04d-%02d-%02d', $anio, $trozos[2], $trozos[1] );
+	}
+
+
+
+
+
+
+
+	private static function enumerate( array $cosas ): string {
+		$ultima = (string) array_pop( $cosas );
+		return array() === $cosas ? $ultima : implode( ', ', $cosas ) . ' y ' . $ultima;
+	}
+
+
+
+
+
+
+
+	private static function stamp( array $day ): int {
+		return (int) gmmktime( 0, 0, 0, $day['m'], $day['d'], $day['y'] );
 	}
 
 
@@ -1913,9 +2142,11 @@ final class ActivityInput {
 
 		$title = self::text( $raw, 'title' );
 		$kind  = self::text( $raw, 'kind' );
-		$date  = self::text( $raw, 'date' );
-		$start = self::text( $raw, 'start' );
-		$end   = self::text( $raw, 'end' );
+
+
+		$date  = DateRange::iso( self::text( $raw, 'date' ) );
+		$start = self::hour( self::text( $raw, 'start' ) );
+		$end   = self::hour( self::text( $raw, 'end' ) );
 		$seats = isset( $raw['seats'] ) ? (int) $raw['seats'] : 0;
 
 		if ( '' === $title ) {
@@ -1977,7 +2208,7 @@ final class ActivityInput {
 			'name'       => 'el nombre',
 			'title'      => 'el título',
 			'kind'       => 'el tipo de actividad',
-			'date'       => 'el día (con el formato AAAA-MM-DD)',
+			'date'       => 'el día',
 			'start'      => 'la hora de inicio',
 			'end'        => 'la hora de fin',
 			'time_order' => 'la hora de fin, que es anterior a la de inicio',
@@ -2042,6 +2273,19 @@ final class ActivityInput {
 		}
 		$parts = array_map( 'intval', explode( '-', $date ) );
 		return checkdate( $parts[1], $parts[2], $parts[0] );
+	}
+
+
+
+
+
+
+
+	private static function hour( string $typed ): string {
+		if ( 1 !== preg_match( '/^(\d{1,2})\s*[:.h]?\s*(\d{2})$/i', $typed, $trozos ) ) {
+			return $typed;
+		}
+		return sprintf( '%02d:%02d', $trozos[1], $trozos[2] );
 	}
 
 
@@ -2633,6 +2877,14 @@ namespace Evt\Domain;
 
 
 
+
+
+
+
+
+
+
+
 final class WorkshopChoice {
 
 
@@ -2649,6 +2901,11 @@ final class WorkshopChoice {
 
 
 	public const CLASH = 'solapa';
+
+
+
+
+	public const OTHER_DAY = 'otro_dia';
 
 
 
@@ -2715,7 +2972,8 @@ final class WorkshopChoice {
 
 
 
-	public static function check( array $workshops, array $chosen, int $max ): string {
+
+	public static function check( array $workshops, array $chosen, int $max, bool $one_day = false ): string {
 		$chosen = self::ids( $chosen );
 
 		foreach ( $chosen as $id ) {
@@ -2732,6 +2990,10 @@ final class WorkshopChoice {
 			for ( $j = $i + 1; $j < $n; $j++ ) {
 				$a = $workshops[ $chosen[ $i ] ];
 				$b = $workshops[ $chosen[ $j ] ];
+
+				if ( $one_day && (string) ( $a['date'] ?? '' ) !== (string) ( $b['date'] ?? '' ) ) {
+					return self::OTHER_DAY;
+				}
 				if ( self::key( (string) ( $a['title'] ?? '' ) ) === self::key( (string) ( $b['title'] ?? '' ) ) ) {
 					return self::REPEATED;
 				}
@@ -2741,6 +3003,50 @@ final class WorkshopChoice {
 			}
 		}
 		return '';
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+	public static function slots( array $workshops ): array {
+		$out = array();
+		foreach ( $workshops as $id => $taller ) {
+			$dia    = (string) ( $taller['date'] ?? '' );
+			$franja = (string) ( $taller['start'] ?? '' ) . '-' . (string) ( $taller['end'] ?? '' );
+
+			$out[ $dia ][ $franja ][] = (int) $id;
+		}
+		ksort( $out );
+		if ( isset( $out[''] ) ) {
+			$sin_dia = $out[''];
+			unset( $out[''] );
+			$out[''] = $sin_dia;
+		}
+		foreach ( $out as $dia => $franjas ) {
+			ksort( $franjas );
+			$out[ $dia ] = $franjas;
+		}
+		return $out;
+	}
+
+
+
+
+
+
+
+	public static function slot_label( string $slot ): string {
+		$horas = array_values( array_filter( explode( '-', $slot ), 'strlen' ) );
+		return array() === $horas ? 'Sin hora' : implode( '–', $horas );
 	}
 
 
@@ -2814,12 +3120,13 @@ final class WorkshopChoice {
 
 	public static function why( string $error, int $max ): string {
 		$textos = array(
-			self::TOO_MANY => 1 === $max
+			self::TOO_MANY  => 1 === $max
 				? 'En este evento solo se elige un taller.'
 				: sprintf( 'En este evento se eligen como mucho %d talleres.', $max ),
-			self::REPEATED => 'Ha elegido dos sesiones del mismo taller. Elija solo una: la otra plaza es para quien todavía no lo tiene.',
-			self::CLASH    => 'Ha elegido dos talleres que coinciden en hora. Elija uno de los dos.',
-			self::NOT_HERE => 'Ese taller no es de este evento.',
+			self::REPEATED  => 'Ha elegido dos sesiones del mismo taller. Elija solo una: la otra plaza es para quien todavía no lo tiene.',
+			self::CLASH     => 'Ha elegido dos talleres que coinciden en hora. Elija uno de los dos.',
+			self::OTHER_DAY => 'Ha elegido talleres de dos días distintos, y a este evento se asiste un solo día. Elija todos sus talleres del mismo día.',
+			self::NOT_HERE  => 'Ese taller no es de este evento.',
 		);
 		return $textos[ $error ] ?? '';
 	}
@@ -2830,10 +3137,22 @@ final class WorkshopChoice {
 
 
 
-	public static function rules_text( int $max ): string {
+
+
+
+
+
+	public static function rules_text( int $max, bool $one_day = false, bool $by_slots = false ): string {
 		$cuantos = 1 === $max
 			? 'Puede elegir un taller.'
 			: sprintf( 'Puede elegir hasta %d talleres.', $max );
+		if ( $one_day ) {
+			$cuantos .= ' Se asiste un solo día: todos sus talleres tienen que ser del mismo.';
+		}
+		if ( $by_slots ) {
+			return $cuantos . ' En cada franja se elige uno como mucho, y un taller que se repite en dos franjas se hace solo en una.'
+				. ' Mientras el plazo esté abierto puede cambiar su elección; en un taller completo ya no quedan plazas.';
+		}
 		return $cuantos . ' Si un taller se repite en dos horarios, apúntese solo a una sesión;'
 			. ' y no puede elegir dos talleres que coincidan en hora.'
 			. ' Mientras el plazo esté abierto puede cambiar su elección; un taller lleno deja de aparecer.';
@@ -2884,14 +3203,29 @@ final class EventInput {
 		$errors = array();
 
 		$title   = isset( $raw['title'] ) ? trim( (string) $raw['title'] ) : '';
-		$start   = isset( $raw['start_date'] ) ? trim( (string) $raw['start_date'] ) : '';
-		$end     = isset( $raw['end_date'] ) ? trim( (string) $raw['end_date'] ) : '';
+		$start   = isset( $raw['start_date'] ) ? DateRange::iso( (string) $raw['start_date'] ) : '';
+		$end     = isset( $raw['end_date'] ) ? DateRange::iso( (string) $raw['end_date'] ) : '';
 		$venue   = isset( $raw['venue'] ) ? trim( (string) $raw['venue'] ) : '';
 		$section = isset( $raw['section_type'] ) ? trim( (string) $raw['section_type'] ) : '';
 		$parent  = isset( $raw['parent'] ) ? (int) $raw['parent'] : 0;
 
 		if ( '' === $title ) {
 			$errors[] = 'title';
+		}
+
+
+
+
+
+		$days = array();
+		if ( isset( $raw['days'] ) ) {
+			$typed = array_filter( array_map( array( DateRange::class, 'iso' ), array_map( 'strval', (array) $raw['days'] ) ), 'strlen' );
+			$days  = DateRange::days( $typed );
+			if ( count( $days ) < count( array_unique( $typed ) ) ) {
+				$errors[] = 'days';
+			}
+			$start = array() !== $days ? $days[0] : '';
+			$end   = array() !== $days ? $days[ count( $days ) - 1 ] : '';
 		}
 
 
@@ -2922,6 +3256,7 @@ final class EventInput {
 				'title'        => $title,
 				'start_date'   => self::is_valid_date( $start ) ? $start : '',
 				'end_date'     => self::is_valid_date( $end ) ? $end : '',
+				'days'         => $days,
 				'venue'        => $venue,
 				'section_type' => $is_root ? '' : $section,
 				'parent'       => max( 0, $parent ),
@@ -5621,6 +5956,14 @@ final class RegistrationMetaRegistration {
 				'type'     => 'string',
 				'sanitize' => array( self::class, 'sanitize_workshop_where' ),
 			),
+			RegistrationMetaKeys::WORKSHOP_VIEW     => array(
+				'type'     => 'string',
+				'sanitize' => array( self::class, 'sanitize_workshop_view' ),
+			),
+			RegistrationMetaKeys::WORKSHOP_ONE_DAY  => array(
+				'type'     => 'boolean',
+				'sanitize' => array( self::class, 'sanitize_bool' ),
+			),
 			RegistrationMetaKeys::ATTENDANCE_POINTS => array(
 				'type'     => 'string',
 				'sanitize' => array( self::class, 'sanitize_points' ),
@@ -5848,6 +6191,17 @@ final class RegistrationMetaRegistration {
 	public static function sanitize_workshop_where( $value ): string {
 		$value = is_scalar( $value ) ? (string) $value : '';
 		return isset( RegistrationMetaKeys::workshop_places()[ $value ] ) ? $value : RegistrationMetaKeys::WHERE_SIGNUP;
+	}
+
+
+
+
+
+
+
+	public static function sanitize_workshop_view( $value ): string {
+		$value = is_scalar( $value ) ? (string) $value : '';
+		return isset( RegistrationMetaKeys::workshop_views()[ $value ] ) ? $value : RegistrationMetaKeys::VIEW_LIST;
 	}
 }
 
@@ -6782,7 +7136,7 @@ final class Shell {
 		ob_start();
 		?>
 <!doctype html>
-<html <?php language_attributes(); ?>>
+<html lang="es">
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9206,6 +9560,7 @@ final class EventList {
 			'courses'  => self::terms( $id, EventTaxonomies::COURSE ),
 			'start'    => $inicio,
 			'end'      => $fin,
+			'days'     => (string) get_post_meta( $id, EventMetaKeys::DAYS, true ),
 			'state'    => EventState::of( $inicio, $fin, current_time( 'Y-m-d' ) ),
 			'archived' => EventAccess::is_archived( $id ),
 			'status'   => (string) $post->post_status,
@@ -9777,7 +10132,7 @@ final class EventListView {
 								<?php echo esc_html( (string) $row['title'] ); ?>
 							<?php endif; ?>
 						</h2>
-						<p class="evt-ficha__dato"><?php echo esc_html( self::dates( (string) $row['start'], (string) $row['end'] ) ); ?></p>
+						<p class="evt-ficha__dato"><?php echo esc_html( self::dates( $row ) ); ?></p>
 						<p class="evt-ficha__dato"><?php echo esc_html( self::names( $row['areas'] ) ); ?></p>
 						<?php if ( $dentro ) : ?>
 							<?php echo self::restore_form( (int) $row['id'] ); ?>
@@ -9864,7 +10219,7 @@ final class EventListView {
 								<?php endif; ?>
 								<div class="evt-ficha__chapas"><?php echo self::badges( (array) $row ); ?></div>
 							</td>
-							<td data-rotulo="Fechas"><?php echo esc_html( self::dates( (string) $row['start'], (string) $row['end'] ) ); ?></td>
+							<td data-rotulo="Fechas"><?php echo esc_html( self::dates( $row ) ); ?></td>
 							<td data-rotulo="Ámbito"><?php echo esc_html( self::names( $row['areas'] ) ); ?></td>
 							<td data-rotulo="Publicación">
 								<?php if ( $dentro || true !== $row['can_pub'] ) : ?>
@@ -10008,9 +10363,8 @@ final class EventListView {
 
 
 
-
-	private static function dates( string $start, string $end ): string {
-		$texto = DateRange::of( $start, $end );
+	private static function dates( array $row ): string {
+		$texto = DateRange::text( (string) ( $row['days'] ?? '' ), (string) $row['start'], (string) $row['end'] );
 		return '' !== $texto ? $texto : 'Sin fechas';
 	}
 }
@@ -11485,7 +11839,7 @@ final class Registrations {
 				);
 			}
 
-			$regla = WorkshopChoice::check( $mapa, $pedidos, self::max_workshops( $event_id ) );
+			$regla = WorkshopChoice::check( $mapa, $pedidos, self::max_workshops( $event_id ), self::one_day( $event_id ) );
 			if ( '' !== $regla ) {
 				return array(
 					'ok'    => false,
@@ -11543,6 +11897,16 @@ final class Registrations {
 
 
 
+	public static function one_day( int $event_id ): bool {
+		return (bool) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_ONE_DAY, true );
+	}
+
+
+
+
+
+
+
 
 
 
@@ -11589,7 +11953,12 @@ final class Registrations {
 
 
 
-	public static function choices( int $event_id, int $registration_id = 0 ): array {
+
+
+
+
+
+	public static function choices( int $event_id, int $registration_id = 0, bool $with_full = false ): array {
 		$mios = $registration_id > 0 ? self::workshops_of( $registration_id ) : array();
 
 
@@ -11606,8 +11975,9 @@ final class Registrations {
 			$aforo   = (int) $taller['seats'];
 			$ocupado = $ocupados[ $id ] ?? 0;
 			$suyo    = in_array( $id, $mios, true );
+			$lleno   = ! $suyo && $aforo > 0 && $ocupado >= $aforo;
 
-			if ( ! $suyo && $aforo > 0 && $ocupado >= $aforo ) {
+			if ( $lleno && ! $with_full ) {
 				continue;
 			}
 
@@ -11616,10 +11986,14 @@ final class Registrations {
 				'title' => (string) $taller['title'],
 				'label' => (string) ( $rotulos[ $id ] ?? $taller['title'] ),
 				'when'  => self::when( $taller ),
+				'date'  => (string) $taller['date'],
+				'start' => (string) $taller['start'],
+				'end'   => (string) $taller['end'],
 				'venue' => (string) $taller['venue'],
 				'seats' => $aforo,
 				'taken' => $ocupado,
 				'mine'  => $suyo,
+				'full'  => $lleno,
 			);
 		}
 		return $out;
@@ -13103,7 +13477,7 @@ final class SignupForm {
 			? WorkshopChoice::ids( $raw[ self::FIELD_WORKSHOP ] ?? array() )
 			: array();
 		$maximo   = Registrations::max_workshops( $event_id );
-		$regla    = WorkshopChoice::check( Registrations::workshop_map( $event_id ), $talleres, $maximo );
+		$regla    = WorkshopChoice::check( Registrations::workshop_map( $event_id ), $talleres, $maximo, Registrations::one_day( $event_id ) );
 		if ( '' !== $regla ) {
 			self::$notice = array(
 				'level'   => 'error',
@@ -13405,6 +13779,17 @@ final class SignupForm {
 
 
 
+	public static function workshop_view( int $event_id ): string {
+		$valor = (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_VIEW, true );
+		return isset( RegistrationMetaKeys::workshop_views()[ $valor ] ) ? $valor : RegistrationMetaKeys::VIEW_LIST;
+	}
+
+
+
+
+
+
+
 
 
 
@@ -13555,7 +13940,8 @@ final class SignupMail {
 		$lineas[] = '';
 
 		$lineas[] = 'Referencia: ' . (string) get_post_field( 'post_title', $registration_id );
-		$fechas   = DateRange::of(
+		$fechas   = DateRange::text(
+			(string) get_post_meta( $event_id, EventMetaKeys::DAYS, true ),
 			(string) get_post_meta( $event_id, EventMetaKeys::START_DATE, true ),
 			(string) get_post_meta( $event_id, EventMetaKeys::END_DATE, true )
 		);
@@ -13992,7 +14378,7 @@ final class Attendance {
 		$out = array();
 		foreach ( $filas as $fila ) {
 			$rotulo = trim( (string) ( $fila['label'] ?? '' ) );
-			if ( '' === $rotulo || ! empty( $fila['remove'] ) ) {
+			if ( '' === $rotulo ) {
 				continue;
 			}
 			$id    = (string) ( $fila['id'] ?? '' );
@@ -14470,6 +14856,15 @@ final class EventWorkspace {
 
 
 
+
+
+
+
+	public const OP_ATT_POINT_DELETE = 'att_pt_delete';
+
+
+
+
 	public const ARG_ROW = 'ficha';
 
 
@@ -14577,6 +14972,11 @@ final class EventWorkspace {
 
 
 
+	public const OP_PROGRAMME_FILE = 'programme_file';
+
+
+
+
 	public const OP_EXPORT = 'export';
 
 
@@ -14617,6 +15017,7 @@ final class EventWorkspace {
 		self::OP_UNARCHIVE,
 		self::OP_SPEAKER,
 		self::OP_ACTIVITY,
+		self::OP_PROGRAMME_FILE,
 		self::OP_EXPORT,
 		self::OP_PUBLISH,
 		self::OP_UNPUBLISH,
@@ -14625,6 +15026,7 @@ final class EventWorkspace {
 		self::PANEL_ATTENDANCE,
 		self::OP_ATT_MARKS,
 		self::OP_ATT_EXPORT,
+		self::OP_ATT_POINT_DELETE,
 		...self::ROW_OPS,
 		...self::PROGRAMME_OPS,
 	);
@@ -14861,7 +15263,7 @@ final class EventWorkspace {
 		$nonce_row = 0;
 		if ( $fila ) {
 			$nonce_row = $section_id;
-		} elseif ( $programa || $persona ) {
+		} elseif ( $programa || $persona || self::OP_ATT_POINT_DELETE === $op ) {
 			$nonce_row = $row_id;
 		}
 		if ( ! self::verify( $op, $nonce_row ) ) {
@@ -14941,12 +15343,20 @@ final class EventWorkspace {
 			self::save_activity( $event_id, $row_id, $destino );
 			return;
 		}
+		if ( self::OP_PROGRAMME_FILE === $op ) {
+			self::save_programme_file( $event_id, $destino );
+			return;
+		}
 		if ( self::PANEL_ATTENDANCE === $op ) {
 			self::save_points( $event_id, $destino );
 			return;
 		}
 		if ( self::OP_ATT_MARKS === $op ) {
 			self::save_marks( $event_id, $destino );
+			return;
+		}
+		if ( self::OP_ATT_POINT_DELETE === $op ) {
+			self::delete_point( $event_id, $row_id, $destino );
 			return;
 		}
 		if ( self::OP_REG_SAVE === $op ) {
@@ -14992,13 +15402,13 @@ final class EventWorkspace {
 		if ( self::OP_SPEAKER === $op || 'sp_up' === $op || 'sp_down' === $op ) {
 			return self::PANEL_SPEAKERS;
 		}
-		if ( self::OP_ACTIVITY === $op ) {
+		if ( self::OP_ACTIVITY === $op || self::OP_PROGRAMME_FILE === $op ) {
 			return self::PANEL_PROGRAMME;
 		}
 		if ( in_array( $op, array( self::OP_EXPORT, self::OP_REG_SAVE, self::OP_REG_DELETE ), true ) ) {
 			return self::PANEL_PEOPLE;
 		}
-		if ( self::OP_ATT_MARKS === $op || self::OP_ATT_EXPORT === $op ) {
+		if ( in_array( $op, array( self::OP_ATT_MARKS, self::OP_ATT_EXPORT, self::OP_ATT_POINT_DELETE ), true ) ) {
 			return self::PANEL_ATTENDANCE;
 		}
 
@@ -15533,21 +15943,52 @@ final class EventWorkspace {
 		$ids      = (array) wp_unslash( $_POST['evt_pt_id'] ?? array() );
 		$rotulos  = (array) wp_unslash( $_POST['evt_pt_label'] ?? array() );
 		$abiertos = (array) wp_unslash( $_POST['evt_pt_open'] ?? array() );
-		$quitados = (array) wp_unslash( $_POST['evt_pt_remove'] ?? array() );
 
 
 		$filas = array();
 		foreach ( $rotulos as $i => $rotulo ) {
 			$filas[] = array(
-				'id'     => sanitize_key( (string) ( $ids[ $i ] ?? '' ) ),
-				'label'  => sanitize_text_field( (string) $rotulo ),
-				'open'   => ! empty( $abiertos[ $i ] ),
-				'remove' => ! empty( $quitados[ $i ] ),
+				'id'    => sanitize_key( (string) ( $ids[ $i ] ?? '' ) ),
+				'label' => sanitize_text_field( (string) $rotulo ),
+				'open'  => ! empty( $abiertos[ $i ] ),
 			);
 		}
 		$puntos = Attendance::merge_points( Attendance::points( $event_id ), $filas );
 		update_post_meta( $event_id, RegistrationMetaKeys::ATTENDANCE_POINTS, wp_slash( (string) wp_json_encode( $puntos ) ) );
 		self::set_flash( 'ok', 'Puntos de asistencia guardados.' );
+		Shell::leave( $destino );
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+	private static function delete_point( int $event_id, int $row_id, string $destino ): void {
+		$id     = sprintf( '%08x', $row_id );
+		$antes  = Attendance::points( $event_id );
+		$puntos = array();
+		foreach ( $antes as $punto ) {
+			if ( $punto['id'] !== $id ) {
+				$puntos[] = $punto;
+			}
+		}
+
+
+		if ( count( $puntos ) === count( $antes ) ) {
+			self::set_flash( 'error', 'Ese punto de control no es de este evento.' );
+			Shell::leave( $destino );
+			return;
+		}
+		update_post_meta( $event_id, RegistrationMetaKeys::ATTENDANCE_POINTS, wp_slash( (string) wp_json_encode( $puntos ) ) );
+		self::set_flash( 'ok', 'Punto de control eliminado.' );
 		Shell::leave( $destino );
 	}
 
@@ -15609,13 +16050,7 @@ final class EventWorkspace {
 			return;
 		}
 
-		$crudo = array(
-			'title'      => self::field( self::FIELD_TITLE ),
-			'start_date' => self::field( EventMetaKeys::START_DATE ),
-			'end_date'   => self::field( EventMetaKeys::END_DATE ),
-			'venue'      => self::field( EventMetaKeys::VENUE ),
-			'parent'     => 0,
-		);
+		$crudo = self::data_fields();
 
 		$revisado = EventInput::validate( $crudo );
 		if ( ! $revisado['ok'] ) {
@@ -15677,6 +16112,30 @@ final class EventWorkspace {
 
 
 
+
+
+	private static function data_fields(): array {
+		$crudo = array(
+			'title'      => self::field( self::FIELD_TITLE ),
+			'start_date' => self::field( EventMetaKeys::START_DATE ),
+			'end_date'   => self::field( EventMetaKeys::END_DATE ),
+			'venue'      => self::field( EventMetaKeys::VENUE ),
+			'parent'     => 0,
+		);
+
+		if ( isset( $_POST[ EventMetaKeys::DAYS ] ) ) {
+
+			$crudo['days'] = array_map( 'sanitize_text_field', (array) wp_unslash( $_POST[ EventMetaKeys::DAYS ] ) );
+		}
+		return $crudo;
+	}
+
+
+
+
+
+
+
 	private static function submitted_values( array $crudo ): array {
 
 		$intro = wp_kses_post( wp_unslash( (string) ( $_POST[ EventMetaKeys::INTRO ] ?? '' ) ) );
@@ -15693,6 +16152,8 @@ final class EventWorkspace {
 			EventMetaKeys::INTRO      => $intro,
 			EventMetaKeys::START_DATE => (string) $crudo['start_date'],
 			EventMetaKeys::END_DATE   => (string) $crudo['end_date'],
+
+			EventMetaKeys::DAYS       => implode( ',', array_filter( (array) ( $crudo['days'] ?? array() ), 'strlen' ) ),
 			EventMetaKeys::VENUE      => (string) $crudo['venue'],
 		);
 	}
@@ -15706,13 +16167,7 @@ final class EventWorkspace {
 
 
 	private static function save_data( int $event_id, int $user_id, string $destino ): void {
-		$crudo = array(
-			'title'      => self::field( self::FIELD_TITLE ),
-			'start_date' => self::field( EventMetaKeys::START_DATE ),
-			'end_date'   => self::field( EventMetaKeys::END_DATE ),
-			'venue'      => self::field( EventMetaKeys::VENUE ),
-			'parent'     => 0,
-		);
+		$crudo = self::data_fields();
 
 		$valores = self::submitted_values( $crudo );
 
@@ -15772,6 +16227,7 @@ final class EventWorkspace {
 			EventMetaKeys::INTRO      => $valores[ EventMetaKeys::INTRO ],
 			EventMetaKeys::START_DATE => (string) $limpio['start_date'],
 			EventMetaKeys::END_DATE   => (string) $limpio['end_date'],
+			EventMetaKeys::DAYS       => implode( ',', (array) ( $limpio['days'] ?? array() ) ),
 			EventMetaKeys::VENUE      => (string) $limpio['venue'],
 		);
 		foreach ( $meta as $clave => $valor ) {
@@ -15946,18 +16402,40 @@ final class EventWorkspace {
 			self::save_image( $event_id, 'evt_logo', EventMetaKeys::LOGO_ID ),
 			self::save_image( $event_id, 'evt_header_banner', EventMetaKeys::HEADER_BANNER_ID, 1920 ),
 			self::save_image( $event_id, 'evt_header_bg_image', EventMetaKeys::HEADER_BG_IMAGE_ID ),
-			self::save_image( $event_id, 'evt_programme_file', EventMetaKeys::PROGRAMME_FILE_ID, 0, true ),
 			self::save_sponsors( $event_id ),
 			self::save_image( $event_id, 'evt_poster', EventMetaKeys::POSTER_ID ),
 			self::save_image( $event_id, 'evt_featured', '' ),
 		);
 
 		if ( in_array( false, $subidas, true ) ) {
-			self::set_flash( 'aviso', 'Se guardó la apariencia, pero alguna imagen no se pudo cambiar y se quedó como estaba. Revise que sea una imagen de la biblioteca —JPG, PNG, WEBP o GIF—, que no pese demasiado y, si es el banner, que tenga al menos 1920 píxeles de ancho. El programa tiene que ser un PDF.' );
+			self::set_flash( 'aviso', 'Se guardó la apariencia, pero alguna imagen no se pudo cambiar y se quedó como estaba. Revise que sea una imagen de la biblioteca —JPG, PNG, WEBP o GIF—, que no pese demasiado y, si es el banner, que tenga al menos 1920 píxeles de ancho.' );
 			Shell::leave( $destino );
 			return;
 		}
 		self::set_flash( 'ok', 'Apariencia del evento guardada.' );
+		Shell::leave( $destino );
+	}
+
+
+
+
+
+
+
+
+
+
+
+	private static function save_programme_file( int $event_id, string $destino ): void {
+		$dentro = self::field( EventMetaKeys::PROGRAMME_EMBED );
+		update_post_meta( $event_id, EventMetaKeys::PROGRAMME_EMBED, '' !== $dentro );
+
+		if ( ! self::save_image( $event_id, 'evt_programme_file', EventMetaKeys::PROGRAMME_FILE_ID, 0, true ) ) {
+			self::set_flash( 'aviso', 'El programa no se pudo cambiar y se quedó como estaba: tiene que ser un fichero PDF de la biblioteca, y que no pese demasiado.' );
+			Shell::leave( $destino );
+			return;
+		}
+		self::set_flash( 'ok', 'Programa en PDF guardado.' );
 		Shell::leave( $destino );
 	}
 
@@ -16184,8 +16662,9 @@ final class EventWorkspace {
 	private static function why( array $errores ): string {
 		$textos = array(
 			'title'      => 'El evento necesita un título.',
+			'days'       => 'Revise los días del evento: alguno no es una fecha del calendario.',
 			'date_order' => 'La fecha de fin no puede ser anterior a la de inicio.',
-			'start_date' => 'Indique la fecha de inicio del evento, con día, mes y año.',
+			'start_date' => 'Indique al menos un día del evento.',
 			'end_date'   => 'Revise la fecha de fin: no es una fecha del calendario.',
 		);
 		foreach ( $textos as $clave => $texto ) {
@@ -16228,6 +16707,8 @@ final class EventWorkspace {
 			'workshop_max'    => Registrations::max_workshops( $event_id ),
 			'workshop_help'   => (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_HELP, true ),
 			'workshop_where'  => SignupForm::workshop_where( $event_id ),
+			'workshop_view'   => SignupForm::workshop_view( $event_id ),
+			'one_day'         => Registrations::one_day( $event_id ),
 			'consent_privacy' => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_PRIVACY, true ),
 			'consent_image'   => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_IMAGE, true ),
 			'consent_version' => (int) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_VERSION, true ),
@@ -16273,14 +16754,17 @@ final class EventWorkspace {
 		$publica  = self::field( 'evt_signup_public' );
 
 		update_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_OPEN, '' !== $abierta );
-		update_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_START, self::field( 'evt_signup_start' ) );
-		update_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_END, self::field( 'evt_signup_end' ) );
+		update_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_START, DateRange::iso( self::field( 'evt_signup_start' ) ) );
+		update_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_END, DateRange::iso( self::field( 'evt_signup_end' ) ) );
 		update_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_PUBLIC, '' !== $publica );
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_OPEN, '' !== $talleres );
-		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_START, self::field( 'evt_workshop_start' ) );
-		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_END, self::field( 'evt_workshop_end' ) );
+		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_START, DateRange::iso( self::field( 'evt_workshop_start' ) ) );
+		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_END, DateRange::iso( self::field( 'evt_workshop_end' ) ) );
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_MAX, min( 10, max( 1, (int) self::field( 'evt_workshop_max' ) ) ) );
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_WHERE, RegistrationMetaRegistration::sanitize_workshop_where( self::field( 'evt_workshop_where' ) ) );
+		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_VIEW, RegistrationMetaRegistration::sanitize_workshop_view( self::field( 'evt_workshop_view' ) ) );
+		$un_dia = self::field( 'evt_workshop_one_day' );
+		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_ONE_DAY, '' !== $un_dia );
 
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_HELP, sanitize_textarea_field( wp_unslash( (string) ( $_POST['evt_workshop_help'] ?? '' ) ) ) );
 
@@ -16697,30 +17181,30 @@ final class EventWorkspace {
 		$m['can_edit_js']   = $js_ok;
 
 
-		$m['code']          = array(
+		$m['code']            = array(
 			'css' => $css_ok ? self::meta( $event_id, EventMetaKeys::CUSTOM_CSS ) : '',
 			'js'  => $js_ok ? self::meta( $event_id, EventMetaKeys::CUSTOM_JS ) : '',
 		);
-		$m['view_url']      = (string) get_permalink( $evento );
-		$m['status']        = (string) $evento->post_status;
-		$m['status_label']  = self::status_label( (string) $evento->post_status );
-		$m['state']         = EventState::of(
+		$m['view_url']        = (string) get_permalink( $evento );
+		$m['status']          = (string) $evento->post_status;
+		$m['status_label']    = self::status_label( (string) $evento->post_status );
+		$m['state']           = EventState::of(
 			self::meta( $event_id, EventMetaKeys::START_DATE ),
 			self::meta( $event_id, EventMetaKeys::END_DATE ),
 			current_time( 'Y-m-d' )
 		);
-		$m['state_label']   = EventState::label( (string) $m['state'] );
-		$m['dates_text']    = DateRange::of( self::meta( $event_id, EventMetaKeys::START_DATE ), self::meta( $event_id, EventMetaKeys::END_DATE ) );
-		$m['venue_text']    = self::meta( $event_id, EventMetaKeys::VENUE );
-		$m['area_ids']      = EventAccess::post_areas( $event_id );
-		$foreign_ids        = EventAccess::can_edit_all_areas( $user_id ) ? array() : array_diff( $m['area_ids'], EventAccess::scope_areas( $user_id ) );
-		$all_labels         = EventTaxonomies::area_options( 0, true );
-		$m['foreign_areas'] = array_values( array_intersect_key( $all_labels, array_flip( $foreign_ids ) ) );
-		$m['sections']      = self::section_rows( $event_id );
-		$m['trashed']       = self::section_rows( $event_id, true );
-		$m['values']        = self::values( $event_id, (array) $m['flash']['values'] );
-		$m['terms']         = self::term_lists( $user_id );
-		$m['media']         = array(
+		$m['state_label']     = EventState::label( (string) $m['state'] );
+		$m['dates_text']      = DateRange::text( self::meta( $event_id, EventMetaKeys::DAYS ), self::meta( $event_id, EventMetaKeys::START_DATE ), self::meta( $event_id, EventMetaKeys::END_DATE ) );
+		$m['venue_text']      = self::meta( $event_id, EventMetaKeys::VENUE );
+		$m['area_ids']        = EventAccess::post_areas( $event_id );
+		$foreign_ids          = EventAccess::can_edit_all_areas( $user_id ) ? array() : array_diff( $m['area_ids'], EventAccess::scope_areas( $user_id ) );
+		$all_labels           = EventTaxonomies::area_options( 0, true );
+		$m['foreign_areas']   = array_values( array_intersect_key( $all_labels, array_flip( $foreign_ids ) ) );
+		$m['sections']        = self::section_rows( $event_id );
+		$m['trashed']         = self::section_rows( $event_id, true );
+		$m['values']          = self::values( $event_id, (array) $m['flash']['values'] );
+		$m['terms']           = self::term_lists( $user_id );
+		$m['media']           = array(
 			'logo'          => (int) self::meta( $event_id, EventMetaKeys::LOGO_ID ),
 			'header_banner' => (int) self::meta( $event_id, EventMetaKeys::HEADER_BANNER_ID ),
 			'header_bg'     => (int) self::meta( $event_id, EventMetaKeys::HEADER_BG_IMAGE_ID ),
@@ -16729,6 +17213,7 @@ final class EventWorkspace {
 			'poster'        => (int) self::meta( $event_id, EventMetaKeys::POSTER_ID ),
 			'featured'      => (int) get_post_thumbnail_id( $event_id ),
 		);
+		$m['programme_embed'] = (bool) get_post_meta( $event_id, EventMetaKeys::PROGRAMME_EMBED, true );
 
 		return self::fill_signup( self::fill_programme( $m, $event_id, $inscritos ), $event_id );
 	}
@@ -16953,6 +17438,11 @@ final class EventWorkspace {
 			EventMetaKeys::INTRO            => self::meta( $event_id, EventMetaKeys::INTRO ),
 			EventMetaKeys::START_DATE       => self::meta( $event_id, EventMetaKeys::START_DATE ),
 			EventMetaKeys::END_DATE         => self::meta( $event_id, EventMetaKeys::END_DATE ),
+
+
+			EventMetaKeys::DAYS             => '' !== self::meta( $event_id, EventMetaKeys::DAYS )
+				? self::meta( $event_id, EventMetaKeys::DAYS )
+				: implode( ',', DateRange::between( self::meta( $event_id, EventMetaKeys::START_DATE ), self::meta( $event_id, EventMetaKeys::END_DATE ) ) ),
 			EventMetaKeys::VENUE            => self::meta( $event_id, EventMetaKeys::VENUE ),
 			EventMetaKeys::SIGNUP_SHOW      => '' === self::meta( $event_id, EventMetaKeys::SIGNUP_SHOW ) ? '' : '1',
 			EventMetaKeys::SIGNUP_LABEL     => self::meta( $event_id, EventMetaKeys::SIGNUP_LABEL ),
@@ -17086,7 +17576,7 @@ final class EventWorkspace {
 
 
 
-		if ( in_array( (string) $m['panel'], array( self::PANEL_LOOK, self::PANEL_SPEAKERS ), true ) && true === $m['can_upload'] ) {
+		if ( in_array( (string) $m['panel'], array( self::PANEL_LOOK, self::PANEL_SPEAKERS, self::PANEL_PROGRAMME ), true ) && true === $m['can_upload'] ) {
 			wp_enqueue_media( array( 'post' => (int) $m['event_id'] ) );
 		}
 
@@ -17105,6 +17595,7 @@ final class EventWorkspace {
 
 namespace Evt\PublicFront\View;
 
+use Evt\Domain\DateRange;
 use Evt\PublicFront\Assets;
 use Evt\PublicFront\EventWorkspace;
 use Evt\PublicFront\Shell;
@@ -17403,6 +17894,50 @@ final class PanelParts {
 			return $fecha;
 		}
 		return (string) wp_date( 'l j \d\e F \d\e Y', $marca );
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	public static function date_input( string $id, string $name, string $ymd, string $more = '' ): string {
+		return sprintf(
+			'<input type="date" id="%1$s" name="%2$s" value="%3$s" %4$s/>',
+			esc_attr( $id ),
+			esc_attr( $name ),
+			esc_attr( DateRange::iso( $ymd ) ),
+			$more
+		);
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+	public static function time_input( string $id, string $name, string $hour ): string {
+		return sprintf(
+			'<input type="time" id="%1$s" name="%2$s" value="%3$s" />',
+			esc_attr( $id ),
+			esc_attr( $name ),
+			esc_attr( $hour )
+		);
 	}
 
 
@@ -17945,6 +18480,7 @@ final class EventSpeakersPanel {
 
 namespace Evt\PublicFront\View;
 
+use Evt\Meta\EventMetaKeys;
 use Evt\PublicFront\Assets;
 use Evt\PublicFront\EventWorkspace;
 use Evt\PublicFront\Shell;
@@ -17999,6 +18535,8 @@ final class EventProgrammePanel {
 			<li class="evt-cifra"><strong><?php echo esc_html( (string) $plaza['taken'] ); ?></strong><span><?php echo esc_html( $plaza['seats'] > 0 ? 'plazas de taller ocupadas de ' . $plaza['seats'] : 'plazas de taller ocupadas' ); ?></span></li>
 		</ul>
 
+		<?php echo self::file( $m ); ?>
+
 		<?php echo PanelParts::trash_link( $m, EventWorkspace::PANEL_PROGRAMME ); ?>
 
 		<?php
@@ -18023,6 +18561,64 @@ final class EventProgrammePanel {
 				<?php echo self::day( $m, (array) $dia ); ?>
 			<?php endforeach; ?>
 		<?php endif; ?>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+
+
+
+
+
+
+
+
+
+
+	private static function file( array $m ): string {
+		$op     = EventWorkspace::OP_PROGRAMME_FILE;
+		$pdf    = EventAppearancePanel::image_of( (int) ( $m['media']['programme'] ?? 0 ) );
+		$puesto = (int) $pdf['id'] > 0;
+		$dentro = $puesto && true === ( $m['programme_embed'] ?? false );
+		$subir  = true === ( $m['can_upload'] ?? false );
+		$estado = 'sin PDF';
+		if ( $puesto ) {
+			$estado = $dentro ? 'se ve en la página, en lugar de la parrilla' : 'botón de descarga';
+		}
+		$campo = EventAppearancePanel::image_field(
+			'evt_programme_file',
+			'Fichero',
+			$pdf,
+			'Sale como botón «Descargar programa» en la página del programa, después del texto.',
+			$subir,
+			0,
+			'application/pdf'
+		);
+
+		ob_start();
+		?>
+		<details class="evt-tarjeta evt-plegable"<?php echo $puesto ? ' open' : ''; ?>>
+			<summary>Programa en PDF <span class="<?php echo esc_attr( $dentro ? 'evt-state evt-state-proximo' : 'evt-state' ); ?>"><?php echo esc_html( $estado ); ?></span></summary>
+			<form class="evt-form" method="post" action="" enctype="multipart/form-data" data-evt-cambios>
+				<?php wp_nonce_field( EventWorkspace::nonce_action( $op ), EventWorkspace::nonce_name( $op ), false ); ?>
+				<input type="hidden" name="<?php echo esc_attr( EventWorkspace::FIELD_DO ); ?>" value="<?php echo esc_attr( $op ); ?>" />
+				<input type="hidden" name="<?php echo esc_attr( EventWorkspace::FIELD_EVENT ); ?>" value="<?php echo esc_attr( (string) (int) $m['event_id'] ); ?>" />
+
+				<div class="evt-imagenes">
+					<?php echo $campo; ?>
+				</div>
+				<label class="evt-check">
+					<input type="checkbox" name="<?php echo esc_attr( EventMetaKeys::PROGRAMME_EMBED ); ?>" value="1" <?php checked( true === ( $m['programme_embed'] ?? false ) ); ?> />
+					Mostrar el PDF dentro de la página del programa, en lugar de la parrilla
+				</label>
+				<p class="evt-ayuda">
+					Marcada, la página del programa enseña el PDF y la parrilla de abajo deja de verse ahí.
+					Las actividades siguen haciendo falta: de ellas salen los talleres de la inscripción y la página de actividades.
+				</p>
+
+				<?php echo PanelParts::save_bar( 'Guardar el programa en PDF' ); ?>
+			</form>
+		</details>
 		<?php
 		return (string) ob_get_clean();
 	}
@@ -18252,19 +18848,22 @@ final class EventProgrammePanel {
 			<div class="evt-form-fila">
 				<div class="evt-form-campo">
 					<label for="evt-ac-date">Día</label>
-					<input type="date" id="evt-ac-date" name="evt_ac_date" required
-						value="<?php echo esc_attr( (string) ( $valores['date'] ?? '' ) ); ?>" />
+					<?php echo PanelParts::date_input( 'evt-ac-date', 'evt_ac_date', (string) ( $valores['date'] ?? '' ), 'required list="evt-dias"' ); ?>
+					<datalist id="evt-dias">
+						<?php foreach ( array_filter( explode( ',', (string) ( $m['values'][ EventMetaKeys::DAYS ] ?? '' ) ) ) as $dia ) : ?>
+							<option value="<?php echo esc_attr( (string) $dia ); ?>" label="<?php echo esc_attr( PanelParts::day( (string) $dia ) ); ?>"></option>
+						<?php endforeach; ?>
+					</datalist>
+					<small>Los días del evento salen en la lista del campo.</small>
 				</div>
 				<div class="evt-form-campo">
 					<label for="evt-ac-start">Hora de inicio</label>
-					<input type="time" id="evt-ac-start" name="evt_ac_start"
-						value="<?php echo esc_attr( (string) ( $valores['start'] ?? '' ) ); ?>" />
+					<?php echo PanelParts::time_input( 'evt-ac-start', 'evt_ac_start', (string) ( $valores['start'] ?? '' ) ); ?>
 					<small>Se puede dejar vacía si todavía no está fijada.</small>
 				</div>
 				<div class="evt-form-campo">
 					<label for="evt-ac-end">Hora de fin</label>
-					<input type="time" id="evt-ac-end" name="evt_ac_end"
-						value="<?php echo esc_attr( (string) ( $valores['end'] ?? '' ) ); ?>" />
+					<?php echo PanelParts::time_input( 'evt-ac-end', 'evt_ac_end', (string) ( $valores['end'] ?? '' ) ); ?>
 				</div>
 			</div>
 
@@ -19030,6 +19629,22 @@ final class EventSignupPanel {
 				. '<small>Nadie puede elegir dos sesiones del mismo taller ni dos talleres que coincidan en hora.</small></p>',
 			max( 1, (int) ( $a['workshop_max'] ?? 1 ) )
 		);
+		$vista = (string) ( $a['workshop_view'] ?? RegistrationMetaKeys::VIEW_LIST );
+		$html .= '<fieldset class="evt-campo"><legend>Cómo se enseñan los talleres a quien elige</legend>';
+		foreach ( RegistrationMetaKeys::workshop_views() as $valor => $rotulo ) {
+			$html .= sprintf(
+				'<label class="evt-check"><input type="radio" name="evt_workshop_view" value="%1$s"%2$s> %3$s</label>',
+				esc_attr( $valor ),
+				checked( $vista, $valor, false ),
+				esc_html( $rotulo )
+			);
+		}
+		$html .= '<small>Una franja son los talleres del mismo día que empiezan y acaban a la misma hora. «Por franjas» y «En cuadrante» '
+			. 'los agrupan así y dejan elegir uno en cada una: ponga en «Talleres por persona» tantos como franjas tenga un día. '
+			. 'El cuadrante va bien con dos o tres franjas; con más, mejor por franjas.</small></fieldset>';
+		$html .= self::toggle( 'evt_workshop_one_day', 'Cada persona asiste un solo día', ! empty( $a['one_day'] ) );
+		$html .= '<p class="evt-ayuda">Para una jornada que se repite en varias sedes, cada una en su fecha: todos los talleres de una '
+			. 'persona tienen que ser del mismo día. Por franjas y en cuadrante, el formulario pregunta primero qué día viene.</p>';
 		$html .= sprintf(
 			'<p class="evt-campo"><label for="evt-ws-help">Instrucciones para elegir taller <span class="evt-opcional">(opcional)</span></label>'
 				. '<textarea id="evt-ws-help" name="evt_workshop_help" rows="3">%1$s</textarea>'
@@ -19054,14 +19669,12 @@ final class EventSignupPanel {
 	private static function dates( string $desde, string $hasta, string $id, string $inicio, string $fin ): string {
 		return sprintf(
 			'<div class="evt-form-fila evt-form-fila--2">'
-				. '<p class="evt-campo evt-campo--fecha"><label for="%1$s-desde">Desde</label><input type="date" id="%1$s-desde" name="%2$s" value="%3$s"></p>'
-				. '<p class="evt-campo evt-campo--fecha"><label for="%1$s-hasta">Hasta</label><input type="date" id="%1$s-hasta" name="%4$s" value="%5$s"></p>'
+				. '<p class="evt-campo evt-campo--fecha"><label for="%1$s-desde">Desde</label>%2$s</p>'
+				. '<p class="evt-campo evt-campo--fecha"><label for="%1$s-hasta">Hasta</label>%3$s</p>'
 				. '</div>',
 			esc_attr( $id ),
-			esc_attr( $desde ),
-			esc_attr( $inicio ),
-			esc_attr( $hasta ),
-			esc_attr( $fin )
+			PanelParts::date_input( $id . '-desde', $desde, $inicio ),
+			PanelParts::date_input( $id . '-hasta', $hasta, $fin )
 		);
 	}
 
@@ -19305,6 +19918,7 @@ namespace Evt\PublicFront\View;
 use Evt\PublicFront\Assets;
 use Evt\PublicFront\Attendance;
 use Evt\PublicFront\EventWorkspace;
+use Evt\PublicFront\Shell;
 
 
 
@@ -19382,10 +19996,53 @@ final class EventAttendancePanel {
 			$html .= self::help();
 		}
 		$html .= '<p class="evt-ayuda">Cambiar el nombre de un punto no cambia su código: el QR impreso sigue valiendo. '
-			. 'Quitarlo lo invalida, y las marcas que tuviera dejan de verse.</p>';
+			. 'Eliminarlo lo invalida, y las marcas que tuviera dejan de verse.</p>';
 		$html .= '<div class="evt-acciones"><button class="' . esc_attr( Assets::button_class( true ) ) . '" type="submit">Guardar los puntos</button></div>';
 		$html .= '</section></form>';
+		foreach ( $puntos as $punto ) {
+			$html .= self::remove_form( (int) $m['event_id'], $punto );
+		}
 		return $html;
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+	private static function remove_form( int $event_id, array $punto ): string {
+		$op   = EventWorkspace::OP_ATT_POINT_DELETE;
+		$fila = (int) hexdec( (string) $punto['id'] );
+		return sprintf(
+			'<form id="%1$s" method="post" action="" data-evt-confirm="%2$s" data-evt-confirm-ok="Eliminar el punto">%3$s'
+				. '<input type="hidden" name="%4$s" value="%5$s"><input type="hidden" name="%6$s" value="%7$d"><input type="hidden" name="%8$s" value="%9$d"></form>',
+			esc_attr( self::remove_form_id( $punto ) ),
+			esc_attr( '¿Eliminar el punto de control «' . (string) $punto['label'] . '»? Su código QR dejará de servir y las marcas que tuviera dejarán de verse.' ),
+			wp_nonce_field( EventWorkspace::nonce_action( $op ), EventWorkspace::nonce_name( $op, $fila ), false, false ),
+			esc_attr( EventWorkspace::FIELD_DO ),
+			esc_attr( $op ),
+			esc_attr( EventWorkspace::FIELD_EVENT ),
+			$event_id,
+			esc_attr( EventWorkspace::FIELD_ROW ),
+			$fila
+		);
+	}
+
+
+
+
+
+
+
+	private static function remove_form_id( array $punto ): string {
+		return 'evt-pt-del-' . (string) $punto['id'];
 	}
 
 
@@ -19432,7 +20089,7 @@ final class EventAttendancePanel {
 
 
 		if ( ! $ready ) {
-			return $html . self::remove_box( $i ) . '</div>';
+			return $html . self::remove_button( $punto ) . '</div>';
 		}
 
 
@@ -19443,7 +20100,7 @@ final class EventAttendancePanel {
 			. '<li>Pruébelo con su móvil antes de que llegue la gente.</li>'
 			. '<li>Marque «Abierto» y guarde cuando empiece el control; desmárquelo al terminar.</li>'
 			. '</ol></div>';
-		return $html . self::remove_box( $i ) . '</div>';
+		return $html . self::remove_button( $punto ) . '</div>';
 	}
 
 
@@ -19452,10 +20109,14 @@ final class EventAttendancePanel {
 
 
 
-	private static function remove_box( int $i ): string {
+
+
+	private static function remove_button( array $punto ): string {
 		return sprintf(
-			'<p class="evt-campo"><label class="evt-check"><input type="checkbox" name="evt_pt_remove[%1$d]" value="1"> Quitar este punto al guardar</label></p>',
-			$i
+			'<p class="evt-acciones evt-punto__eliminar"><button type="submit" form="%1$s" class="%2$s">%3$s Eliminar</button></p>',
+			esc_attr( self::remove_form_id( $punto ) ),
+			esc_attr( Assets::button_class() . ' evt-mini evt-btn-borrar' ),
+			wp_kses( Shell::icon( 'papelera' ), PanelParts::SVG )
 		);
 	}
 
@@ -20086,20 +20747,7 @@ final class EventDataPanel {
 			<fieldset class="evt-tarjeta">
 				<legend>Cuándo y dónde</legend>
 
-				<div class="evt-form-fila">
-					<div>
-						<label for="evt-start">Fecha de inicio</label>
-						<input type="date" id="evt-start" name="<?php echo esc_attr( EventMetaKeys::START_DATE ); ?>"
-							required value="<?php echo esc_attr( (string) $v[ EventMetaKeys::START_DATE ] ); ?>" />
-						<small>El primer día del evento.</small>
-					</div>
-					<div>
-						<label for="evt-end">Fecha de fin</label>
-						<input type="date" id="evt-end" name="<?php echo esc_attr( EventMetaKeys::END_DATE ); ?>"
-							value="<?php echo esc_attr( (string) $v[ EventMetaKeys::END_DATE ] ); ?>" />
-						<small>Déjela en blanco si el evento dura un solo día.</small>
-					</div>
-				</div>
+				<?php echo self::days( (string) ( $v[ EventMetaKeys::DAYS ] ?? '' ) ); ?>
 
 				<div class="evt-form-campo">
 					<label for="evt-venue">Sedes</label>
@@ -20121,6 +20769,51 @@ final class EventDataPanel {
 
 			<?php echo PanelParts::save_bar( $nuevo ? 'Crear el evento' : 'Guardar los datos' ); ?>
 		</form>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+	private static function days( string $guardados ): string {
+		$dias   = array_filter( array_map( 'trim', explode( ',', $guardados ) ), 'strlen' );
+		$dias[] = '';
+
+		ob_start();
+		?>
+		<div class="evt-form-campo evt-dias" role="group" aria-labelledby="evt-days-rotulo">
+			<span class="evt-rotulo" id="evt-days-rotulo">Días del evento</span>
+			<div class="evt-dias__filas" data-evt-filas>
+				<?php foreach ( array_values( $dias ) as $i => $dia ) : ?>
+					<div data-evt-fila>
+						<label class="screen-reader-text" for="evt-day-<?php echo esc_attr( (string) $i ); ?>">Día del evento</label>
+						<?php echo PanelParts::date_input( 'evt-day-' . $i, EventMetaKeys::DAYS . '[' . $i . ']', (string) $dia ); ?>
+						<button type="button" class="<?php echo esc_attr( Assets::button_class() ); ?> evt-mini-icono" data-evt-fila-quita aria-label="Quitar este día" title="Quitar este día" hidden>
+							<?php echo wp_kses( Shell::icon( 'cerrar' ), PanelParts::SVG ); ?>
+						</button>
+					</div>
+				<?php endforeach; ?>
+			</div>
+			<p class="evt-acciones">
+				<button type="button" class="<?php echo esc_attr( Assets::button_class() ); ?>" data-evt-filas-nueva hidden>
+					<?php echo wp_kses( Shell::icon_plus(), PanelParts::SVG ); ?> Añadir otro día
+				</button>
+			</p>
+			<small>
+				Uno por cada día en que hay evento. Los días sueltos se anuncian «6 y 13 de febrero de 2027»;
+				los seguidos, «Del 6 al 8 de febrero de 2027». Un día se quita con su × o vaciando su casilla, y guardando.
+			</small>
+		</div>
 		<?php
 		return (string) ob_get_clean();
 	}
@@ -20445,15 +21138,6 @@ final class EventAppearancePanel {
 			'Detrás del título en todas las páginas del evento, sobre el color de fondo.',
 			$subir
 		);
-		$pdf_programa  = self::image_field(
-			'evt_programme_file',
-			'Programa en PDF',
-			self::image_of( (int) ( $medios['programme'] ?? 0 ) ),
-			'Sale como botón «Descargar programa» en la página del programa, después del texto.',
-			$subir,
-			0,
-			'application/pdf'
-		);
 		$logos         = self::sponsors( (array) ( $medios['sponsors'] ?? array() ), $subir );
 		$img_cartel    = self::image_field(
 			'evt_poster',
@@ -20536,11 +21220,8 @@ final class EventAppearancePanel {
 			</fieldset>
 
 			<fieldset class="evt-tarjeta">
-				<legend>Programa y logos corporativos</legend>
-				<div class="evt-imagenes">
-					<?php echo $pdf_programa; ?>
-				</div>
-				<p class="evt-ayuda">Los logos corporativos salen abajo del todo en la portada, en fila, cada uno con su enlace si lo tiene. Para añadir más, guarde y aparecerán huecos nuevos.</p>
+				<legend>Logos corporativos</legend>
+				<p class="evt-ayuda">El programa en PDF se sube en la pestaña «Programa». Los logos corporativos salen abajo del todo en la portada, en fila, cada uno con su enlace si lo tiene. Para añadir más, guarde y aparecerán huecos nuevos.</p>
 				<?php echo $logos; ?>
 			</fieldset>
 			</div>
@@ -21408,6 +22089,7 @@ use Evt\Access\EventAccess;
 use Evt\Domain\EventInput;
 use Evt\Meta\EventMetaKeys;
 use Evt\PostType\EventPostType;
+use Evt\PublicFront\Block\ProgrammeBlock;
 use Evt\PublicFront\View\PageFormView;
 
 
@@ -21873,6 +22555,11 @@ final class PageForm {
 			'event_id'   => 0,
 			'event'      => '',
 			'event_url'  => '',
+
+			'programme'  => array(
+				'url' => '',
+				'pdf' => false,
+			),
 			'page_id'    => 0,
 			'status'     => 'draft',
 			'types'      => EventMetaKeys::section_types(),
@@ -21912,6 +22599,10 @@ final class PageForm {
 				'evento' => $event_id,
 				'panel'  => 'secciones',
 			)
+		);
+		$m['programme'] = array(
+			'url' => EventWorkspace::url( $event_id, EventWorkspace::PANEL_PROGRAMME ),
+			'pdf' => ProgrammeBlock::shows_pdf( $event_id ),
 		);
 		$m['page_id']   = $page_id;
 		$m['hecho']     = self::done_notice();
@@ -22435,6 +23126,9 @@ final class PageFormView {
 
 			<fieldset class="evt-tarjeta">
 				<legend>Contenido</legend>
+				<?php if ( 'programa' === (string) $valores['section_type'] ) : ?>
+					<?php echo self::programme_note( (array) $m['programme'] ); ?>
+				<?php endif; ?>
 				<?php
 
 
@@ -22471,6 +23165,24 @@ final class PageFormView {
 		</form>
 		<?php
 		return (string) ob_get_clean();
+	}
+
+
+
+
+
+
+
+
+
+
+	private static function programme_note( array $programa ): string {
+
+		$enlace = '<a href="' . esc_url( (string) ( $programa['url'] ?? '' ) ) . '" target="_top">«Programa y talleres»</a>';
+		$texto  = empty( $programa['pdf'] )
+			? 'Debajo de este texto, la página enseña la parrilla de actividades, que se prepara en ' . $enlace . '.'
+			: 'Debajo de este texto, la página enseña el programa en PDF en lugar de la parrilla: así está marcado en ' . $enlace . '.';
+		return '<p class="evt-ayuda">' . $texto . '</p>';
 	}
 
 
@@ -23185,7 +23897,10 @@ final class ProgrammeBlock {
 				$ponente = self::entry( $evento, $ficha, SpeakerPostType::POST_TYPE );
 				return $ponente > 0 ? self::speaker( $evento, $ponente, $pagina ) : self::speakers( $evento, $pagina );
 			case 'programa':
-				return self::download( $evento ) . self::grid( $evento );
+
+
+				$visor = self::viewer( $evento );
+				return self::download( $evento ) . ( '' !== $visor ? $visor : self::grid( $evento ) );
 			case 'contacto':
 				return self::contact( $pagina );
 			case 'actividades':
@@ -23460,6 +24175,53 @@ final class ProgrammeBlock {
 		return '<p class="evt-ev__descarga"><a class="evt-ev__descargar" href="' . esc_url( $url ) . '" download>'
 			. '<svg viewBox="0 -960 960 960" width="40" height="40" aria-hidden="true" focusable="false"><path fill="currentColor" d="M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z"/></svg>'
 			. '<span>Descargar programa</span></a></p>';
+	}
+
+
+
+
+
+
+
+
+
+
+	public static function shows_pdf( int $evento ): bool {
+		if ( ! (bool) get_post_meta( $evento, EventMetaKeys::PROGRAMME_EMBED, true ) ) {
+			return false;
+		}
+		$id = (int) get_post_meta( $evento, EventMetaKeys::PROGRAMME_FILE_ID, true );
+		return $id > 0 && '' !== (string) wp_get_attachment_url( $id );
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	private static function viewer( int $evento ): string {
+		if ( ! self::shows_pdf( $evento ) ) {
+			return '';
+		}
+		$id     = (int) get_post_meta( $evento, EventMetaKeys::PROGRAMME_FILE_ID, true );
+		$url    = (string) wp_get_attachment_url( $id );
+		$pagina = wp_get_attachment_image( $id, 'large', false, array( 'alt' => 'Primera página del programa' ) );
+		$dentro = '' !== $pagina
+			? '<a href="' . esc_url( $url ) . '">' . $pagina . '</a>'
+			: '<p>Su navegador no puede mostrar el PDF aquí: ábralo con «Descargar programa».</p>';
+
+		return '<object class="evt-ev__visor" data="' . esc_url( $url . '#view=FitH' ) . '" type="application/pdf" aria-label="Programa del evento, en PDF">'
+			. $dentro . '</object>';
 	}
 
 
@@ -23884,6 +24646,7 @@ final class SectionsBlock {
 
 namespace Evt\PublicFront\Block;
 
+use Evt\Domain\DateRange;
 use Evt\Domain\WorkshopChoice;
 use Evt\Meta\RegistrationMetaKeys;
 use Evt\PublicFront\Assets;
@@ -24342,6 +25105,10 @@ final class SignupBlock {
 			return '';
 		}
 
+		if ( RegistrationMetaKeys::VIEW_LIST !== SignupForm::workshop_view( $evento ) ) {
+			return self::workshops_by_slot( $evento, $mia );
+		}
+
 		$opciones = Registrations::choices( $evento, $mia );
 		if ( array() === $opciones ) {
 			return '<p class="evt-ins__sin-talleres alert alert-warning">Ahora mismo no queda ningún taller con plazas libres.</p>';
@@ -24358,7 +25125,7 @@ final class SignupBlock {
 		if ( '' !== $ayuda ) {
 			$html .= wp_kses_post( wpautop( esc_html( $ayuda ) ) );
 		}
-		$html .= '<p>' . esc_html( WorkshopChoice::rules_text( $maximo ) ) . '</p></div>';
+		$html .= '<p>' . esc_html( WorkshopChoice::rules_text( $maximo, Registrations::one_day( $evento ) ) ) . '</p></div>';
 
 		if ( ! $varios ) {
 			$ninguno = array() === array_filter( wp_list_pluck( $opciones, 'mine' ) );
@@ -24390,7 +25157,304 @@ final class SignupBlock {
 
 
 
+
+
+
+
+
+
+	private static function workshops_by_slot( int $evento, int $mia ): string {
+		$opciones = array();
+		$quedan   = false;
+		foreach ( Registrations::choices( $evento, $mia, true ) as $taller ) {
+			$opciones[ $taller['id'] ] = $taller;
+			$quedan                    = $quedan || ! $taller['full'];
+		}
+		if ( ! $quedan ) {
+			return '<p class="evt-ins__sin-talleres alert alert-warning">Ahora mismo no queda ningún taller con plazas libres.</p>';
+		}
+
+		$un_dia  = Registrations::one_day( $evento );
+		$rejilla = RegistrationMetaKeys::VIEW_GRID === SignupForm::workshop_view( $evento );
+		$dias    = WorkshopChoice::slots( $opciones );
+		$ayuda   = trim( (string) get_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_HELP, true ) );
+
+		$html  = '<fieldset class="evt-ins__talleres evt-tall mb-3" data-evt-talleres><legend class="h5">Talleres</legend>';
+		$html .= '<div class="evt-ins__instrucciones form-text mb-2">';
+		if ( '' !== $ayuda ) {
+			$html .= wp_kses_post( wpautop( esc_html( $ayuda ) ) );
+		}
+		$html .= '<p>' . esc_html( WorkshopChoice::rules_text( Registrations::max_workshops( $evento ), $un_dia, true ) ) . '</p></div>';
+
+
+
+		$rotulos = array();
+		foreach ( $dias as $dia => $franjas ) {
+			$sitios          = array();
+			$rotulos[ $dia ] = array( '', '' === (string) $dia ? 'Sin día asignado' : DateRange::of( (string) $dia, (string) $dia ) );
+			foreach ( $franjas as $ids ) {
+				foreach ( $ids as $id ) {
+					$sitios[ $opciones[ $id ]['venue'] ] = true;
+				}
+			}
+			if ( 1 === count( $sitios ) ) {
+				$rotulos[ $dia ][0] = (string) key( $sitios );
+			}
+		}
+
+		if ( $un_dia && count( $dias ) > 1 ) {
+			$html .= self::day_question( $rotulos, $opciones );
+		}
+
+		$n = 0;
+		foreach ( $dias as $dia => $franjas ) {
+			$rotulo = implode( ' – ', array_filter( $rotulos[ $dia ], 'strlen' ) );
+			$html  .= '<section class="evt-tall__dia" data-evt-talleres-dia="' . esc_attr( (string) $dia ) . '">';
+			if ( count( $dias ) > 1 ) {
+				$html .= '<h3 class="evt-tall__fecha h6">' . esc_html( $rotulo ) . '</h3>';
+			}
+			$html .= $rejilla
+				? self::slots_grid( $franjas, $opciones, $n, $rotulos[ $dia ][0], $rotulo )
+				: self::slots_lists( $franjas, $opciones, $n, $rotulos[ $dia ][0] );
+			$html .= '</section>';
+			$n    += count( $franjas );
+		}
+
+		$js = Assets::contents( 'js/evt-talleres.js' );
+		return $html . '</fieldset>' . ( '' !== $js ? '<script>' . $js . '</script>' : '' );
+	}
+
+
+
+
+
+
+
+
+
+
+
+	private static function day_question( array $rotulos, array $opciones ): string {
+		$suyo = null;
+		foreach ( $opciones as $taller ) {
+			if ( $taller['mine'] ) {
+				$suyo = (string) $taller['date'];
+				break;
+			}
+		}
+
+		$html = '<fieldset class="evt-tall__dias mb-3" data-evt-talleres-dias hidden><legend class="h6">¿Qué día viene?</legend>';
+		$i    = 0;
+		foreach ( $rotulos as $dia => $rotulo ) {
+			$html .= sprintf(
+				'<div class="evt-opcion form-check"><input class="form-check-input" type="radio" id="evt-tall-dia-%1$d" name="evt_workshop_day" value="%2$s"%3$s> <label class="form-check-label" for="evt-tall-dia-%1$d">%4$s</label></div>',
+				$i,
+				esc_attr( (string) $dia ),
+				(string) $dia === $suyo ? ' checked' : '',
+				esc_html( implode( ' – ', array_filter( $rotulo, 'strlen' ) ) )
+			);
+			++$i;
+		}
+		return $html . '</fieldset>';
+	}
+
+
+
+
+
+
+
+
+
+
+	private static function slots_lists( array $franjas, array $opciones, int $n, string $sitio ): string {
+		$html = '';
+		foreach ( $franjas as $franja => $ids ) {
+			$html .= '<fieldset class="evt-tall__franja mb-3"><legend class="h6">' . esc_html( WorkshopChoice::slot_label( (string) $franja ) ) . '</legend>';
+			$html .= sprintf(
+				'<div class="evt-opcion form-check"><input class="form-check-input" type="radio" id="evt-taller-%1$d-0" name="%2$s" value="0"%3$s> <label class="form-check-label" for="evt-taller-%1$d-0">Ninguno en esta franja</label></div>',
+				$n,
+				esc_attr( self::slot_name( $n ) ),
+				self::none_chosen( $ids, $opciones ) ? ' checked' : ''
+			);
+			foreach ( $ids as $id ) {
+				$taller = $opciones[ $id ];
+				$html  .= sprintf(
+					'<div class="evt-opcion form-check"><input class="form-check-input" type="radio" id="evt-taller-%1$d" name="%2$s" value="%1$d"%3$s> <label class="form-check-label" for="evt-taller-%1$d">%4$s%5$s %6$s</label></div>',
+					$id,
+					esc_attr( self::slot_name( $n ) ),
+					self::slot_state( $taller ),
+					esc_html( $taller['title'] ),
+					'' !== $taller['venue'] && $taller['venue'] !== $sitio ? ' <span class="evt-taller__cuando">— ' . esc_html( $taller['venue'] ) . '</span>' : '',
+					self::seats( $taller )
+				);
+			}
+			$html .= '</fieldset>';
+			++$n;
+		}
+		return $html;
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	private static function slots_grid( array $franjas, array $opciones, int $n, string $sitio, string $dia ): string {
+		$filas = array();
+		foreach ( $franjas as $franja => $ids ) {
+			foreach ( $ids as $id ) {
+				$clave = WorkshopChoice::key( (string) $opciones[ $id ]['title'] );
+				$fila  = $clave;
+				$veces = 1;
+				while ( isset( $filas[ $fila ]['cells'][ $franja ] ) ) {
+					++$veces;
+					$fila = $clave . ' #' . $veces;
+				}
+				$filas[ $fila ]['title']            = $filas[ $fila ]['title'] ?? $opciones[ $id ]['title'];
+				$filas[ $fila ]['cells'][ $franja ] = $opciones[ $id ];
+			}
+		}
+
+		$html = sprintf(
+			'<div class="evt-tall__rejilla table-responsive" tabindex="0" role="region" aria-labelledby="evt-tall-tabla-%1$d">'
+				. '<table class="evt-tall__tabla table align-middle"><caption id="evt-tall-tabla-%1$d" class="visually-hidden">%2$s</caption>'
+				. '<thead><tr><th scope="col">Taller</th>',
+			$n,
+			esc_html( 'Talleres por franja: ' . $dia )
+		);
+		foreach ( array_keys( $franjas ) as $franja ) {
+			$html .= '<th scope="col">' . esc_html( WorkshopChoice::slot_label( (string) $franja ) ) . '</th>';
+		}
+		$html .= '</tr></thead><tbody>';
+
+		foreach ( $filas as $fila ) {
+			$html .= '<tr><th scope="row">' . esc_html( $fila['title'] ) . '</th>';
+			$i     = $n;
+			foreach ( array_keys( $franjas ) as $franja ) {
+				$taller = $fila['cells'][ $franja ] ?? null;
+				$html  .= null === $taller ? '<td><span aria-hidden="true">—</span></td>' : sprintf(
+					'<td><label class="evt-tall__celda"><input class="form-check-input" type="radio" name="%1$s" value="%2$d"%3$s> <span class="visually-hidden">%4$s, %5$s: </span><span class="evt-tall__plazas">%6$s</span>%7$s</label></td>',
+					esc_attr( self::slot_name( $i ) ),
+					$taller['id'],
+					self::slot_state( $taller ),
+					esc_html( $taller['title'] ),
+					esc_html( WorkshopChoice::slot_label( (string) $franja ) ),
+					esc_html( self::seats_short( $taller ) ),
+					'' !== $taller['venue'] && $taller['venue'] !== $sitio ? ' <small class="evt-tall__lugar">' . esc_html( $taller['venue'] ) . '</small>' : ''
+				);
+				++$i;
+			}
+			$html .= '</tr>';
+		}
+
+
+		$html .= '<tr class="evt-tall__ninguno"><th scope="row">Ninguno</th>';
+		foreach ( $franjas as $franja => $ids ) {
+			$html .= sprintf(
+				'<td><label class="evt-tall__celda"><input class="form-check-input" type="radio" name="%1$s" value="0"%2$s> <span class="visually-hidden">Ninguno, %3$s</span></label></td>',
+				esc_attr( self::slot_name( $n ) ),
+				self::none_chosen( $ids, $opciones ) ? ' checked' : '',
+				esc_html( WorkshopChoice::slot_label( (string) $franja ) )
+			);
+			++$n;
+		}
+		return $html . '</tr></tbody></table></div>';
+	}
+
+
+
+
+
+
+
+
+
+
+	private static function slot_name( int $n ): string {
+		return SignupForm::FIELD_WORKSHOP . '[' . $n . ']';
+	}
+
+
+
+
+
+
+
+
+	private static function none_chosen( array $ids, array $opciones ): bool {
+		foreach ( $ids as $id ) {
+			if ( $opciones[ $id ]['mine'] ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+
+
+
+
+
+
+
+
+
+	private static function slot_state( array $taller ): string {
+		return ' data-evt-taller="' . esc_attr( WorkshopChoice::key( (string) $taller['title'] ) ) . '"'
+			. ( $taller['mine'] ? ' checked' : '' )
+			. ( $taller['full'] ? ' disabled data-evt-completo' : '' );
+	}
+
+
+
+
+
+
+
+	private static function seats_short( array $taller ): string {
+		if ( $taller['full'] ) {
+			return 'Completo';
+		}
+		if ( $taller['mine'] ) {
+			return 'Su plaza';
+		}
+		$aforo = (int) $taller['seats'];
+		if ( $aforo <= 0 ) {
+			return 'Sin límite';
+		}
+		$libres = max( 0, $aforo - (int) $taller['taken'] );
+		return 1 === $libres ? '1 libre' : $libres . ' libres';
+	}
+
+
+
+
+
+
+
+
+
+
+
 	public static function seats( array $taller ): string {
+
+		if ( ! empty( $taller['full'] ) ) {
+			return '<span class="evt-cupo evt-cupo--completo badge text-bg-secondary">Completo</span>';
+		}
 		$aforo = (int) $taller['seats'];
 		if ( $aforo <= 0 ) {
 			return '<span class="evt-cupo evt-cupo--libre badge text-bg-light">Sin límite de plazas</span>';
@@ -24712,7 +25776,7 @@ final class EventLayout {
 		ob_start();
 		?>
 <!doctype html>
-<html <?php language_attributes(); ?>>
+<html lang="es">
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -25350,7 +26414,7 @@ final class EventView {
 			'page_url'     => (string) get_permalink( $post_id ),
 			'tagline'      => (string) get_post_meta( $event_id, EventMetaKeys::TAGLINE, true ),
 			'hashtag'      => ltrim( trim( (string) get_post_meta( $event_id, EventMetaKeys::HASHTAG, true ) ), '#' ),
-			'dates'        => DateRange::of( $start, $end ),
+			'dates'        => DateRange::text( (string) get_post_meta( $event_id, EventMetaKeys::DAYS, true ), $start, $end ),
 			'venue'        => (string) get_post_meta( $event_id, EventMetaKeys::VENUE, true ),
 			'state'        => $estado,
 			'state_label'  => EventState::label( $estado ),
@@ -26938,7 +28002,7 @@ final class TimelineView {
 		ob_start();
 		?>
 <!doctype html>
-<html <?php language_attributes(); ?>>
+<html lang="es">
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -27527,7 +28591,7 @@ final class Timeline {
 			'id'          => $id,
 			'title'       => '' !== trim( (string) $post->post_title ) ? (string) $post->post_title : 'Evento sin título',
 			'url'         => (string) get_permalink( $id ),
-			'dates'       => DateRange::of( $inicio, $fin ),
+			'dates'       => DateRange::text( (string) get_post_meta( $id, EventMetaKeys::DAYS, true ), $inicio, $fin ),
 			'venue'       => (string) get_post_meta( $id, EventMetaKeys::VENUE, true ),
 			'state'       => $historia ? 'archived' : $estado,
 			'state_label' => $historia ? 'Histórico' : EventState::label( $estado ),
@@ -29551,6 +30615,13 @@ body.evt-app .evt-btn-borrar { --bs-btn-bg: var(--evt-mal-cont); --bs-btn-border
 .evt-media--fichero .evt-media-sobre { grid-area: sobre; position: static; justify-content: flex-start; padding: 0; background: none; opacity: 1; }
 .evt-media--fichero .evt-media-reemplazar { height: auto; padding: 0; background: none; box-shadow: none; color: var(--evt-pri); }
 
+/* Los días del evento: una línea por día, con su × para quitarlo. La línea
+   quitada se esconde y no se va: «Descartar» la devuelve. */
+.evt-dias__filas { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.evt-dias__filas > div { display: flex; align-items: center; gap: 8px; }
+.evt-dias__filas > div[hidden] { display: none; }
+.evt-dias__filas input { flex: 0 1 12rem; width: 12rem; }
+
 /* Vacía. */
 .evt-media-zona {
   display: flex;
@@ -31272,6 +32343,28 @@ body .swal2-container { z-index: 100010; }
 	background: var(--evt-titulos);
 }
 
+/* El programa en PDF dentro de la página: a lo ancho y casi tan alto como la
+   pantalla. Lo de dentro es lo que se ve donde el navegador no pinta el PDF. */
+.evt-ev__visor {
+	display: block;
+	width: 100%;
+	height: 85vh;
+	border: 1px solid var(--evt-borde);
+	border-radius: var(--evt-radio);
+}
+
+.evt-ev__visor img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	object-position: top;
+}
+
+.evt-ev__visor p {
+	padding: var(--evt-espacio);
+	text-align: center;
+}
+
 /* Los logos corporativos, en fila al pie de la portada. */
 .evt-ev__bloque--logos {
 	padding-block: calc(var(--evt-espacio) * 2);
@@ -31599,6 +32692,115 @@ body .swal2-container { z-index: 100010; }
 .evt-cupo--suya {
 	background: #d1e7dd;
 	color: #0f5132;
+}
+
+.evt-cupo--completo {
+	background: #e2e6ea;
+	color: #343a40;
+}
+
+/* ─── los talleres por franjas y en cuadrante (ADR-0060) ──────────────── */
+
+/* Con o sin Bootstrap se tiene que leer igual: aquí va lo que Bootstrap no
+   trae —el cuadrante— y lo mínimo para cuando no está. */
+/* Un `fieldset` no encoge por debajo de su contenido si no se le dice: con el
+   cuadrante dentro, desbordaría la página en un móvil en vez de deslizarse. */
+.evt-tall fieldset {
+	min-inline-size: 0;
+	margin: 0 0 1rem;
+	padding: 0;
+	border: 0;
+}
+
+.evt-tall__fecha {
+	margin: 1.25rem 0 0.75rem;
+	padding-bottom: 0.35rem;
+	border-bottom: 2px solid var(--evt-acento);
+	font-weight: 700;
+}
+
+.evt-tall__franja > legend,
+.evt-tall__tabla thead th {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+/* El taller completo y el que ya se ha elegido en otra franja siguen a la
+   vista, apagados: se lee que existen y que no se pueden marcar. */
+.evt-tall input:disabled + label,
+.evt-tall input:disabled ~ .evt-tall__plazas {
+	color: #5c6670;
+}
+
+.evt-tall .visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* Con muchas franjas la tabla no cabe en un móvil: se desliza ella, no la
+   página. Con dos, que es lo habitual, cabe entera. */
+.evt-tall__rejilla {
+	overflow-x: auto;
+}
+
+.evt-tall__tabla {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+/* Con la clase dos veces para ganarle a `.table` de Bootstrap, que trae su
+   propio relleno: en 320 px de ancho, medio rem por celda es una columna. */
+.evt-tall .evt-tall__tabla th,
+.evt-tall .evt-tall__tabla td {
+	padding: 0.5rem 0.25rem;
+	border-top: 1px solid var(--evt-borde);
+	vertical-align: middle;
+}
+
+.evt-tall .evt-tall__tabla thead th {
+	border-top: 0;
+	font-size: 0.85em;
+	white-space: nowrap;
+}
+
+.evt-tall .evt-tall__tabla tbody th {
+	font-weight: 400;
+	text-align: left;
+}
+
+/* Las franjas, estrechas y todas iguales: lo que sobra es para el título. */
+.evt-tall .evt-tall__tabla td,
+.evt-tall .evt-tall__tabla thead th + th {
+	width: 5.25rem;
+	text-align: center;
+}
+
+/* Toda la celda es el botón: en un móvil el círculo solo es poco blanco. */
+.evt-tall__celda {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.2rem;
+	min-height: 2.75rem;
+	margin: 0;
+	font-size: 0.85em;
+	cursor: pointer;
+}
+
+.evt-tall__celda input {
+	margin: 0;
+}
+
+.evt-tall__lugar {
+	display: block;
 }
 ',
   'css/evt-linea.css' => '/*
@@ -33433,6 +34635,11 @@ body .swal2-container { z-index: 100010; }
 	 * `data-evt-filas-nueva` en el botón, dentro del mismo campo. El botón
 	 * copia la última fila vacía con el índice siguiente. Sin guion, la fila en
 	 * blanco del final, de una en una.
+	 *
+	 * Si la fila trae un `data-evt-fila-quita` (nace oculto), quita la fila:
+	 * la vacía y la esconde, y la última a la vista solo se vacía. Esconder y
+	 * no borrar, para que «Descartar» la devuelva con su valor. Sin guion, una
+	 * fila se quita vaciándola y guardando, que para el servidor es lo mismo.
 	 */
 	document.addEventListener( \'DOMContentLoaded\', function () {
 		Array.prototype.forEach.call( document.querySelectorAll( \'[data-evt-filas-nueva]\' ), function ( boton ) {
@@ -33442,9 +34649,33 @@ body .swal2-container { z-index: 100010; }
 			if ( ! filas.length ) {
 				return;
 			}
+			Array.prototype.forEach.call( caja.querySelectorAll( \'[data-evt-fila-quita]\' ), function ( quita ) {
+				quita.hidden = false;
+			} );
 			var molde = filas[ filas.length - 1 ].cloneNode( true );
 			var siguiente = filas.length;
 			boton.hidden = false;
+			caja.addEventListener( \'click\', function ( e ) {
+				var quita = e.target.closest ? e.target.closest( \'[data-evt-fila-quita]\' ) : null;
+				var fila = quita ? quita.closest( \'[data-evt-fila]\' ) : null;
+				if ( ! fila ) {
+					return;
+				}
+				Array.prototype.forEach.call( fila.querySelectorAll( \'input\' ), function ( entrada ) {
+					entrada.value = \'\';
+				} );
+				fila.hidden = caja.querySelectorAll( \'[data-evt-fila]:not([hidden])\' ).length > 1;
+				caja.dispatchEvent( new Event( \'change\', { bubbles: true } ) );
+				boton.focus();
+			} );
+			var form = caja.closest( \'form\' );
+			if ( form ) {
+				form.addEventListener( \'reset\', function () {
+					Array.prototype.forEach.call( caja.querySelectorAll( \'[data-evt-fila]\' ), function ( fila ) {
+						fila.hidden = false;
+					} );
+				} );
+			}
 			boton.addEventListener( \'click\', function () {
 				var fila = molde.cloneNode( true );
 				var i = siguiente++;
@@ -33915,6 +35146,70 @@ body .swal2-container { z-index: 100010; }
 	} else {
 		pintar();
 	}
+}() );
+',
+  'js/evt-talleres.js' => '/*
+ * evt-talleres.js — elegir taller por franjas, en la página pública de un evento.
+ *
+ * Sin guion salen todos los días, uno debajo de otro, y manda el servidor: lo
+ * que no cumpla las reglas se rechaza al enviar. Con él se quitan los dos
+ * errores más fáciles de cometer antes de enviar nada:
+ *
+ * - si se asiste un solo día, se pregunta primero cuál y solo salen sus
+ *   franjas; lo marcado en otro día se desmarca;
+ * - un taller que se da en varias franjas se hace en una: al elegirlo, deja de
+ *   poder marcarse en las demás.
+ */
+( function () {
+	document.querySelectorAll( \'[data-evt-talleres]\' ).forEach( function ( caja ) {
+		var dias = Array.prototype.slice.call( caja.querySelectorAll( \'[data-evt-talleres-dia]\' ) );
+		var selector = caja.querySelector( \'[data-evt-talleres-dias]\' );
+
+		function talleres() {
+			return Array.prototype.slice.call( caja.querySelectorAll( \'input[data-evt-taller]\' ) );
+		}
+
+		// Un taller completo ya viene apagado del servidor y así se queda.
+		function repetidos() {
+			var todos = talleres();
+			var elegidos = todos.filter( function ( campo ) {
+				return campo.checked;
+			} ).map( function ( campo ) {
+				return campo.getAttribute( \'data-evt-taller\' );
+			} );
+			todos.forEach( function ( campo ) {
+				if ( ! campo.hasAttribute( \'data-evt-completo\' ) ) {
+					campo.disabled = ! campo.checked && elegidos.indexOf( campo.getAttribute( \'data-evt-taller\' ) ) >= 0;
+				}
+			} );
+		}
+
+		function elige( dia ) {
+			dias.forEach( function ( seccion ) {
+				var suyo = seccion.getAttribute( \'data-evt-talleres-dia\' ) === dia;
+				seccion.hidden = ! suyo;
+				if ( ! suyo ) {
+					// Lo de otro día no viaja: cada franja vuelve a «ninguno».
+					seccion.querySelectorAll( \'input[type="radio"][value="0"]\' ).forEach( function ( ninguno ) {
+						ninguno.checked = true;
+					} );
+				}
+			} );
+			repetidos();
+		}
+
+		if ( selector && dias.length > 1 ) {
+			var marcado = selector.querySelector( \'input:checked\' );
+			selector.hidden = false;
+			elige( marcado ? marcado.value : \'\' );
+			selector.addEventListener( \'change\', function ( e ) {
+				elige( e.target.value );
+			} );
+		}
+
+		caja.addEventListener( \'change\', repetidos );
+		repetidos();
+	} );
 }() );
 ',
 ) );

@@ -112,8 +112,9 @@ class Test_Event_Layout extends WP_UnitTestCase {
 		$html = $this->documento( $evento );
 
 		$this->assertStringContainsString( '<!doctype html>', $html );
-		// El idioma lo declaramos nosotros: es del sitio, no del tema.
-		$this->assertMatchesRegularExpression( '/<html [^>]*lang="[a-zA-Z-]+"/', $html );
+		// El idioma lo declaramos nosotros y es fijo: las cadenas del aplicativo
+		// están en castellano sea cual sea el idioma del sitio (ADR-0058).
+		$this->assertStringContainsString( '<html lang="es">', $html );
 		$this->assertStringContainsString( 'name="viewport"', $html );
 		$this->assertStringContainsString( 'charset=', $html );
 		$this->assertStringContainsString( 'Escuelas rurales 2026', $html );

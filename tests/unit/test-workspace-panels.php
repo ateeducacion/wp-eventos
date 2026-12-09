@@ -84,6 +84,92 @@ class Test_Workspace_Panels extends WP_UnitTestCase {
 	}
 
 	/**
+	 * El PDF del programa se sube en «Programa», con su casilla, y ya no en «Apariencia».
+	 */
+	public function test_the_programme_pdf_lives_in_the_programme_tab() {
+		$evento = $this->evento();
+
+		$programa = $this->pintar( $evento, EventWorkspace::PANEL_PROGRAMME );
+		$this->assertStringContainsString( 'value="' . EventWorkspace::OP_PROGRAMME_FILE . '"', $programa );
+		$this->assertStringContainsString( 'name="evt_programme_file_id"', $programa );
+		$this->assertStringContainsString( 'name="' . EventMetaKeys::PROGRAMME_EMBED . '"', $programa );
+		$this->assertStringContainsString( 'sin PDF', $programa );
+		$this->assertStringContainsString( 'Elija un PDF</strong> o arrástrelo aquí', $programa, 'el PDF, en masculino' );
+
+		$this->assertStringNotContainsString( 'name="evt_programme_file_id"', $this->pintar( $evento, EventWorkspace::PANEL_LOOK ) );
+
+		// Con el PDF puesto, la tarjeta dice qué se hace con él.
+		$pdf = self::factory()->attachment->create(
+			array(
+				'post_mime_type' => 'application/pdf',
+				'file'           => 'programa.pdf',
+				'post_parent'    => $evento,
+			)
+		);
+		update_post_meta( $evento, EventMetaKeys::PROGRAMME_FILE_ID, $pdf );
+		$this->assertStringContainsString( 'botón de descarga', $this->pintar( $evento, EventWorkspace::PANEL_PROGRAMME ) );
+		update_post_meta( $evento, EventMetaKeys::PROGRAMME_EMBED, true );
+		$this->assertStringContainsString( 'se ve en la página, en lugar de la parrilla', $this->pintar( $evento, EventWorkspace::PANEL_PROGRAMME ) );
+	}
+
+	/**
+	 * Eliminar un punto de control es un botón que pregunta antes, y dice qué se pierde.
+	 */
+	public function test_removing_a_checkpoint_says_what_it_does() {
+		$evento = $this->evento();
+		update_post_meta(
+			$evento,
+			RegistrationMetaKeys::ATTENDANCE_POINTS,
+			wp_slash(
+				(string) wp_json_encode(
+					array(
+						array(
+							'id'    => 'abcdef12',
+							'label' => 'Entrada',
+							'token' => str_repeat( 'a', 32 ),
+							'open'  => false,
+						),
+					)
+				)
+			)
+		);
+
+		$html = $this->pintar( $evento, EventWorkspace::PANEL_ATTENDANCE );
+		$this->assertStringContainsString( 'form="evt-pt-del-abcdef12"', $html, 'el botón de la tarjeta envía el formulario de eliminar' );
+		$this->assertStringContainsString( 'data-evt-confirm="¿Eliminar el punto de control «Entrada»? Su código QR dejará de servir', $html );
+		$this->assertStringContainsString( 'data-evt-confirm-ok="Eliminar el punto"', $html );
+		$this->assertStringContainsString( 'name="' . EventWorkspace::FIELD_ROW . '" value="' . hexdec( 'abcdef12' ) . '"', $html );
+		$this->assertStringNotContainsString( 'evt_pt_remove', $html, 'ya no hay casilla que quite al guardar' );
+	}
+
+	/**
+	 * Fechas y horas se piden con los campos del navegador, en todos los paneles.
+	 *
+	 * El valor viaja como AAAA-MM-DD y HH:MM; cómo se pinta lo decide el
+	 * navegador de cada cual (ADR-0058).
+	 */
+	public function test_dates_and_times_use_the_fields_of_the_browser() {
+		$evento = $this->evento();
+		update_post_meta( $evento, RegistrationMetaKeys::SIGNUP_START, '2026-09-01' );
+
+		$alta = $this->pintar_alta( $evento, EventWorkspace::PANEL_PROGRAMME );
+		$this->assertStringContainsString( '<input type="date" id="evt-ac-date" name="evt_ac_date" value="" required list="evt-dias"', $alta );
+		$this->assertStringContainsString( '<input type="time" id="evt-ac-start" name="evt_ac_start" value=""', $alta );
+		$this->assertStringContainsString( '<input type="time" id="evt-ac-end" name="evt_ac_end" value=""', $alta );
+		// Los días del evento, a un clic.
+		$this->assertStringContainsString( '<option value="2026-10-28"', $alta );
+		$this->assertStringContainsString( '<option value="2026-10-30"', $alta );
+
+		$plazos = $this->pintar( $evento, EventWorkspace::PANEL_SIGNUP );
+		$this->assertStringContainsString( '<input type="date" id="evt-ins-desde" name="evt_signup_start" value="2026-09-01"', $plazos );
+
+		foreach ( array( $alta, $plazos, $this->pintar( $evento, EventWorkspace::PANEL_SETTINGS ) ) as $html ) {
+			$this->assertStringNotContainsString( 'placeholder="dd/mm/aaaa"', $html );
+			$this->assertStringNotContainsString( 'placeholder="hh:mm"', $html );
+		}
+	}
+
+	/**
 	 * Lo que una sección no toma del evento se ve en la tabla y en «Apariencia».
 	 *
 	 * Sin esto, quien cambia el color del evento y no lo ve en una sección
@@ -231,6 +317,27 @@ class Test_Workspace_Panels extends WP_UnitTestCase {
 				$cambios
 			)
 		);
+	}
+
+	/**
+	 * Lo que se mandó a la papelera sale en «Papelera (N)», ponentes y actividades juntos, con su «Restaurar».
+	 */
+	public function test_the_trash_lists_what_was_sent_to_it() {
+		$evento = $this->evento();
+		$this->assertStringNotContainsString( 'Papelera (', $this->pintar( $evento, EventWorkspace::PANEL_PROGRAMME ), 'vacía, no se enseña' );
+
+		wp_trash_post( $this->ponente( $evento, 'Ana Martín' ) );
+		wp_trash_post( $this->actividad( $evento, array( 'title' => '' ) ) );
+
+		foreach ( array( EventWorkspace::PANEL_PROGRAMME, EventWorkspace::PANEL_SPEAKERS ) as $panel ) {
+			$html = $this->pintar( $evento, $panel );
+			$this->assertStringContainsString( 'Papelera (2)', $html );
+			$this->assertStringContainsString( '<td data-rotulo="Qué era">Ponente</td>', $html );
+			$this->assertStringContainsString( '<td data-rotulo="Título">Ana Martín</td>', $html );
+			$this->assertStringContainsString( '<td data-rotulo="Qué era">Actividad</td>', $html );
+			$this->assertStringContainsString( 'Restaurar esta ficha', $html );
+			$this->assertStringContainsString( 'value="row_restore"', $html );
+		}
 	}
 
 	// ─── Ponentes ──────────────────────────────────────────────────────────

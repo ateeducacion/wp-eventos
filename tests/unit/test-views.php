@@ -121,7 +121,17 @@ class Test_Views extends WP_UnitTestCase {
 			$this->assertStringContainsString( $tarjeta, $html );
 		}
 		$this->assertStringContainsString( 'Enseñar de otra manera', $html );
-		$this->assertStringContainsString( '2026-03-10', $html );
+		// Un evento que solo tiene inicio y fin se enseña día a día, cada uno
+		// en el campo de fecha del navegador, con una línea en blanco para el
+		// siguiente.
+		foreach ( array( '2026-03-10', '2026-03-11', '2026-03-12', '' ) as $i => $dia ) {
+			$this->assertStringContainsString( '<input type="date" id="evt-day-' . $i . '" name="evt_days[' . $i . ']" value="' . $dia . '"', $html );
+		}
+		$this->assertStringContainsString( 'Añadir otro día', $html );
+		// Cada línea trae su ×, oculta hasta que el guion la enseña: sin él,
+		// un día se quita vaciando su casilla.
+		$this->assertSame( 4, substr_count( $html, 'data-evt-fila-quita aria-label="Quitar este día"' ) );
+		$this->assertSame( 4, preg_match_all( '/<button type="button"[^>]*data-evt-fila-quita[^>]* hidden>/', $html ) );
 		$this->assertStringContainsString( 'Guardar los datos', $html );
 	}
 
@@ -197,7 +207,6 @@ class Test_Views extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'data-evt-media-undo', $html );
 		$this->assertStringContainsString( 'al menos 1920 px de ancho', $html, 'el banner avisa de su límite en la zona' );
 		$this->assertStringContainsString( 'autocomplete="off" data-evt-media-value', $html, 'el navegador no devuelve un valor que la pantalla no enseña' );
-		$this->assertStringContainsString( 'Elija un PDF</strong> o arrástrelo aquí', $html, 'el PDF, en masculino' );
 		$this->assertStringContainsString( 'aria-describedby="evt_poster-deshacer"', $html, '«Deshacer» dice qué deshace' );
 		$this->assertStringContainsString( 'data-evt-media-status', $html );
 		$this->assertStringContainsString( 'data-evt-media-min-width="1920"', $html, 'el banner publica su límite también al cargador directo' );
@@ -244,6 +253,38 @@ class Test_Views extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'Tipo de sección', $html );
 		$this->assertStringContainsString( 'Apariencia de esta sección', $html );
 		$this->assertStringContainsString( 'Crear la sección', $html );
+	}
+
+	/**
+	 * Una sección de programa dice qué enseña y dónde se prepara; las demás, no.
+	 */
+	public function test_a_programme_section_says_where_its_grid_comes_from() {
+		$autor  = $this->administrator();
+		$evento = $this->event( $autor, array( $this->area( 'Innovación' ) ) );
+		$enlace = 'href="' . esc_url( EventWorkspace::url( $evento, EventWorkspace::PANEL_PROGRAMME ) ) . '" target="_top">«Programa y talleres»</a>';
+
+		$this->acting_as( $autor );
+		$_GET['evento']                   = (string) $evento;
+		$_GET[ EventWorkspace::ARG_TYPE ] = 'programa';
+		$html                             = PageFormView::html( PageForm::model() );
+		$this->assertStringContainsString( 'enseña la parrilla de actividades, que se prepara en <a ' . $enlace, $html );
+
+		// Con el PDF subido y la casilla marcada, lo que enseña es el PDF.
+		$pdf = self::factory()->attachment->create(
+			array(
+				'post_mime_type' => 'application/pdf',
+				'file'           => 'programa.pdf',
+				'post_parent'    => $evento,
+			)
+		);
+		update_post_meta( $evento, EventMetaKeys::PROGRAMME_FILE_ID, $pdf );
+		update_post_meta( $evento, EventMetaKeys::PROGRAMME_EMBED, true );
+		$html = PageFormView::html( PageForm::model() );
+		$this->assertStringContainsString( 'enseña el programa en PDF en lugar de la parrilla: así está marcado en <a ' . $enlace, $html );
+
+		$_GET[ EventWorkspace::ARG_TYPE ] = 'contacto';
+		$this->assertStringNotContainsString( 'Programa y talleres', PageFormView::html( PageForm::model() ) );
+		unset( $_GET[ EventWorkspace::ARG_TYPE ] );
 	}
 
 	/**

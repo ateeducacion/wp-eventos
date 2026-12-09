@@ -192,7 +192,7 @@ final class EventLayout {
 		ob_start();
 		?>
 <!doctype html>
-<html <?php language_attributes(); ?>>
+<html lang="es">
 <head>
 	<meta charset="<?php bloginfo( 'charset' ); ?>" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />

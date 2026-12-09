@@ -88,7 +88,10 @@ final class ProgrammeBlock {
 				$ponente = self::entry( $evento, $ficha, SpeakerPostType::POST_TYPE );
 				return $ponente > 0 ? self::speaker( $evento, $ponente, $pagina ) : self::speakers( $evento, $pagina );
 			case 'programa':
-				return self::download( $evento ) . self::grid( $evento );
+				// Incrustado, el PDF es el programa: la parrilla no sale, que
+				// sería contarlo dos veces y con dos formas distintas.
+				$visor = self::viewer( $evento );
+				return self::download( $evento ) . ( '' !== $visor ? $visor : self::grid( $evento ) );
 			case 'contacto':
 				return self::contact( $pagina );
 			case 'actividades':
@@ -363,6 +366,53 @@ final class ProgrammeBlock {
 		return '<p class="evt-ev__descarga"><a class="evt-ev__descargar" href="' . esc_url( $url ) . '" download>'
 			. '<svg viewBox="0 -960 960 960" width="40" height="40" aria-hidden="true" focusable="false"><path fill="currentColor" d="M480-320 280-520l56-58 104 104v-326h80v326l104-104 56 58-200 200ZM240-160q-33 0-56.5-23.5T160-240v-120h80v120h480v-120h80v120q0 33-23.5 56.5T720-160H240Z"/></svg>'
 			. '<span>Descargar programa</span></a></p>';
+	}
+
+	/**
+	 * Whether the programme page shows the PDF instead of the grid.
+	 *
+	 * Hace falta la casilla y hace falta el fichero: marcada sin PDF, la
+	 * página sigue enseñando la parrilla.
+	 *
+	 * @param int $evento Event.
+	 * @return bool
+	 */
+	public static function shows_pdf( int $evento ): bool {
+		if ( ! (bool) get_post_meta( $evento, EventMetaKeys::PROGRAMME_EMBED, true ) ) {
+			return false;
+		}
+		$id = (int) get_post_meta( $evento, EventMetaKeys::PROGRAMME_FILE_ID, true );
+		return $id > 0 && '' !== (string) wp_get_attachment_url( $id );
+	}
+
+	/**
+	 * The PDF of the programme inside the page, when the event asked for it.
+	 *
+	 * Un `<object>` y no un `<iframe>`: donde el navegador no pinta un PDF
+	 * dentro de una página —Chrome en Android— enseña lo que lleva dentro, y
+	 * dentro va la primera página como imagen, si WordPress la sacó al subir
+	 * el fichero. El botón de descargar sale siempre, encima.
+	 *
+	 * ponytail: el visor es el del navegador. En el iPhone solo se ve la
+	 * primera página y en Android la imagen; si eso se queda corto, PDF.js
+	 * por CDN con SRI (ADR-0015).
+	 *
+	 * @param int $evento Event.
+	 * @return string Empty when it is not embedded or there is no PDF.
+	 */
+	private static function viewer( int $evento ): string {
+		if ( ! self::shows_pdf( $evento ) ) {
+			return '';
+		}
+		$id     = (int) get_post_meta( $evento, EventMetaKeys::PROGRAMME_FILE_ID, true );
+		$url    = (string) wp_get_attachment_url( $id );
+		$pagina = wp_get_attachment_image( $id, 'large', false, array( 'alt' => 'Primera página del programa' ) );
+		$dentro = '' !== $pagina
+			? '<a href="' . esc_url( $url ) . '">' . $pagina . '</a>'
+			: '<p>Su navegador no puede mostrar el PDF aquí: ábralo con «Descargar programa».</p>';
+
+		return '<object class="evt-ev__visor" data="' . esc_url( $url . '#view=FitH' ) . '" type="application/pdf" aria-label="Programa del evento, en PDF">'
+			. $dentro . '</object>';
 	}
 
 	/**

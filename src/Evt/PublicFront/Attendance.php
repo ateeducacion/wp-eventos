@@ -334,12 +334,12 @@ final class Attendance {
 	 * The checkpoints as the organiser left them in the form.
 	 *
 	 * Campos paralelos, sin JavaScript, como las preguntas: la fila en blanco del
-	 * final añade un punto; una sin rótulo, o con «quitar», desaparece. Un punto
+	 * final añade un punto; una sin rótulo desaparece. Un punto
 	 * que ya existía **conserva su testigo**, así que el QR impreso sigue
 	 * sirviendo aunque se le cambie el nombre.
 	 *
 	 * @param array<int, array{id:string, label:string, token:string, open:bool}> $antes   Stored checkpoints.
-	 * @param array<int, array<string, mixed>>                                    $filas   Submitted rows: id, label, open, remove.
+	 * @param array<int, array<string, mixed>>                                    $filas   Submitted rows: id, label, open.
 	 * @return array<int, array{id:string, label:string, token:string, open:bool}>
 	 */
 	public static function merge_points( array $antes, array $filas ): array {
@@ -350,7 +350,7 @@ final class Attendance {
 		$out = array();
 		foreach ( $filas as $fila ) {
 			$rotulo = trim( (string) ( $fila['label'] ?? '' ) );
-			if ( '' === $rotulo || ! empty( $fila['remove'] ) ) {
+			if ( '' === $rotulo ) {
 				continue;
 			}
 			$id    = (string) ( $fila['id'] ?? '' );

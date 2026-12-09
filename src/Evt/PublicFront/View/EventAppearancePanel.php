@@ -186,15 +186,6 @@ final class EventAppearancePanel {
 			'Detrás del título en todas las páginas del evento, sobre el color de fondo.',
 			$subir
 		);
-		$pdf_programa  = self::image_field(
-			'evt_programme_file',
-			'Programa en PDF',
-			self::image_of( (int) ( $medios['programme'] ?? 0 ) ),
-			'Sale como botón «Descargar programa» en la página del programa, después del texto.',
-			$subir,
-			0,
-			'application/pdf'
-		);
 		$logos         = self::sponsors( (array) ( $medios['sponsors'] ?? array() ), $subir );
 		$img_cartel    = self::image_field(
 			'evt_poster',
@@ -277,11 +268,8 @@ final class EventAppearancePanel {
 			</fieldset>
 
 			<fieldset class="evt-tarjeta">
-				<legend>Programa y logos corporativos</legend>
-				<div class="evt-imagenes">
-					<?php echo $pdf_programa; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
-				</div>
-				<p class="evt-ayuda">Los logos corporativos salen abajo del todo en la portada, en fila, cada uno con su enlace si lo tiene. Para añadir más, guarde y aparecerán huecos nuevos.</p>
+				<legend>Logos corporativos</legend>
+				<p class="evt-ayuda">El programa en PDF se sube en la pestaña «Programa». Los logos corporativos salen abajo del todo en la portada, en fila, cada uno con su enlace si lo tiene. Para añadir más, guarde y aparecerán huecos nuevos.</p>
 				<?php echo $logos; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
 			</fieldset>
 			</div>

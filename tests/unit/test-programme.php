@@ -407,6 +407,36 @@ class Test_Programme extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Si el navegador degrada los campos a texto, el día y las horas se
+	 * entienden tecleados: día/mes/año y 24 horas, con o sin el cero.
+	 */
+	public function test_the_day_and_the_times_are_typed_the_spanish_way() {
+		$tecleada = ActivityInput::activity(
+			array(
+				'title' => 'Taller de radio',
+				'kind'  => 'taller',
+				'date'  => '6/2/2027',
+				'start' => '9.30',
+				'end'   => '1645',
+			)
+		);
+		$this->assertTrue( $tecleada['ok'] );
+		$this->assertSame( '2027-02-06', $tecleada['data']['date'] );
+		$this->assertSame( '09:30', $tecleada['data']['start'] );
+		$this->assertSame( '16:45', $tecleada['data']['end'] );
+
+		$doce_horas = ActivityInput::activity(
+			array(
+				'title' => 'Taller de radio',
+				'kind'  => 'taller',
+				'date'  => '06/02/2027',
+				'start' => '4:45 PM',
+			)
+		);
+		$this->assertContains( 'start', $doce_horas['errors'], 'en 24 horas, sin AM ni PM' );
+	}
+
+	/**
 	 * Un ponente solo necesita nombre.
 	 */
 	public function test_a_speaker_only_needs_a_name() {

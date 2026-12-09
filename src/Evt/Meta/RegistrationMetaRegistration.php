@@ -159,6 +159,14 @@ final class RegistrationMetaRegistration {
 				'type'     => 'string',
 				'sanitize' => array( self::class, 'sanitize_workshop_where' ),
 			),
+			RegistrationMetaKeys::WORKSHOP_VIEW     => array(
+				'type'     => 'string',
+				'sanitize' => array( self::class, 'sanitize_workshop_view' ),
+			),
+			RegistrationMetaKeys::WORKSHOP_ONE_DAY  => array(
+				'type'     => 'boolean',
+				'sanitize' => array( self::class, 'sanitize_bool' ),
+			),
 			RegistrationMetaKeys::ATTENDANCE_POINTS => array(
 				'type'     => 'string',
 				'sanitize' => array( self::class, 'sanitize_points' ),
@@ -386,5 +394,16 @@ final class RegistrationMetaRegistration {
 	public static function sanitize_workshop_where( $value ): string {
 		$value = is_scalar( $value ) ? (string) $value : '';
 		return isset( RegistrationMetaKeys::workshop_places()[ $value ] ) ? $value : RegistrationMetaKeys::WHERE_SIGNUP;
+	}
+
+	/**
+	 * How the workshops are shown: one of the closed list, the plain list otherwise.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string
+	 */
+	public static function sanitize_workshop_view( $value ): string {
+		$value = is_scalar( $value ) ? (string) $value : '';
+		return isset( RegistrationMetaKeys::workshop_views()[ $value ] ) ? $value : RegistrationMetaKeys::VIEW_LIST;
 	}
 }

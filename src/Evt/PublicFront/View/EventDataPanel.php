@@ -113,20 +113,7 @@ final class EventDataPanel {
 			<fieldset class="evt-tarjeta">
 				<legend>Cuándo y dónde</legend>
 
-				<div class="evt-form-fila">
-					<div>
-						<label for="evt-start">Fecha de inicio</label>
-						<input type="date" id="evt-start" name="<?php echo esc_attr( EventMetaKeys::START_DATE ); ?>"
-							required value="<?php echo esc_attr( (string) $v[ EventMetaKeys::START_DATE ] ); ?>" />
-						<small>El primer día del evento.</small>
-					</div>
-					<div>
-						<label for="evt-end">Fecha de fin</label>
-						<input type="date" id="evt-end" name="<?php echo esc_attr( EventMetaKeys::END_DATE ); ?>"
-							value="<?php echo esc_attr( (string) $v[ EventMetaKeys::END_DATE ] ); ?>" />
-						<small>Déjela en blanco si el evento dura un solo día.</small>
-					</div>
-				</div>
+				<?php echo self::days( (string) ( $v[ EventMetaKeys::DAYS ] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
 
 				<div class="evt-form-campo">
 					<label for="evt-venue">Sedes</label>
@@ -148,6 +135,51 @@ final class EventDataPanel {
 
 			<?php echo PanelParts::save_bar( $nuevo ? 'Crear el evento' : 'Guardar los datos' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
 		</form>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * The days of the event: one line each, and «Añadir otro día» (ADR-0057).
+	 *
+	 * Días y no «de tal fecha a tal fecha»: dos sábados, o una sede cada
+	 * semana, no son un intervalo. La última línea va siempre en blanco: es
+	 * la que copia «Añadir otro día» y, sin guion, el hueco para el siguiente.
+	 * La × de cada línea nace oculta y la enseña el guion; sin él, un día se
+	 * quita vaciando su casilla.
+	 *
+	 * @param string $guardados The days, comma-separated: Y-m-d, or as typed when one was wrong.
+	 * @return string
+	 */
+	private static function days( string $guardados ): string {
+		$dias   = array_filter( array_map( 'trim', explode( ',', $guardados ) ), 'strlen' );
+		$dias[] = '';
+
+		ob_start();
+		?>
+		<div class="evt-form-campo evt-dias" role="group" aria-labelledby="evt-days-rotulo">
+			<span class="evt-rotulo" id="evt-days-rotulo">Días del evento</span>
+			<div class="evt-dias__filas" data-evt-filas>
+				<?php foreach ( array_values( $dias ) as $i => $dia ) : ?>
+					<div data-evt-fila>
+						<label class="screen-reader-text" for="evt-day-<?php echo esc_attr( (string) $i ); ?>">Día del evento</label>
+						<?php echo PanelParts::date_input( 'evt-day-' . $i, EventMetaKeys::DAYS . '[' . $i . ']', (string) $dia ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
+						<button type="button" class="<?php echo esc_attr( Assets::button_class() ); ?> evt-mini-icono" data-evt-fila-quita aria-label="Quitar este día" title="Quitar este día" hidden>
+							<?php echo wp_kses( Shell::icon( 'cerrar' ), PanelParts::SVG ); ?>
+						</button>
+					</div>
+				<?php endforeach; ?>
+			</div>
+			<p class="evt-acciones">
+				<button type="button" class="<?php echo esc_attr( Assets::button_class() ); ?>" data-evt-filas-nueva hidden>
+					<?php echo wp_kses( Shell::icon_plus(), PanelParts::SVG ); ?> Añadir otro día
+				</button>
+			</p>
+			<small>
+				Uno por cada día en que hay evento. Los días sueltos se anuncian «6 y 13 de febrero de 2027»;
+				los seguidos, «Del 6 al 8 de febrero de 2027». Un día se quita con su × o vaciando su casilla, y guardando.
+			</small>
+		</div>
 		<?php
 		return (string) ob_get_clean();
 	}

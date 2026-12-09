@@ -495,7 +495,7 @@ final class EventView {
 			'page_url'     => (string) get_permalink( $post_id ),
 			'tagline'      => (string) get_post_meta( $event_id, EventMetaKeys::TAGLINE, true ),
 			'hashtag'      => ltrim( trim( (string) get_post_meta( $event_id, EventMetaKeys::HASHTAG, true ) ), '#' ),
-			'dates'        => DateRange::of( $start, $end ),
+			'dates'        => DateRange::text( (string) get_post_meta( $event_id, EventMetaKeys::DAYS, true ), $start, $end ),
 			'venue'        => (string) get_post_meta( $event_id, EventMetaKeys::VENUE, true ),
 			'state'        => $estado,
 			'state_label'  => EventState::label( $estado ),
