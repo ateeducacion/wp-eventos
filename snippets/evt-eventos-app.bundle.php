@@ -10803,6 +10803,35 @@ final class Programme {
 
 
 
+
+
+
+
+
+
+	public static function set_day_venue( int $event_id, string $date, string $venue ): int {
+		$cambiadas = 0;
+		if ( '' === $date ) {
+			return $cambiadas;
+		}
+		foreach ( self::activities( $event_id ) as $actividad ) {
+			$id = (int) $actividad->ID;
+			if ( (string) get_post_meta( $id, ProgrammeMetaKeys::ACTIVITY_DATE, true ) === $date
+				&& (string) get_post_meta( $id, ProgrammeMetaKeys::ACTIVITY_VENUE, true ) !== $venue ) {
+				update_post_meta( $id, ProgrammeMetaKeys::ACTIVITY_VENUE, $venue );
+				++$cambiadas;
+			}
+		}
+		return $cambiadas;
+	}
+
+
+
+
+
+
+
+
 	public static function trash( int $event_id, int $post_id ): bool {
 		if ( ! self::belongs( $event_id, $post_id ) ) {
 			return false;
@@ -16288,7 +16317,16 @@ final class EventWorkspace {
 			return;
 		}
 
-		self::set_flash( 'ok', $row_id > 0 ? 'Actividad actualizada.' : 'Actividad añadida al programa.' );
+
+		$mas = '' !== self::field( 'evt_ac_venue_day' )
+			? Programme::set_day_venue( $event_id, (string) $check['data']['date'], (string) $check['data']['venue'] )
+			: 0;
+
+		self::set_flash(
+			'ok',
+			( $row_id > 0 ? 'Actividad actualizada.' : 'Actividad añadida al programa.' )
+				. ( $mas > 0 ? sprintf( ' La sede se ha puesto también en otras actividades de ese día: %d.', $mas ) : '' )
+		);
 		Shell::leave( $destino );
 	}
 
@@ -19356,6 +19394,10 @@ final class EventProgrammePanel {
 						<?php endforeach; ?>
 					</datalist>
 					<small>Dónde ocurre esta actividad. Si repite la de otra, elíjala de la lista y el día saldrá en un solo bloque.</small>
+					<label class="evt-check">
+						<input type="checkbox" name="evt_ac_venue_day" value="1" />
+						Poner esta sede a todas las actividades de ese día
+					</label>
 				</div>
 				<div class="evt-form-campo">
 					<label for="evt-ac-room">Sala</label>
@@ -25717,27 +25759,31 @@ final class SignupBlock {
 
 
 
+
+
+
+
 	public static function seats( array $taller ): string {
 
 		if ( ! empty( $taller['full'] ) ) {
-			return '<span class="evt-cupo evt-cupo--completo badge text-bg-secondary">Completo</span>';
+			return '<span class="evt-cupo evt-cupo--completo">Completo</span>';
 		}
 		$aforo = (int) $taller['seats'];
 		if ( $aforo <= 0 ) {
-			return '<span class="evt-cupo evt-cupo--libre badge text-bg-light">Sin límite de plazas</span>';
+			return '<span class="evt-cupo evt-cupo--libre">Sin límite de plazas</span>';
 		}
 		$libres = max( 0, $aforo - (int) $taller['taken'] );
 		if ( ! empty( $taller['mine'] ) ) {
 			$texto = sprintf( 'Usted ocupa una de las %d plazas', $aforo );
-			$clase = 'evt-cupo--suya text-bg-success';
+			$clase = 'evt-cupo--suya';
 		} elseif ( 1 === $libres ) {
 			$texto = sprintf( 'Queda 1 plaza de %d', $aforo );
-			$clase = 'evt-cupo--pocas text-bg-warning';
+			$clase = 'evt-cupo--pocas';
 		} else {
 			$texto = sprintf( 'Quedan %1$d de %2$d plazas', $libres, $aforo );
-			$clase = $libres <= max( 2, (int) ceil( $aforo / 10 ) ) ? 'evt-cupo--pocas text-bg-warning' : 'text-bg-light';
+			$clase = $libres <= max( 2, (int) ceil( $aforo / 10 ) ) ? 'evt-cupo--pocas' : 'evt-cupo--hay';
 		}
-		return '<span class="evt-cupo badge ' . esc_attr( $clase ) . '">' . esc_html( $texto ) . '</span>';
+		return '<span class="evt-cupo ' . esc_attr( $clase ) . '">' . esc_html( $texto ) . '</span>';
 	}
 
 
@@ -25875,6 +25921,11 @@ use Evt\PublicFront\WorkshopRule;
 
 
 
+
+
+
+
+
 final class WorkshopTimetable {
 
 
@@ -25909,7 +25960,8 @@ final class WorkshopTimetable {
 		$dias    = WorkshopChoice::slots( $opciones );
 		$rotulos = self::day_labels( $dias, $opciones );
 		$varios  = count( $dias ) > 1;
-		$marcas  = self::compulsory_marks( $evento, $dias, $un_dia );
+		$caben   = self::one_in_each( $evento, $dias, $un_dia );
+		$obliga  = WorkshopRule::required( $evento );
 
 		$html = '<fieldset class="evt-ins__talleres evt-tall mb-3" data-evt-talleres><legend class="h5">Talleres</legend>'
 			. self::instructions( $evento, $un_dia );
@@ -25920,15 +25972,20 @@ final class WorkshopTimetable {
 		$n = 0;
 		foreach ( $dias as $dia => $franjas ) {
 			$rotulo = implode( ' – ', array_filter( $rotulos[ $dia ], 'strlen' ) );
-			$html  .= '<section class="evt-tall__dia" data-evt-talleres-dia="' . esc_attr( (string) $dia ) . '"' . $marcas[ $dia ] . '>';
+			$html  .= '<section class="evt-tall__dia" data-evt-talleres-dia="' . esc_attr( (string) $dia ) . '"' . ( $obliga && $caben[ $dia ] ? ' data-evt-talleres-obligatorio' : '' ) . '>';
 			if ( $varios ) {
 				$html .= '<h3 class="evt-tall__fecha h6">' . esc_html( $rotulo ) . '</h3>';
 			}
 			$html .= $rejilla
 				? self::slots_grid( $franjas, $opciones, $n, $rotulos[ $dia ][0], $rotulo )
-				: self::slots_lists( $franjas, $opciones, $n, $rotulos[ $dia ][0] );
+				: self::slots_lists( $franjas, $opciones, $n, $rotulos[ $dia ][0], $caben[ $dia ] );
 			$html .= '</section>';
 			$n    += count( $franjas );
+		}
+
+		if ( ! $rejilla ) {
+			$html .= '<div class="evt-tall__resumen" data-evt-talleres-resumen hidden><p class="evt-tall__resumen-titulo">Su elección</p><dl></dl>'
+				. '<p class="evt-tall__estado" data-evt-talleres-estado role="status"></p></div>';
 		}
 
 		$js = Assets::contents( 'js/evt-talleres.js' );
@@ -25948,14 +26005,16 @@ final class WorkshopTimetable {
 
 
 
-	private static function compulsory_marks( int $evento, array $dias, bool $un_dia ): array {
-		$tope   = WorkshopRule::required( $evento ) ? Registrations::max_workshops( $evento ) : -1;
-		$todas  = array_sum( array_map( 'count', $dias ) );
-		$marcas = array();
+
+
+	private static function one_in_each( int $evento, array $dias, bool $un_dia ): array {
+		$tope  = Registrations::max_workshops( $evento );
+		$todas = array_sum( array_map( 'count', $dias ) );
+		$caben = array();
 		foreach ( $dias as $dia => $franjas ) {
-			$marcas[ $dia ] = ( $un_dia ? count( $franjas ) : $todas ) <= $tope ? ' data-evt-talleres-obligatorio' : '';
+			$caben[ $dia ] = ( $un_dia ? count( $franjas ) : $todas ) <= $tope;
 		}
-		return $marcas;
+		return $caben;
 	}
 
 
@@ -26016,19 +26075,23 @@ final class WorkshopTimetable {
 			}
 		}
 
-		$html = '<fieldset class="evt-tall__dias mb-3" data-evt-talleres-dias hidden><legend class="h6">¿Qué día viene?</legend>';
+		$html = '<fieldset class="evt-tall__dias mb-3" data-evt-talleres-dias hidden><legend class="evt-tall__paso h6">¿Qué día viene?</legend><div class="evt-tall__tarjetas">';
 		$i    = 0;
 		foreach ( $rotulos as $dia => $rotulo ) {
-			$html .= sprintf(
-				'<div class="evt-opcion form-check"><input class="form-check-input" type="radio" id="evt-tall-dia-%1$d" name="evt_workshop_day" value="%2$s"%3$s> <label class="form-check-label" for="evt-tall-dia-%1$d">%4$s</label></div>',
+
+			$lineas = array_values( array_filter( $rotulo, 'strlen' ) );
+			$html  .= sprintf(
+				'<label class="evt-opcion evt-tall__opcion"><input class="form-check-input" type="radio" id="evt-tall-dia-%1$d" name="evt_workshop_day" value="%2$s"%4$s data-evt-rotulo="%3$s"> <span class="evt-tall__texto"><strong class="evt-tall__titulo">%5$s</strong>%6$s</span></label>',
 				$i,
 				esc_attr( (string) $dia ),
+				esc_attr( implode( ' – ', $lineas ) ),
 				(string) $dia === $suyo ? ' checked' : '',
-				esc_html( implode( ' – ', array_filter( $rotulo, 'strlen' ) ) )
+				esc_html( $lineas[0] ),
+				isset( $lineas[1] ) ? '<span class="evt-tall__sub">' . esc_html( $lineas[1] ) . '</span>' : ''
 			);
 			++$i;
 		}
-		return $html . '</fieldset>';
+		return $html . '</div></fieldset>';
 	}
 
 
@@ -26040,12 +26103,21 @@ final class WorkshopTimetable {
 
 
 
-	private static function slots_lists( array $franjas, array $opciones, int $n, string $sitio ): string {
+
+
+
+
+
+
+	private static function slots_lists( array $franjas, array $opciones, int $n, string $sitio, bool $una_cada ): string {
 		$html = '';
+		$i    = 0;
 		foreach ( $franjas as $franja => $ids ) {
-			$html .= '<fieldset class="evt-tall__franja mb-3"><legend class="h6">' . esc_html( WorkshopChoice::slot_label( (string) $franja ) ) . '</legend>';
+			$html .= '<fieldset class="evt-tall__franja mb-3"><legend class="evt-tall__paso h6">'
+				. esc_html( $una_cada ? self::slot_title( $i, count( $franjas ) ) : 'Franja' )
+				. ' <span class="evt-tall__hora">' . esc_html( WorkshopChoice::slot_label( (string) $franja ) ) . '</span></legend>';
 			$html .= sprintf(
-				'<div class="evt-opcion form-check"><input class="form-check-input" type="radio" id="evt-taller-%1$d-0" name="%2$s" value="0"%3$s> <label class="form-check-label" for="evt-taller-%1$d-0">Ninguno en esta franja</label></div>',
+				'<label class="evt-opcion evt-tall__opcion"><input class="form-check-input" type="radio" id="evt-taller-%1$d-0" name="%2$s" value="0"%3$s> <span class="evt-tall__texto"><span class="evt-tall__titulo">Ninguno en esta franja</span></span></label>',
 				$n,
 				esc_attr( self::slot_name( $n ) ),
 				self::none_chosen( $ids, $opciones ) ? ' checked' : ''
@@ -26053,19 +26125,39 @@ final class WorkshopTimetable {
 			foreach ( $ids as $id ) {
 				$taller = $opciones[ $id ];
 				$html  .= sprintf(
-					'<div class="evt-opcion form-check"><input class="form-check-input" type="radio" id="evt-taller-%1$d" name="%2$s" value="%1$d"%3$s> <label class="form-check-label" for="evt-taller-%1$d">%4$s%5$s %6$s</label></div>',
+					'<label class="evt-opcion evt-tall__opcion"><input class="form-check-input" type="radio" id="evt-taller-%1$d" name="%2$s" value="%1$d"%3$s> <span class="evt-tall__texto"><span class="evt-tall__titulo">%4$s</span>%5$s<span class="evt-tall__motivo" hidden></span></span> %6$s</label>',
 					$id,
 					esc_attr( self::slot_name( $n ) ),
 					self::slot_state( $taller ),
 					esc_html( $taller['title'] ),
-					'' !== $taller['venue'] && $taller['venue'] !== $sitio ? ' <span class="evt-taller__cuando">— ' . esc_html( $taller['venue'] ) . '</span>' : '',
+					'' !== $taller['venue'] && $taller['venue'] !== $sitio ? '<span class="evt-taller__cuando">' . esc_html( $taller['venue'] ) . '</span>' : '',
 					SignupBlock::seats( $taller )
 				);
 			}
 			$html .= '</fieldset>';
 			++$n;
+			++$i;
 		}
 		return $html;
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+	private static function slot_title( int $i, int $total ): string {
+		$ordinales = array( 'Primer', 'Segundo', 'Tercer', 'Cuarto', 'Quinto', 'Sexto' );
+		if ( 1 === $total ) {
+			return 'Taller';
+		}
+		return isset( $ordinales[ $i ] ) ? $ordinales[ $i ] . ' taller' : 'Taller ' . ( $i + 1 );
 	}
 
 
@@ -26186,10 +26278,12 @@ final class WorkshopTimetable {
 
 
 
+
 	private static function slot_state( array $taller ): string {
 		return ' data-evt-taller="' . esc_attr( WorkshopChoice::key( (string) $taller['title'] ) ) . '"'
 			. ( $taller['mine'] ? ' checked' : '' )
-			. ( $taller['full'] ? ' disabled data-evt-completo' : '' );
+			. ( $taller['full'] ? ' disabled data-evt-completo' : '' )
+			. ' data-evt-hora="' . esc_attr( (string) $taller['start'] ) . '"';
 	}
 
 
@@ -33300,8 +33394,8 @@ body .swal2-container { z-index: 100010; }
 
 /* ─── el contador de plazas de cada taller (ADR-0056) ─────────────────── */
 
-/* Con o sin Bootstrap: la etiqueta se lee igual. Con él, `badge` y sus colores
-   mandan; sin él, esto la dibuja. */
+/* El color dice cuánto queda: verde mientras hay sitio, ámbar cuando quedan
+   pocas, gris el completo. Lo pone esta hoja, esté o no Bootstrap. */
 .evt-cupo {
 	display: inline-block;
 	margin-left: 0.35em;
@@ -33316,9 +33410,14 @@ body .swal2-container { z-index: 100010; }
 	color: #1d2327;
 }
 
+.evt-cupo--hay {
+	background: #e4f3e8;
+	color: #1c5a2e;
+}
+
 .evt-cupo--pocas {
-	background: #fff3cd;
-	color: #5c4400;
+	background: #fdf0d8;
+	color: #6f4300;
 }
 
 .evt-cupo--suya {
@@ -33327,8 +33426,8 @@ body .swal2-container { z-index: 100010; }
 }
 
 .evt-cupo--completo {
-	background: #e2e6ea;
-	color: #343a40;
+	background: #e3e7ec;
+	color: #414b57;
 }
 
 /* ─── los talleres por franjas y en cuadrante (ADR-0060) ──────────────── */
@@ -33359,9 +33458,173 @@ body .swal2-container { z-index: 100010; }
 
 /* El taller completo y el que ya se ha elegido en otra franja siguen a la
    vista, apagados: se lee que existen y que no se pueden marcar. */
-.evt-tall input:disabled + label,
 .evt-tall input:disabled ~ .evt-tall__plazas {
 	color: #5c6670;
+}
+
+/* Por franjas (ADR-0060, adenda): los pasos se numeran solos. Un contador de
+   CSS no cuenta lo que no se ve, así que con la pregunta del día delante las
+   franjas empiezan en el 2, y sin guion —todos los días a la vista— siguen
+   seguidas. */
+.evt-tall {
+	counter-reset: evt-paso;
+}
+
+.evt-tall__paso {
+	margin-bottom: 0.6rem;
+	counter-increment: evt-paso;
+	color: var(--evt-titulos);
+	font-size: 1.125rem;
+	font-weight: 600;
+}
+
+.evt-tall__paso::before {
+	content: counter(evt-paso) ". ";
+}
+
+.evt-tall__hora {
+	margin-inline-start: 0.4rem;
+	color: var(--evt-acento);
+	font-size: 0.85em;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/* Elegido el día arriba, repetirlo encima de sus franjas sobra. */
+.evt-tall__dias:not([hidden]) ~ .evt-tall__dia > .evt-tall__fecha {
+	display: none;
+}
+
+.evt-tall__tarjetas {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+	gap: 0.75rem;
+}
+
+/* Cada taller, una tarjeta que se pulsa entera: el botón, el título y, a la
+   derecha, las plazas. */
+.evt-tall__opcion {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.25rem 0.75rem;
+	min-height: 3rem;
+	margin: 0 0 0.4rem;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid #d5dbe2;
+	border-radius: 0.5rem;
+	background: var(--evt-papel);
+	color: var(--evt-titulos);
+	cursor: pointer;
+}
+
+.evt-tall__tarjetas .evt-tall__opcion {
+	min-height: 4rem;
+	margin: 0;
+	padding: 0.75rem 0.9rem;
+	border-width: 2px;
+	border-color: #c3ccd6;
+}
+
+.evt-tall__opcion input {
+	float: none;
+	width: 1.25rem;
+	height: 1.25rem;
+	margin: 0;
+	accent-color: var(--evt-acento);
+}
+
+.evt-tall__texto {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+
+.evt-tall__sub,
+.evt-tall__motivo,
+.evt-tall .evt-taller__cuando {
+	font-size: 0.8125rem;
+}
+
+.evt-tall__opcion .evt-cupo {
+	margin-left: 0;
+	font-size: 0.8125rem;
+}
+
+/* El elegido se ve de lejos; el que no se puede marcar, apagado. */
+.evt-tall__opcion:has(input:checked) {
+	border-color: var(--evt-acento);
+	background: var(--evt-suave);
+	background: color-mix(in srgb, var(--evt-acento) 9%, var(--evt-papel));
+}
+
+.evt-tall__opcion:has(input:checked) .evt-tall__titulo {
+	font-weight: 700;
+}
+
+.evt-tall__opcion:has(input:disabled) {
+	background: #f3f5f7;
+	color: #56616e;
+	cursor: not-allowed;
+}
+
+.evt-tall__opcion:has(input:focus-visible) {
+	outline: 3px solid var(--evt-foco);
+	outline-offset: 2px;
+}
+
+/* En un móvil las plazas bajan debajo del título: al lado no caben los dos. */
+@media (max-width: 600px) {
+	.evt-tall__opcion {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+
+	.evt-tall__opcion .evt-cupo {
+		grid-column: 2;
+		justify-self: start;
+	}
+}
+
+/* «Su elección»: lo que lleva elegido y lo que le falta, sin tener que subir. */
+.evt-tall__resumen {
+	margin-top: 1.25rem;
+	padding-top: 1rem;
+	border-top: 1px solid #d5dbe2;
+	color: var(--evt-titulos);
+}
+
+.evt-tall__resumen-titulo {
+	margin: 0 0 0.4rem;
+	font-size: 1.125rem;
+	font-weight: 600;
+}
+
+.evt-tall__resumen dl {
+	display: grid;
+	grid-template-columns: minmax(5.5rem, auto) minmax(0, 1fr);
+	gap: 0.25rem 0.75rem;
+	margin: 0;
+}
+
+.evt-tall__resumen dt {
+	color: #52606d;
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+}
+
+.evt-tall__resumen dd {
+	margin: 0;
+}
+
+.evt-tall__estado {
+	margin: 0.5rem 0 0;
+	color: #8a3b00;
+	font-weight: 700;
+}
+
+.evt-tall__estado--completa {
+	color: #1c5a2e;
 }
 
 .evt-tall .visually-hidden {
@@ -33414,10 +33677,14 @@ body .swal2-container { z-index: 100010; }
 	text-align: center;
 }
 
-/* Toda la celda es el botón: en un móvil el círculo solo es poco blanco. */
 /* Lo que el guion esconde —otro día, un «ninguno» que no se ofrece— se va de
-   verdad: las celdas tienen su `display` y le ganarían al atributo. */
-.evt-tall [hidden] { display: none !important; }
+   verdad: las celdas y las tarjetas tienen su `display` y le ganarían al
+   atributo. */
+.evt-tall [hidden] {
+	display: none !important;
+}
+
+/* Toda la celda es el botón: en un móvil el círculo solo es poco blanco. */
 .evt-tall__celda {
 	display: flex;
 	flex-direction: column;
@@ -35798,6 +36065,10 @@ body .swal2-container { z-index: 100010; }
  *   «ninguno» de cada franja no se ofrece y el navegador pide un taller en cada
  *   una antes de enviar. La franja que no tiene nada que se pueda marcar se
  *   queda en «ninguno» y no pide nada: obligatorio no es imposible.
+ *
+ * Y, por franjas, dice lo que pasa: en el taller que apaga escribe por qué
+ * («Ya lo ha elegido a las 15:15») y debajo de todo lleva «Su elección», con
+ * lo elegido en cada franja y lo que falta.
  */
 ( function () {
 	document.querySelectorAll( \'[data-evt-talleres]\' ).forEach( function ( caja ) {
@@ -35811,17 +36082,86 @@ body .swal2-container { z-index: 100010; }
 		// Un taller completo ya viene apagado del servidor y así se queda.
 		function repetidos() {
 			var todos = talleres();
-			var elegidos = todos.filter( function ( campo ) {
-				return campo.checked;
-			} ).map( function ( campo ) {
-				return campo.getAttribute( \'data-evt-taller\' );
-			} );
+			var elegidos = {};
 			todos.forEach( function ( campo ) {
-				if ( ! campo.hasAttribute( \'data-evt-completo\' ) ) {
-					campo.disabled = ! campo.checked && elegidos.indexOf( campo.getAttribute( \'data-evt-taller\' ) ) >= 0;
+				if ( campo.checked ) {
+					elegidos[ campo.getAttribute( \'data-evt-taller\' ) ] = campo;
 				}
 			} );
+			todos.forEach( function ( campo ) {
+				var otro = campo.checked ? null : elegidos[ campo.getAttribute( \'data-evt-taller\' ) ];
+				if ( ! campo.hasAttribute( \'data-evt-completo\' ) ) {
+					campo.disabled = !! otro;
+				}
+				motivo( campo, otro );
+			} );
 			exige( todos );
+			resumen();
+		}
+
+		// Por qué no se puede marcar: ya se tiene, y a qué hora.
+		function motivo( campo, otro ) {
+			var hueco = campo.closest( \'.evt-opcion\' );
+			hueco = hueco && hueco.querySelector( \'.evt-tall__motivo\' );
+			if ( ! hueco ) {
+				return;
+			}
+			var hora = otro ? otro.getAttribute( \'data-evt-hora\' ) : \'\';
+			hueco.hidden = ! otro;
+			hueco.textContent = otro ? \'Ya lo ha elegido\' + ( hora ? \' a las \' + hora : \' en otra franja\' ) : \'\';
+		}
+
+		// «Su elección»: el día, lo elegido en cada franja que se ve y lo que
+		// falta. Solo está por franjas; en el cuadrante no hay hueco y no hace nada.
+		function resumen() {
+			var hueco = caja.querySelector( \'[data-evt-talleres-resumen]\' );
+			if ( ! hueco ) {
+				return;
+			}
+			var lista = hueco.querySelector( \'dl\' );
+			var estado = hueco.querySelector( \'[data-evt-talleres-estado]\' );
+			var pregunta = selector && ! selector.hidden;
+			var dia = pregunta ? selector.querySelector( \'input:checked\' ) : null;
+			var faltan = 0;
+			var piden = 0;
+
+			function fila( que, cual ) {
+				var dt = document.createElement( \'dt\' );
+				var dd = document.createElement( \'dd\' );
+				dt.textContent = que;
+				dd.textContent = cual;
+				lista.appendChild( dt );
+				lista.appendChild( dd );
+			}
+
+			lista.textContent = \'\';
+			if ( dia ) {
+				fila( \'Día\', dia.getAttribute( \'data-evt-rotulo\' ) );
+			}
+			caja.querySelectorAll( \'[data-evt-talleres-dia]:not([hidden]) .evt-tall__franja\' ).forEach( function ( franja ) {
+				var suyo = franja.querySelector( \'input[data-evt-taller]:checked\' );
+				var pide = Array.prototype.some.call( franja.querySelectorAll( \'input\' ), function ( campo ) {
+					return campo.required;
+				} );
+				fila(
+					franja.querySelector( \'.evt-tall__hora\' ).textContent,
+					suyo ? suyo.closest( \'.evt-opcion\' ).querySelector( \'.evt-tall__titulo\' ).textContent : \'Sin elegir todavía\'
+				);
+				piden += pide ? 1 : 0;
+				faltan += pide && ! suyo ? 1 : 0;
+			} );
+
+			var texto = \'\';
+			if ( pregunta && ! dia ) {
+				texto = \'Elija primero el día.\';
+			} else if ( faltan ) {
+				texto = 1 === faltan ? \'Le falta elegir un taller.\' : \'Le falta elegir \' + faltan + \' talleres.\';
+			} else if ( piden ) {
+				texto = \'Elección completa.\';
+			}
+			estado.textContent = texto;
+			estado.classList.toggle( \'evt-tall__estado--completa\', \'Elección completa.\' === texto );
+			hueco.hidden = false;
 		}
 
 		// Donde elegir es obligatorio, cada franja pide su taller y deja de

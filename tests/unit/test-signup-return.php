@@ -290,7 +290,8 @@ class Test_Signup_Return extends WP_UnitTestCase {
 		$html = $this->pintar( $evento );
 		$this->assertStringNotContainsString( 'type="checkbox" id="evt-taller-', $html, 'ya no son casillas' );
 		$this->assertSame( 2, substr_count( $html, 'Ninguno en esta franja' ), 'dos franjas, dos grupos' );
-		$this->assertStringContainsString( '<legend class="h6">15:00–16:15</legend>', $html );
+		$this->assertStringContainsString( '<legend class="evt-tall__paso h6">Primer taller <span class="evt-tall__hora">15:00–16:15</span></legend>', $html );
+		$this->assertStringContainsString( 'Segundo taller <span class="evt-tall__hora">16:30–17:45</span>', $html );
 		$this->assertStringContainsString( 'id="evt-taller-' . $uno . '" name="evt_workshop[0]" value="' . $uno . '" data-evt-taller="primeros auxilios"', $html );
 		$this->assertStringContainsString( 'id="evt-taller-' . $dos . '" name="evt_workshop[1]"', $html );
 		$this->assertStringContainsString( 'En cada franja', $html, 'las reglas, dichas para este dibujo' );
@@ -819,5 +820,62 @@ class Test_Signup_Return extends WP_UnitTestCase {
 		// Y si elegir es opcional, ningún día lo pide.
 		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_OPTIONAL, true );
 		$this->assertStringNotContainsString( $marca, $this->pintar( $evento ) );
+	}
+
+	/**
+	 * Por franjas cada taller es una tarjeta con sus plazas en color, y debajo va el hueco de «Su elección».
+	 */
+	public function test_by_slots_each_workshop_is_a_card_and_the_choice_is_summed_up() {
+		$evento = $this->evento();
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_VIEW, RegistrationMetaKeys::VIEW_SLOTS );
+		$uno  = $this->taller( $evento, 'Primeros auxilios', '15:00' );
+		$poca = $this->taller( $evento, 'Música', '16:30', 1 );
+
+		$html = $this->pintar( $evento );
+		$this->assertStringContainsString( '<label class="evt-opcion evt-tall__opcion"><input class="form-check-input" type="radio" id="evt-taller-' . $uno . '"', $html, 'la tarjeta entera es la etiqueta' );
+		$this->assertStringContainsString( '<span class="evt-tall__titulo">Primeros auxilios</span><span class="evt-tall__motivo" hidden></span>', $html, 'con el hueco del motivo, que rellena el guion' );
+		$this->assertStringContainsString( 'id="evt-taller-' . $poca . '" name="evt_workshop[1]" value="' . $poca . '" data-evt-taller="musica" data-evt-hora="16:30"', $html );
+		$this->assertStringContainsString( '<span class="evt-cupo evt-cupo--hay">Quedan 15 de 15 plazas</span>', $html );
+		$this->assertStringContainsString( '<span class="evt-cupo evt-cupo--pocas">Queda 1 plaza de 1</span>', $html );
+		$this->assertStringContainsString( 'data-evt-talleres-resumen hidden', $html, 'el resumen nace oculto: lo escribe el guion' );
+		$this->assertStringContainsString( 'data-evt-talleres-estado role="status"', $html );
+
+		// Una sola franja no es «el primer taller»: es el taller.
+		wp_trash_post( $poca );
+		$this->assertStringContainsString( '>Taller <span class="evt-tall__hora">15:00–16:15</span>', $this->pintar( $evento ) );
+
+		// Con más franjas de las que se pueden elegir, ninguna es «la segunda»: son franjas.
+		wp_untrash_post( $poca );
+		wp_publish_post( $poca );
+		$this->taller( $evento, 'Radio', '18:00' );
+		$html = $this->pintar( $evento );
+		$this->assertStringContainsString( '>Franja <span class="evt-tall__hora">15:00–16:15</span>', $html );
+		$this->assertStringNotContainsString( 'Primer taller', $html );
+
+		// En el cuadrante no hay resumen: el guion no encuentra hueco y no hace nada.
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_VIEW, RegistrationMetaKeys::VIEW_GRID );
+		$this->assertStringNotContainsString( 'data-evt-talleres-resumen hidden', $this->pintar( $evento ) );
+	}
+
+	/**
+	 * La pregunta del día es una tarjeta por día, con la sede arriba cuando todo el día es en una.
+	 */
+	public function test_the_day_question_names_the_venue_of_each_day() {
+		$evento = $this->evento();
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_VIEW, RegistrationMetaKeys::VIEW_SLOTS );
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_ONE_DAY, true );
+		$this->taller( $evento, 'Primeros auxilios', '15:00' );
+		$otro = $this->taller( $evento, 'Música', '16:30', 15, '2027-02-13' );
+
+		$html = $this->pintar( $evento );
+		$this->assertStringContainsString( 'value="2027-02-06" data-evt-rotulo="Centro de formación Norte – 6 de ', $html );
+		$this->assertStringContainsString( '<strong class="evt-tall__titulo">Centro de formación Norte</strong><span class="evt-tall__sub">6 de ', $html );
+
+		// Sin sede común, el día se llama por su fecha y nada más. El mes no
+		// se mira: lo escribe WordPress en el idioma del sitio.
+		update_post_meta( $otro, ProgrammeMetaKeys::ACTIVITY_VENUE, '' );
+		$html = $this->pintar( $evento );
+		$this->assertStringContainsString( 'value="2027-02-13" data-evt-rotulo="13 de ', $html );
+		$this->assertStringContainsString( '<strong class="evt-tall__titulo">13 de ', $html );
 	}
 }
