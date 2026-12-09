@@ -466,6 +466,8 @@ class Test_Signup_Form extends WP_UnitTestCase {
 	public function test_without_a_valid_token_nobody_changes_anybody() {
 		list( $evento ) = $this->evento_abierto();
 		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_OPEN, true );
+		// Aquí se inscribe sin taller: el evento lo deja opcional (ADR-0062).
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_OPTIONAL, true );
 		$taller = $this->taller( $evento, 'Taller de radio' );
 
 		$this->enviar( $evento, $this->datos() );
@@ -530,6 +532,8 @@ class Test_Signup_Form extends WP_UnitTestCase {
 	public function test_with_their_link_they_see_their_registration() {
 		list( $evento ) = $this->evento_abierto();
 		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_OPEN, true );
+		// Aquí se inscribe sin taller: el evento lo deja opcional (ADR-0062).
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_OPTIONAL, true );
 		$taller = $this->taller( $evento, 'Taller de radio escolar' );
 
 		$this->enviar( $evento, $this->datos() );

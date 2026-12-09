@@ -233,11 +233,12 @@ final class SignupForm {
 		// sesiones del mismo taller es un error de la persona, y se corrige en el
 		// formulario, no con una inscripción hecha a medias (ADR-0050).
 		// Con «aparte», el formulario no lleva talleres; lo que llegue se ignora.
-		$talleres = self::workshops_open( $event_id ) && self::workshops_in_form( $event_id )
-			? WorkshopChoice::ids( $raw[ self::FIELD_WORKSHOP ] ?? array() )
-			: array();
+		$lleva    = self::workshops_open( $event_id ) && self::workshops_in_form( $event_id );
+		$talleres = $lleva ? WorkshopChoice::ids( $raw[ self::FIELD_WORKSHOP ] ?? array() ) : array();
 		$maximo   = Registrations::max_workshops( $event_id );
-		$regla    = WorkshopChoice::check( Registrations::workshop_map( $event_id ), $talleres, $maximo, Registrations::one_day( $event_id ) );
+		// Las reglas de siempre y, si el formulario lleva los talleres, que no
+		// falte ninguno de los que había que elegir (ADR-0062).
+		$regla = WorkshopRule::error( $event_id, 0, $talleres, $lleva );
 		if ( '' !== $regla ) {
 			self::$notice = array(
 				'level'   => 'error',
@@ -354,7 +355,16 @@ final class SignupForm {
 			return;
 		}
 
-		$res = Registrations::seat( $event_id, $id, WorkshopChoice::ids( $raw[ self::FIELD_WORKSHOP ] ?? array() ) );
+		$pedidos = WorkshopChoice::ids( $raw[ self::FIELD_WORKSHOP ] ?? array() );
+		if ( WorkshopChoice::MISSING === WorkshopRule::error( $event_id, $id, $pedidos ) ) {
+			self::$notice = array(
+				'level'   => 'error',
+				'message' => WorkshopChoice::why( WorkshopChoice::MISSING, Registrations::max_workshops( $event_id ) ) . ' No se ha cambiado nada.',
+			);
+			return;
+		}
+
+		$res = Registrations::seat( $event_id, $id, $pedidos );
 		if ( ! $res['ok'] ) {
 			self::$notice = array(
 				'level'   => 'error',

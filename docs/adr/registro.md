@@ -6,7 +6,7 @@ date: 2026-09-14
 related:
   issues: []
   prs: []
-  adrs: [ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027, ADR-0028, ADR-0029, ADR-0030, ADR-0031, ADR-0032, ADR-0033, ADR-0034, ADR-0035, ADR-0036, ADR-0037, ADR-0038, ADR-0039, ADR-0040, ADR-0041, ADR-0042, ADR-0043, ADR-0044, ADR-0045, ADR-0046, ADR-0047, ADR-0048, ADR-0049, ADR-0050, ADR-0051, ADR-0052, ADR-0053, ADR-0054, ADR-0055, ADR-0056, ADR-0057, ADR-0058, ADR-0059, ADR-0060, ADR-0061]
+  adrs: [ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027, ADR-0028, ADR-0029, ADR-0030, ADR-0031, ADR-0032, ADR-0033, ADR-0034, ADR-0035, ADR-0036, ADR-0037, ADR-0038, ADR-0039, ADR-0040, ADR-0041, ADR-0042, ADR-0043, ADR-0044, ADR-0045, ADR-0046, ADR-0047, ADR-0048, ADR-0049, ADR-0050, ADR-0051, ADR-0052, ADR-0053, ADR-0054, ADR-0055, ADR-0056, ADR-0057, ADR-0058, ADR-0059, ADR-0060, ADR-0061, ADR-0062, ADR-0063, ADR-0064]
   sdds: [SDD-0001, SDD-0002]
 supersedes: []
 superseded_by: []
@@ -306,6 +306,9 @@ lleva una adenda que apunta a la nueva. No es un estado más: la ADR sigue
 | [ADR-0059](ADR-0059-el-programa-en-pdf-puede-verse-dentro-de-la-pagina.md) | El programa en PDF se sube en «Programa» y puede verse dentro de la página | Propuesta | 2026-12-09 | [ADR-0015](ADR-0015-librerias-de-terceros-desde-cdn-con-sri.md), [ADR-0042](ADR-0042-los-eventos-conservan-sus-url-y-pintan-su-programa.md) |
 | [ADR-0060](ADR-0060-los-talleres-se-eligen-en-lista-por-franjas-o-en-cuadrante.md) | Los talleres se eligen en lista, por franjas o en cuadrante, y asistir un solo día es una regla del evento | Propuesta | 2026-12-09 | [ADR-0033](ADR-0033-elegir-taller-aforo-duro-y-cambio-hasta-el-cierre.md), [ADR-0050](ADR-0050-varios-talleres-por-persona-sin-repetir-ni-solapar.md), [ADR-0056](ADR-0056-los-talleres-se-eligen-en-el-formulario-o-aparte-y-dicen-sus-plazas.md) |
 | [ADR-0061](ADR-0061-un-evento-puede-admitir-solo-unos-tipos-de-centro.md) | Un evento puede admitir solo unos tipos de centro, y el tipo lo dice el catálogo | Propuesta | 2026-12-09 | [ADR-0031](ADR-0031-el-formulario-de-inscripcion-es-nucleo-fijo-mas-preguntas.md), [ADR-0037](ADR-0037-el-catalogo-de-centros-es-externo-y-se-cachea-localmente.md), [ADR-0039](ADR-0039-inscribirse-pide-sesion-salvo-que-el-evento-la-abra.md), [ADR-0052](ADR-0052-la-organizacion-inscribe-a-una-persona.md) |
+| [ADR-0062](ADR-0062-elegir-taller-es-obligatorio-mientras-se-pueda.md) | Elegir taller es obligatorio mientras se pueda, salvo que el evento lo haga opcional | Propuesta | 2026-12-09 | [ADR-0033](ADR-0033-elegir-taller-aforo-duro-y-cambio-hasta-el-cierre.md), [ADR-0050](ADR-0050-varios-talleres-por-persona-sin-repetir-ni-solapar.md), [ADR-0052](ADR-0052-la-organizacion-inscribe-a-una-persona.md), [ADR-0056](ADR-0056-los-talleres-se-eligen-en-el-formulario-o-aparte-y-dicen-sus-plazas.md), [ADR-0060](ADR-0060-los-talleres-se-eligen-en-lista-por-franjas-o-en-cuadrante.md) |
+| [ADR-0063](ADR-0063-el-bundle-nombra-sus-clases-para-el-validador-de-code-snippets.md) | El bundle nombra sus clases dentro de la guarda, para el validador de Code Snippets 4 | Propuesta | 2026-12-09 | [ADR-0002](ADR-0002-sincronizacion-snippets-eval-file.md), [ADR-0035](ADR-0035-sincronizacion-de-snippets-por-contenido.md) |
+| [ADR-0064](ADR-0064-el-programa-se-lee-por-franjas.md) | El programa se lee por franjas: la hora delante y los talleres simultáneos, juntos | Propuesta | 2026-12-09 | [ADR-0015](ADR-0015-librerias-de-terceros-desde-cdn-con-sri.md), [ADR-0024](ADR-0024-un-dia-puede-tener-dos-sedes.md), [ADR-0042](ADR-0042-los-eventos-conservan-sus-url-y-pintan-su-programa.md), [ADR-0044](ADR-0044-la-pagina-publica-se-parece-a-la-de-siempre.md), [ADR-0059](ADR-0059-el-programa-en-pdf-puede-verse-dentro-de-la-pagina.md), [ADR-0060](ADR-0060-los-talleres-se-eligen-en-lista-por-franjas-o-en-cuadrante.md) |
 
 **Ampliación del 2026-09-14: ADR-0024 y ADR-0025.** Las dos cierran preguntas
 que quedaron abiertas al implementar el diseño del día anterior. Un día **puede**
@@ -711,3 +714,31 @@ del aplicativo: son los que traiga el catálogo de la
 y de qué tipo es cada centro se pregunta con un filtro, `evt_centre_types`,
 igual que los centros. La organización sigue inscribiendo a quien haga falta
 ([ADR-0052](ADR-0052-la-organizacion-inscribe-a-una-persona.md)).
+
+**Elegir taller, obligatorio, 2026-12-09: ADR-0062.** Lo que la ADR-0060 dejó
+pendiente. La
+[ADR-0062](ADR-0062-elegir-taller-es-obligatorio-mientras-se-pueda.md) quita
+«No elijo taller» y el «ninguno» de cada franja: hay que elegir mientras a esa
+persona le quepa otro taller, y si ya no le cabe ninguno la inscripción entra
+igual. El evento con talleres voluntarios lo dice con una casilla, y la
+organización sigue inscribiendo sin taller
+([ADR-0052](ADR-0052-la-organizacion-inscribe-a-una-persona.md)).
+
+**El bundle y el validador de Code Snippets 4, 2026-12-09: ADR-0063.** No sale
+de un evento sino de `make snippet-check` en rojo: el validador del plugin pasó
+a comparar las clases por su nombre completo, y un bundle ya cargado se
+guardaba desactivado. La
+[ADR-0063](ADR-0063-el-bundle-nombra-sus-clases-para-el-validador-de-code-snippets.md)
+hace que el empaquetador nombre cada clase dentro de la guarda del doble
+`eval()`, que sigue siendo una constante, y mete la comprobación en el CI.
+
+**El programa, por franjas, 2026-12-09: ADR-0064.** La parrilla de la sección
+`programa` estaba pensada para una sala: con diez talleres a la vez eran veinte
+filas iguales. La
+[ADR-0064](ADR-0064-el-programa-se-lee-por-franjas.md) pone la hora delante,
+junta en una sola franja los talleres simultáneos, pliega la descripción en
+«Info» y añade una barra para filtrar y buscar que solo sale si sirve. Cambia
+para todos los eventos; las pestañas, el acordeón
+([ADR-0044](ADR-0044-la-pagina-publica-se-parece-a-la-de-siempre.md)) y el PDF
+([ADR-0059](ADR-0059-el-programa-en-pdf-puede-verse-dentro-de-la-pagina.md))
+siguen.

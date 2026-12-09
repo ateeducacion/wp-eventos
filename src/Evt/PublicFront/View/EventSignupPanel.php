@@ -171,6 +171,10 @@ final class EventSignupPanel {
 				. '<small>Nadie puede elegir dos sesiones del mismo taller ni dos talleres que coincidan en hora.</small></p>',
 			max( 1, (int) ( $a['workshop_max'] ?? 1 ) )
 		);
+		$html .= self::toggle( 'evt_workshop_optional', 'Elegir taller es opcional', ! empty( $a['workshop_optional'] ) );
+		$html .= '<p class="evt-ayuda">Sin marcar, elegir taller es <strong>obligatorio</strong> mientras queden plazas: en lista, al menos uno; '
+			. 'por franjas y en cuadrante, uno en cada franja hasta completar «Talleres por persona». Si ya no queda ninguno que pueda coger, '
+			. 'la inscripción se envía igual. Con la casilla marcada se puede enviar sin taller, y cada franja ofrece su «ninguno».</p>';
 		$vista = (string) ( $a['workshop_view'] ?? RegistrationMetaKeys::VIEW_LIST );
 		$html .= '<fieldset class="evt-campo"><legend>Cómo se enseñan los talleres a quien elige</legend>';
 		foreach ( RegistrationMetaKeys::workshop_views() as $valor => $rotulo ) {

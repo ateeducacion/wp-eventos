@@ -105,3 +105,30 @@ dos sedes, así que no representa lo que ya existe.
 
 - La lista de sedes de un evento es derivada: no hay dónde «gestionar las
   sedes», y quien busque esa pantalla no la va a encontrar.
+
+## Adenda — 2026-12-09: la sede se puede escribir en todas las actividades de un día
+
+La sede sigue siendo un dato de cada actividad y un día sigue pudiendo tener
+dos: no cambia nada de lo decidido. Lo que se añade es una casilla en el
+formulario de la actividad, debajo de «Sede»: «Poner esta sede a todas las
+actividades de ese día». Marcada, al guardar se escribe esa sede en todas las
+actividades del evento que tengan ese día (`Programme::set_day_venue()`), y el
+aviso dice en cuántas.
+
+Por qué: la jornada que se repite en dos sitios, cada uno en su fecha, tiene
+decenas de actividades por día y todas en el mismo sitio. La sede es la que da
+nombre al día —en las pestañas del programa y en «¿Qué día viene?» de la
+inscripción (ADR-0060)—, y sin ella el día se queda en su fecha. Pedir que se
+abran cuarenta formularios para escribir lo mismo era pedir que no se hiciera.
+
+Lo que **no** se hizo, y por qué:
+
+- **Un nombre del día guardado en el evento.** Serían dos sitios donde decir
+  dónde es algo, y el que manda en la parrilla seguiría siendo la actividad.
+- **Una pantalla de sedes.** Es lo que esta ADR descartó, y sigue descartado.
+
+Contras: la casilla pisa la sede de **todas** las actividades de ese día,
+también la de la que tenía otra. Es lo que dice su rótulo, y el día con dos
+sedes se sigue haciendo como siempre, actividad a actividad, sin marcarla. Lo
+que no tiene día no es de ningún día y no se toca. Prueba:
+`tests/unit/test-programme.php`.

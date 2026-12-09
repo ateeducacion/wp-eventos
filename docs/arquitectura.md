@@ -117,6 +117,7 @@ dice de su inscripción.
 | `evt_workshop_where` | Dónde se eligen los talleres: `inscripcion` (en el formulario, por defecto) o `aparte` (después, desde la inscripción hecha) (ADR-0056) |
 | `evt_workshop_view` | Cómo se enseñan los talleres a quien elige: `lista` (todos seguidos, por defecto), `franjas` (una lista por franja horaria) o `cuadrante` (una fila por taller y una columna por franja) (ADR-0060) |
 | `evt_workshop_one_day` | Si cada persona asiste un solo día: todos sus talleres tienen que ser del mismo (ADR-0060) |
+| `evt_workshop_optional` | Si se puede enviar la inscripción sin taller. Sin marcar, elegir es obligatorio mientras a esa persona le quepa alguno (ADR-0062) |
 | `evt_attendance_points` | Los puntos de control de asistencia, en JSON (ADR-0053) |
 | `evt_consent_privacy`, `evt_consent_image`, `evt_consent_version` | Los dos textos de consentimiento del evento y su versión |
 

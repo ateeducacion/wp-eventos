@@ -45,14 +45,14 @@ final class Captcha {
 	 * La versión está clavada aquí, en las URL y en `package.json`: se suben
 	 * las tres juntas o el SRI deja de cuadrar (ADR-0015).
 	 */
-	public const VERSION = '3.7.0';
+	public const VERSION = '3.8.0';
 	public const VENDOR  = array(
 		'evt-altcha'    => array(
-			'url' => 'https://cdn.jsdelivr.net/npm/altcha@3.7.0/dist/main/altcha.min.js',
-			'sri' => 'sha384-0Qr4sX6FMOZoM6rCjOpev5Wz8ONvhRJ3nrkythJ+l88RYdAXZo4xxpr2DphTK8Ut',
+			'url' => 'https://cdn.jsdelivr.net/npm/altcha@3.8.0/dist/main/altcha.min.js',
+			'sri' => 'sha384-+GO53IMWKlX9LF5/mRR/1Q2/FvuXoqiE4i4ELKmvfZSWyFsGRcDjn2Nt9c8bKquf',
 		),
 		'evt-altcha-es' => array(
-			'url' => 'https://cdn.jsdelivr.net/npm/altcha@3.7.0/dist/i18n/es-es.js',
+			'url' => 'https://cdn.jsdelivr.net/npm/altcha@3.8.0/dist/i18n/es-es.js',
 			'sri' => 'sha384-FPU1jg1nTZxuaSQvMs6QRGjdOXxG4rL7tnZ/tY0RdoKPRN0z/CZX7QjHEWzGW1pS',
 		),
 	);

@@ -417,6 +417,46 @@ class Test_Workspace_Panels extends WP_UnitTestCase {
 	}
 
 	/**
+	 * «Duplicar» abre el alta con los datos de la otra actividad, y no crea nada hasta guardar.
+	 */
+	public function test_duplicating_an_activity_opens_a_new_one_with_its_data() {
+		$evento = $this->evento();
+		$taller = $this->actividad(
+			$evento,
+			array(
+				'title' => 'Taller de radio escolar',
+				'kind'  => ProgrammeMetaKeys::KIND_WORKSHOP,
+				'start' => '16:00',
+				'end'   => '18:00',
+				'seats' => 20,
+			)
+		);
+
+		$html = $this->pintar( $evento, EventWorkspace::PANEL_PROGRAMME );
+		$this->assertStringContainsString( EventWorkspace::ARG_COPY . '=' . $taller, $html, 'cada fila trae su enlace' );
+		$this->assertStringContainsString( 'Duplicar esta actividad', $html );
+
+		$_GET[ EventWorkspace::ARG_COPY ] = (string) $taller;
+		$modelo                           = $this->modelo( $evento, EventWorkspace::PANEL_PROGRAMME );
+		$html                             = $this->pintar( $evento, EventWorkspace::PANEL_PROGRAMME );
+		$this->assertSame( 0, $modelo['edit_values']['id'], 'sin identificador: se guardará como una nueva' );
+		$this->assertTrue( $modelo['drawer'] );
+		$this->assertStringContainsString( 'Duplicar actividad', $html );
+		$this->assertStringContainsString( 'name="' . EventWorkspace::FIELD_ROW . '" value="0"', $html );
+		$this->assertStringContainsString( 'value="Taller de radio escolar"', $html );
+		$this->assertStringContainsString( 'value="16:00"', $html );
+		$this->assertCount( 1, Programme::activities( $evento ), 'abrir el formulario no crea nada' );
+
+		// Lo que no es una actividad de este evento no se copia, y en «Ponentes» no pinta nada.
+		$otro                             = $this->event( get_current_user_id(), array( $this->area( 'Otra área' ) ) );
+		$_GET[ EventWorkspace::ARG_COPY ] = (string) $this->actividad( $otro );
+		$this->assertSame( array(), $this->modelo( $evento, EventWorkspace::PANEL_PROGRAMME )['edit_values'] );
+		$_GET[ EventWorkspace::ARG_COPY ] = (string) $taller;
+		$this->assertSame( array(), $this->modelo( $evento, EventWorkspace::PANEL_SPEAKERS )['edit_values'] );
+		unset( $_GET[ EventWorkspace::ARG_COPY ] );
+	}
+
+	/**
 	 * El formulario de actividad trae la lista cerrada de tipos.
 	 */
 	public function test_the_programme_panel_offers_the_closed_list_of_kinds() {

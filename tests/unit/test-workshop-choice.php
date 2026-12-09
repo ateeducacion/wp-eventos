@@ -163,6 +163,32 @@ class Test_Workshop_Choice extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A una elección le falta un taller solo mientras quepa otro (ADR-0062).
+	 */
+	public function test_a_choice_is_short_only_while_another_workshop_fits() {
+		$t = $this->talleres();
+
+		$this->assertTrue( WorkshopChoice::missing( $t, array(), 1, 2, false, array( 10, 30 ) ), 'sin ninguno y con plazas, falta' );
+		$this->assertFalse( WorkshopChoice::missing( $t, array( 10 ), 1, 2, false, array( 10, 30 ) ), 'en lista basta con uno' );
+		$this->assertTrue( WorkshopChoice::missing( $t, array( 10 ), 2, 2, false, array( 10, 30 ) ), 'por franjas se piden los dos' );
+		$this->assertFalse( WorkshopChoice::missing( $t, array( 10, 30 ), 2, 2, false, array( 10, 30 ) ) );
+
+		// Lo que queda es otra sesión del suyo (11) o coincide en hora (20): no le falta nada.
+		$this->assertFalse( WorkshopChoice::missing( $t, array( 10 ), 2, 2, false, array( 10, 11, 20 ) ) );
+		// Con «un solo día», el que queda es de otro día; sin esa regla, sí cabe.
+		$this->assertFalse( WorkshopChoice::missing( $t, array( 10 ), 2, 2, true, array( 10, 21 ) ) );
+		$this->assertTrue( WorkshopChoice::missing( $t, array( 10 ), 2, 2, false, array( 10, 21 ) ) );
+
+		$this->assertFalse( WorkshopChoice::missing( $t, array(), 2, 2, false, array() ), 'sin plazas en ninguno, a nadie le falta nada' );
+		$this->assertFalse( WorkshopChoice::missing( $t, array( 10 ), 5, 1, false, array( 10, 30 ) ), 'nunca se pide más de lo que se puede elegir' );
+
+		$this->assertStringStartsWith( 'Tiene que elegir un taller.', WorkshopChoice::rules_text( 1, false, false, true ) );
+		$this->assertStringStartsWith( 'Tiene que elegir al menos un taller, y puede elegir hasta 2.', WorkshopChoice::rules_text( 2, false, false, true ) );
+		$this->assertStringStartsWith( 'Tiene que elegir 2 talleres, uno por franja', WorkshopChoice::rules_text( 2, false, true, true ) );
+		$this->assertStringContainsString( 'obligatorio', WorkshopChoice::why( WorkshopChoice::MISSING, 2 ) );
+	}
+
+	/**
 	 * Con «un solo día», dos talleres de dos días no se eligen juntos; sin ella, sí (ADR-0060).
 	 */
 	public function test_one_day_refuses_workshops_of_two_days() {

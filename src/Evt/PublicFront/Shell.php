@@ -951,6 +951,8 @@ final class Shell {
 			'cerrar'     => '<path fill="currentColor" d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4 6.4 5Z"/>',
 			// Dos flechas en círculo: reemplazar una imagen por otra.
 			'reemplazar' => '<path fill="currentColor" d="M17 3l4 4-4 4V8H8a3 3 0 0 0-3 3H3a5 5 0 0 1 5-5h9V3ZM7 21l-4-4 4-4v3h9a3 3 0 0 0 3-3h2a5 5 0 0 1-5 5H7v3Z"/>',
+			// Dos hojas, una sobre otra: duplicar una ficha.
+			'duplicar'   => '<path fill="currentColor" d="M8 3h11a2 2 0 0 1 2 2v11h-2V5H8V3ZM5 7h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/>',
 			// Flecha que sube a una bandeja: subir un fichero.
 			'cargar'     => '<path fill="currentColor" d="M12 3l5 5h-3.5v6h-3V8H7l5-5ZM4 15h2v4h12v-4h2v6H4v-6Z"/>',
 		);

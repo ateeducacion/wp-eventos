@@ -186,3 +186,54 @@ dos topes por método. Partirlo en dos clases es lo que el analizador pedía y
 además lo que se lee mejor: una pinta el formulario y la otra, el horario.
 `WorkshopTimetable` está en `Block/` porque es parte de ese bloque, pero **no
 es un bloque**: no tiene nombre ni prioridad, y a la página no se engancha.
+
+## Adenda — 2026-12-09: por franjas, cada taller es una tarjeta, y debajo va «Su elección»
+
+Enseñados los dos dibujos a la organización del evento que los pidió, se quedó
+con «por franjas», y con una condición: que se viera como la maqueta que se le
+enseñó y no como una lista de botones de radio con su texto al lado. La
+decisión de esta ADR no cambia —siguen los tres dibujos y la misma regla—;
+cambia cómo se pinta uno.
+
+Qué se pinta ahora en `WorkshopTimetable::slots_lists()` y `day_question()`:
+
+- **Cada taller es una tarjeta que se pulsa entera.** La etiqueta envuelve al
+  botón de radio, al título y a las plazas, con 3 rem de alto mínimo: en un
+  móvil el círculo solo es poco blanco. La elegida se distingue por el borde y
+  el fondo, con `:has(input:checked)`; la que no se puede marcar va apagada.
+- **Las plazas dicen cuánto queda con el color**: verde mientras hay sitio,
+  ámbar cuando quedan pocas —el mismo umbral que ya había— y gris el completo.
+  Los pone `assets/css/evt-evento.css` y no las clases `text-bg-*` de
+  Bootstrap, que daban a cada estado un peso distinto según estuviera o no en
+  la página. Vale también para la lista.
+- **Los pasos van numerados**: «1. ¿Qué día viene?», «2. Primer taller»,
+  «3. Segundo taller». El número lo pone un contador de CSS, que no cuenta lo
+  que no se ve: sin guion —todos los días a la vista— las franjas se numeran
+  seguidas, y con la pregunta del día delante empiezan en el 2, sin una línea
+  de código que lo calcule. «Primer taller» y «Segundo taller» solo se dicen
+  en el día en que a cada persona le cabe un taller por franja
+  (`one_in_each()`, la misma cuenta que decide si el día es obligatorio,
+  ADR-0062); con más franjas que talleres se pueden elegir, es «Franja».
+- **La pregunta del día son tarjetas**, con la sede arriba cuando todo el día
+  es en una y la fecha debajo.
+- **«Ya lo ha elegido a las 15:15»**: el taller que el guion apaga porque ya se
+  tiene en otra franja dice por qué. Antes solo se apagaba.
+- **«Su elección»**, debajo de todo: el día, lo elegido en cada franja que se
+  ve y lo que falta. Lo escribe `assets/js/evt-talleres.js` leyendo el propio
+  formulario; el servidor solo deja el hueco, oculto. El estado —«Le falta
+  elegir un taller.», «Elección completa.»— va en un `role="status"`, y solo
+  juzga donde elegir es obligatorio.
+
+Contras, dichos igual de alto:
+
+- El resumen y el motivo **necesitan el guion**. Sin él no salen, y quien dice
+  qué falta es el servidor, como hasta ahora: es una ayuda, no un control.
+- `:has()` es lo que pinta la tarjeta elegida. En un navegador que no lo
+  entienda, la tarjeta no se resalta; el botón de radio marcado se sigue viendo.
+- El cuadrante **no** lleva resumen ni motivo. No se pidieron, y la tabla ya
+  enseña las dos franjas a la vez.
+
+Comprobado en un navegador real contra el wp-env, a 1100 y a 390 px, con el
+evento de dos días y dos franjas: numeración, motivo, resumen y sin desborde.
+Las pruebas son `tests/js/evt-talleres.test.js` y
+`tests/unit/test-signup-return.php`.

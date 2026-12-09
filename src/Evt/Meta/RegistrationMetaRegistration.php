@@ -167,6 +167,10 @@ final class RegistrationMetaRegistration {
 				'type'     => 'boolean',
 				'sanitize' => array( self::class, 'sanitize_bool' ),
 			),
+			RegistrationMetaKeys::WORKSHOP_OPTIONAL   => array(
+				'type'     => 'boolean',
+				'sanitize' => array( self::class, 'sanitize_bool' ),
+			),
 			RegistrationMetaKeys::SIGNUP_CENTRE_TYPES => array(
 				'type'     => 'string',
 				'sanitize' => array( self::class, 'sanitize_centre_types' ),

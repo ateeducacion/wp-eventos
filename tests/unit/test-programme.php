@@ -816,6 +816,51 @@ class Test_Programme extends WP_UnitTestCase {
 	}
 
 	/**
+	 * La casilla de la sede la pone en todas las actividades de ese día, y solo en las de ese día.
+	 */
+	public function test_the_venue_can_be_given_to_the_whole_day() {
+		$area   = $this->area( 'Una' );
+		$uid    = $this->organiser( array( $area ) );
+		$evento = $this->event( $uid, array( $area ) );
+		$this->acting_as( $uid );
+		$del_dia  = $this->activity( $evento, array( 'date' => '2027-02-06' ) );
+		$con_otra = $this->activity(
+			$evento,
+			array(
+				'date'  => '2027-02-06',
+				'venue' => 'Otra sede',
+			)
+		);
+		$otro_dia = $this->activity( $evento, array( 'date' => '2027-02-13' ) );
+		$sin_dia  = $this->activity( $evento, array( 'date' => '' ) );
+		$campos   = array(
+			'evt_ac_title' => 'Ponencia inaugural',
+			'evt_ac_kind'  => 'ponencia',
+			'evt_ac_date'  => '2027-02-06',
+			'evt_ac_venue' => 'Sede Norte',
+		);
+		$sede     = static function ( int $id ): string {
+			return (string) get_post_meta( $id, ProgrammeMetaKeys::ACTIVITY_VENUE, true );
+		};
+
+		// Sin la casilla, la sede es solo de la actividad que se guarda.
+		$this->send( EventWorkspace::OP_ACTIVITY, $evento, 0, $campos );
+		$this->assertSame( 'Actividad añadida al programa.', (string) $this->flash( $uid )['texto'] );
+		$this->assertNotSame( 'Sede Norte', $sede( $del_dia ) );
+
+		$this->send( EventWorkspace::OP_ACTIVITY, $evento, 0, array_merge( $campos, array( 'evt_ac_venue_day' => '1' ) ) );
+		$this->assertStringContainsString( 'otras actividades de ese día: 2', (string) $this->flash( $uid )['texto'] );
+		$this->assertSame( 'Sede Norte', $sede( $del_dia ) );
+		$this->assertSame( 'Sede Norte', $sede( $con_otra ), 'la que tenía otra sede también es de ese día' );
+		$this->assertNotSame( 'Sede Norte', $sede( $otro_dia ) );
+		$this->assertNotSame( 'Sede Norte', $sede( $sin_dia ) );
+
+		// Lo que no tiene día no es de ningún día: no arrastra a las demás.
+		$this->assertSame( 0, Programme::set_day_venue( $evento, '', 'Sede Sur' ) );
+		$this->assertNotSame( 'Sede Sur', $sede( $sin_dia ) );
+	}
+
+	/**
 	 * Las acciones de fila: ordenar los ponentes, mandar una ficha a la papelera y devolverla.
 	 */
 	public function test_the_row_actions_reorder_trash_and_restore() {

@@ -152,6 +152,15 @@ final class EventWorkspace {
 	public const ARG_NEW = 'alta';
 
 	/**
+	 * Query arg carrying the activity to copy into a new one.
+	 *
+	 * Duplicar no crea nada: abre el alta con los datos de la otra, y la
+	 * copia existe cuando se guarda. Así un taller que se repite en otra
+	 * franja se da de alta cambiando solo la hora.
+	 */
+	public const ARG_COPY = 'copia';
+
+	/**
 	 * Query var that narrows the programme to the workshops (`solo=talleres`).
 	 */
 	public const ARG_ONLY = 'solo';
@@ -1132,7 +1141,16 @@ final class EventWorkspace {
 			return;
 		}
 
-		self::set_flash( 'ok', $row_id > 0 ? 'Actividad actualizada.' : 'Actividad añadida al programa.' );
+		// La sede, a todo el día, si lo pide la casilla: se cuenta sin esta.
+		$mas = '' !== self::field( 'evt_ac_venue_day' )
+			? Programme::set_day_venue( $event_id, (string) $check['data']['date'], (string) $check['data']['venue'] )
+			: 0;
+
+		self::set_flash(
+			'ok',
+			( $row_id > 0 ? 'Actividad actualizada.' : 'Actividad añadida al programa.' )
+				. ( $mas > 0 ? sprintf( ' La sede se ha puesto también en otras actividades de ese día: %d.', $mas ) : '' )
+		);
 		Shell::leave( $destino );
 	}
 
@@ -1966,24 +1984,25 @@ final class EventWorkspace {
 			'public' => SignupForm::is_public( $event_id ),
 		);
 		$m['signup']        = array(
-			'open'            => (bool) get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_OPEN, true ),
-			'start'           => (string) get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_START, true ),
-			'end'             => (string) get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_END, true ),
-			'public'          => (bool) get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_PUBLIC, true ),
-			'workshop_open'   => (bool) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_OPEN, true ),
-			'workshop_start'  => (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_START, true ),
-			'workshop_end'    => (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_END, true ),
-			'workshop_max'    => Registrations::max_workshops( $event_id ),
-			'workshop_help'   => (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_HELP, true ),
-			'workshop_where'  => SignupForm::workshop_where( $event_id ),
-			'workshop_view'   => SignupForm::workshop_view( $event_id ),
-			'one_day'         => Registrations::one_day( $event_id ),
-			'centre_types'    => CentreTypes::of_event( $event_id ),
-			'centre_kinds'    => CentreTypes::options(),
-			'consent_privacy' => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_PRIVACY, true ),
-			'consent_image'   => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_IMAGE, true ),
-			'consent_version' => (int) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_VERSION, true ),
-			'has_signups'     => $m['q_locked'],
+			'open'              => (bool) get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_OPEN, true ),
+			'start'             => (string) get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_START, true ),
+			'end'               => (string) get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_END, true ),
+			'public'            => (bool) get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_PUBLIC, true ),
+			'workshop_open'     => (bool) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_OPEN, true ),
+			'workshop_start'    => (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_START, true ),
+			'workshop_end'      => (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_END, true ),
+			'workshop_max'      => Registrations::max_workshops( $event_id ),
+			'workshop_help'     => (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_HELP, true ),
+			'workshop_where'    => SignupForm::workshop_where( $event_id ),
+			'workshop_view'     => SignupForm::workshop_view( $event_id ),
+			'one_day'           => Registrations::one_day( $event_id ),
+			'workshop_optional' => ! WorkshopRule::required( $event_id ),
+			'centre_types'      => CentreTypes::of_event( $event_id ),
+			'centre_kinds'      => CentreTypes::options(),
+			'consent_privacy'   => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_PRIVACY, true ),
+			'consent_image'     => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_IMAGE, true ),
+			'consent_version'   => (int) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_VERSION, true ),
+			'has_signups'       => $m['q_locked'],
 		);
 		return $m;
 	}
@@ -2036,6 +2055,8 @@ final class EventWorkspace {
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_VIEW, RegistrationMetaRegistration::sanitize_workshop_view( self::field( 'evt_workshop_view' ) ) );
 		$un_dia = self::field( 'evt_workshop_one_day' );
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_ONE_DAY, '' !== $un_dia );
+		$opcional = self::field( 'evt_workshop_optional' );
+		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_OPTIONAL, '' !== $opcional );
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- el nonce lo comprobó handle(); cada tipo lo sanea sanitize_centre_types().
 		$tipos = isset( $_POST['evt_signup_centre_types'] ) ? (array) wp_unslash( $_POST['evt_signup_centre_types'] ) : array();
 		update_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_CENTRE_TYPES, RegistrationMetaRegistration::sanitize_centre_types( $tipos ) );
@@ -2562,6 +2583,7 @@ final class EventWorkspace {
 		}
 
 		$m['edit_values'] = self::row_values( $event_id, (int) $m['edit_row'], (string) $m['panel'] );
+		$m['edit_values'] = self::copy_values( $event_id, (string) $m['panel'], (array) $m['edit_values'] );
 		if ( self::PANEL_PEOPLE === $m['panel'] && true === $m['adding'] && array() === $m['edit_values'] ) {
 			$m['edit_values'] = self::blank_registration( (array) $m['flash']['values'] );
 		}
@@ -2597,6 +2619,29 @@ final class EventWorkspace {
 		}
 
 		return $m;
+	}
+
+	/**
+	 * The values of the activity being duplicated, when `?copia=N` asks for one.
+	 *
+	 * Los datos de la otra actividad, sin su identificador: eso es lo que hace
+	 * que el formulario la guarde como una nueva. Solo en «Programa», solo si
+	 * no se está editando otra, y solo una actividad de este evento.
+	 *
+	 * @param int                  $event_id Event ID.
+	 * @param string               $panel    Panel key.
+	 * @param array<string, mixed> $values   What the side panel already shows.
+	 * @return array<string, mixed>
+	 */
+	private static function copy_values( int $event_id, string $panel, array $values ): array {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- lectura: qué actividad se copia. Guardar lleva su nonce.
+		$copia = absint( wp_unslash( $_GET[ self::ARG_COPY ] ?? 0 ) );
+		if ( self::PANEL_PROGRAMME !== $panel || array() !== $values || $copia <= 0 ) {
+			return $values;
+		}
+		$original = self::row_values( $event_id, $copia, $panel );
+
+		return array() === $original ? array() : array_merge( $original, array( 'id' => 0 ) );
 	}
 
 	/**

@@ -689,33 +689,129 @@
 	text-transform: uppercase;
 }
 
-/* Las pestañas del programa, cuando hay guion que las monte. */
-.evt-ev__pestanas {
+/* El día con su cuenta al lado: la raya la pone la cabecera y no el título. */
+.evt-prog__cab {
 	display: flex;
 	flex-wrap: wrap;
-	border-bottom: 1px solid var(--evt-borde);
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.25rem 1rem;
+	margin-top: calc(var(--evt-espacio) * 1.2);
+	border-bottom: 2px solid var(--evt-acento);
+}
+
+.evt-prog__cab .evt-ev__dia {
+	margin: 0;
+	border-bottom: 0;
+}
+
+.evt-prog__cuenta {
+	margin: 0 0 0.3rem;
+	font-size: var(--evt-t-menudo);
+}
+
+/* Las pestañas del programa, cuando hay guion que las monte: una tarjeta por
+   día, que en un móvil se apilan. */
+.evt-ev__pestanas {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+	gap: 0.6rem;
+	margin-bottom: 1rem;
 }
 
 .evt-ev__pestanas button {
-	padding: 0.6rem 1.2rem;
-	border: 1px solid transparent;
-	border-bottom: 0;
-	background: var(--evt-suave);
-	color: var(--evt-tinta);
+	padding: 0.75rem 1rem;
+	border: 2px solid var(--evt-borde);
+	border-radius: 0.5rem;
+	background: var(--evt-papel);
+	color: var(--evt-titulos);
 	font: inherit;
-	font-size: var(--evt-t-menudo);
+	font-weight: 700;
+	text-align: start;
 	cursor: pointer;
 }
 
 .evt-ev__pestanas [aria-selected="true"] {
-	border-color: var(--evt-borde);
+	border-color: var(--evt-acento);
+	background: var(--evt-suave);
+	color: var(--evt-acento);
+}
+
+.evt-ev__programa--pestanas .evt-prog__cab {
+	margin-top: 0;
+}
+
+/* La barra del programa: filtrar por tipo, plegar o desplegar las
+   descripciones y buscar. La enseña el guion, que es quien la mueve. */
+.evt-prog__barra {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-bottom: 1rem;
+	padding: 0.9rem 1rem;
+	border: 1px solid var(--evt-borde);
+	border-radius: 0.5rem;
+	background: var(--evt-suave);
+}
+
+.evt-prog__botones {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+
+.evt-prog__boton {
+	padding: 0.35rem 0.75rem;
+	border: 1px solid var(--evt-borde);
+	border-radius: 0.375rem;
 	background: var(--evt-papel);
 	color: var(--evt-titulos);
+	font: inherit;
+	font-size: 0.8125rem;
+	cursor: pointer;
+}
+
+/* El pulsado, como la pestaña elegida: el acento en el borde y en la letra.
+   No se rellena con él: el color de letra de la cabecera está pensado para
+   su imagen de fondo y puede no leerse encima del acento. */
+.evt-prog__boton[aria-pressed="true"] {
+	border-color: var(--evt-acento);
+	box-shadow: inset 0 0 0 1px var(--evt-acento);
+	color: var(--evt-acento);
 	font-weight: 700;
 }
 
-.evt-ev__programa--pestanas .evt-ev__dia-panel {
-	padding: 1rem 0;
+.evt-prog__buscar {
+	flex: 1 1 100%;
+	margin: 0;
+}
+
+.evt-prog__buscar input {
+	width: 100%;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--evt-borde);
+	border-radius: 0.375rem;
+	background: var(--evt-papel);
+	color: var(--evt-titulos);
+	font: inherit;
+	font-size: var(--evt-t-menudo);
+}
+
+.evt-prog__vacio {
+	margin: 1rem 0;
+	padding: 1.5rem 1rem;
+	border: 1px solid var(--evt-borde);
+	border-radius: 0.5rem;
+	background: var(--evt-suave);
+	text-align: center;
+}
+
+/* Lo que el guion esconde —una franja filtrada, la barra sin guion— se va de
+   verdad: las filas tienen su `display` y le ganarían al atributo. */
+.evt-ev__programa [hidden] {
+	display: none !important;
 }
 
 /* El acordeón: un `<details>` por día, sin guion. */
@@ -751,16 +847,16 @@
 	text-transform: none;
 }
 
-/* Cada hueco del programa: tipo, qué y cuándo, en tres columnas, y el color
-   del tipo en las tres, como siempre. */
+/* Cada franja del programa (ADR-0064): la hora delante, que es por donde se
+   busca, y al lado qué es, dónde y quién. El color del tipo se queda en su
+   rótulo. */
 .evt-ev__hueco {
 	--evt-tipo-color: var(--evt-tinta);
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
-	gap: 0 2rem;
-	padding: 1.6rem 0;
-	border-bottom: 2px solid var(--evt-raya);
-	color: var(--evt-tipo-color);
+	grid-template-columns: 8.5rem minmax(0, 1fr);
+	gap: 0.3rem 1.5rem;
+	padding: 1.25rem 0;
+	border-bottom: 1px solid var(--evt-raya);
 }
 
 .evt-ev__hueco--conferencia,
@@ -768,7 +864,8 @@
 	--evt-tipo-color: var(--evt-tipo-charla);
 }
 
-.evt-ev__hueco--practicas {
+.evt-ev__hueco--practicas,
+.evt-ev__hueco--mesa {
 	--evt-tipo-color: var(--evt-tipo-practica);
 }
 
@@ -783,41 +880,184 @@
 	--evt-tipo-color: var(--evt-tipo-protocolo);
 }
 
-.evt-ev__hueco h3,
 .evt-ev__actividad h3 {
 	margin: 0 0 0.4rem;
 	font-size: 1.1rem;
 }
 
-.evt-ev__hueco h3 {
-	color: inherit;
-	font-family: var(--evt-tipo-texto);
-	font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+.evt-ev__hora {
+	color: var(--evt-acento);
+	font-size: 1.0625rem;
 	font-weight: 700;
-}
-
-.evt-ev__hueco .evt-ev__que {
-	color: var(--evt-tinta);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
 
 .evt-ev__hueco .evt-ev__tipo {
-	margin: 0;
-	font-size: 1.3rem;
-	letter-spacing: 0;
-	text-transform: none;
+	display: block;
+	margin: 0 0 0.25rem;
+	color: var(--evt-tipo-color);
+	font-size: 0.75rem;
+	letter-spacing: 0.06em;
 	opacity: 1;
 }
 
 .evt-ev__hueco .evt-ev__sala {
-	display: block;
+	margin: 0;
 	color: var(--evt-tinta);
+	font-size: 0.75rem;
+	letter-spacing: 0;
+	opacity: 1;
+}
+
+.evt-ev__hueco .evt-ev__tipo .evt-ev__sala::before {
+	content: "·";
+	margin-inline: 0.4em;
+}
+
+.evt-ev__hueco h3 {
+	margin: 0;
+	color: var(--evt-titulos);
+	font-family: var(--evt-tipo-texto);
+	font-size: 1.125rem;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+/* Quién: en una línea, que el nombre no es lo que se busca primero. */
+.evt-ev__hueco .evt-ev__gente {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.35rem;
+	margin-top: 0.2rem;
 	font-size: var(--evt-t-menudo);
 }
 
-.evt-ev__hora {
+.evt-ev__hueco .evt-ev__gente li {
+	margin: 0;
+}
+
+.evt-ev__hueco .evt-ev__gente li:not(:last-child)::after {
+	content: ",";
+}
+
+/* «Info»: la descripción, plegada. El botón va arriba a la derecha, a la
+   altura del título, y lo que abre ocupa todo el ancho. */
+.evt-prog__sesion {
+	position: relative;
+}
+
+.evt-prog__sesion--info {
+	padding-inline-end: 5.25rem;
+}
+
+.evt-prog__info > summary {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-end: 0;
+	padding: 0.2rem 0.6rem;
+	border: 1px solid var(--evt-borde);
+	border-radius: 0.3rem;
+	background: var(--evt-papel);
+	color: var(--evt-acento);
+	font-size: 0.75rem;
+	font-weight: 600;
+	list-style: none;
+	cursor: pointer;
+}
+
+.evt-prog__info > summary::-webkit-details-marker {
+	display: none;
+}
+
+.evt-prog__info > summary::before {
+	content: "+ ";
+}
+
+.evt-prog__info[open] > summary::before {
+	content: "− ";
+}
+
+.evt-prog__panel {
+	margin: 0.6rem -5.25rem 0 0;
+	padding: 0.75rem 0.9rem;
+	border: 1px solid var(--evt-borde);
+	border-radius: 0.375rem;
+	background: var(--evt-suave);
 	font-size: var(--evt-t-menudo);
+	line-height: 1.55;
+}
+
+.evt-prog__panel p {
+	margin: 0;
+}
+
+.evt-prog__panel .evt-prog__ficha {
+	margin-top: 0.5rem;
+	padding-top: 0.4rem;
+	border-top: 1px solid var(--evt-borde);
+	font-weight: 600;
+	text-align: end;
+}
+
+/* Los talleres que van a la vez: una sola franja, y dentro su lista, colgada
+   de una raya del color de los talleres. */
+.evt-prog__etiqueta {
+	display: inline-block;
+	padding: 0.1rem 0.5rem;
+	border-radius: 0.25rem;
+	background: color-mix(in srgb, var(--evt-tipo-taller) 12%, transparent);
+}
+
+.evt-prog__nota {
+	margin: 0.15rem 0 0;
+	font-size: var(--evt-t-menudo);
+}
+
+.evt-prog__talleres {
+	display: grid;
+	gap: 0.5rem;
+	margin: 0.9rem 0 0;
+	padding: 0 0 0 1rem;
+	border-inline-start: 3px solid var(--evt-tipo-taller);
+	list-style: none;
+	counter-reset: evt-taller;
+}
+
+.evt-prog__taller {
+	padding: 0.6rem 0.9rem;
+	border: 1px solid var(--evt-borde);
+	border-radius: 0.375rem;
+	background: var(--evt-suave);
+	counter-increment: evt-taller;
+}
+
+.evt-prog__taller h4 {
+	margin: 0;
+	color: var(--evt-titulos);
+	font-family: var(--evt-tipo-texto);
+	font-size: 0.9375rem;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.evt-prog__taller h4::before {
+	content: counter(evt-taller) ". ";
+	color: var(--evt-tipo-taller);
 	font-weight: 700;
-	font-variant-numeric: tabular-nums;
+}
+
+.evt-prog__taller h4 a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.evt-prog__taller .evt-prog__info > summary {
+	color: var(--evt-tipo-taller);
+}
+
+.evt-prog__taller .evt-prog__panel {
+	background: var(--evt-papel);
 }
 
 .evt-ev__actividades {
@@ -864,7 +1104,31 @@
 @media (max-width: 600px) {
 	.evt-ev__hueco {
 		grid-template-columns: minmax(0, 1fr);
-		gap: 0.3rem;
+	}
+
+	.evt-ev__hora {
+		justify-self: start;
+		padding: 0.1rem 0.6rem;
+		border-radius: 0.25rem;
+		background: var(--evt-suave);
+	}
+
+	.evt-prog__sesion--info {
+		padding-inline-end: 0;
+	}
+
+	.evt-prog__info > summary {
+		position: static;
+		display: inline-block;
+		margin-top: 0.4rem;
+	}
+
+	.evt-prog__panel {
+		margin-inline-end: 0;
+	}
+
+	.evt-prog__talleres {
+		padding-left: 0.6rem;
 	}
 }
 
@@ -1251,8 +1515,8 @@
 
 /* ─── el contador de plazas de cada taller (ADR-0056) ─────────────────── */
 
-/* Con o sin Bootstrap: la etiqueta se lee igual. Con él, `badge` y sus colores
-   mandan; sin él, esto la dibuja. */
+/* El color dice cuánto queda: verde mientras hay sitio, ámbar cuando quedan
+   pocas, gris el completo. Lo pone esta hoja, esté o no Bootstrap. */
 .evt-cupo {
 	display: inline-block;
 	margin-left: 0.35em;
@@ -1267,9 +1531,14 @@
 	color: #1d2327;
 }
 
+.evt-cupo--hay {
+	background: #e4f3e8;
+	color: #1c5a2e;
+}
+
 .evt-cupo--pocas {
-	background: #fff3cd;
-	color: #5c4400;
+	background: #fdf0d8;
+	color: #6f4300;
 }
 
 .evt-cupo--suya {
@@ -1278,8 +1547,8 @@
 }
 
 .evt-cupo--completo {
-	background: #e2e6ea;
-	color: #343a40;
+	background: #e3e7ec;
+	color: #414b57;
 }
 
 /* ─── los talleres por franjas y en cuadrante (ADR-0060) ──────────────── */
@@ -1310,9 +1579,173 @@
 
 /* El taller completo y el que ya se ha elegido en otra franja siguen a la
    vista, apagados: se lee que existen y que no se pueden marcar. */
-.evt-tall input:disabled + label,
 .evt-tall input:disabled ~ .evt-tall__plazas {
 	color: #5c6670;
+}
+
+/* Por franjas (ADR-0060, adenda): los pasos se numeran solos. Un contador de
+   CSS no cuenta lo que no se ve, así que con la pregunta del día delante las
+   franjas empiezan en el 2, y sin guion —todos los días a la vista— siguen
+   seguidas. */
+.evt-tall {
+	counter-reset: evt-paso;
+}
+
+.evt-tall__paso {
+	margin-bottom: 0.6rem;
+	counter-increment: evt-paso;
+	color: var(--evt-titulos);
+	font-size: 1.125rem;
+	font-weight: 600;
+}
+
+.evt-tall__paso::before {
+	content: counter(evt-paso) ". ";
+}
+
+.evt-tall__hora {
+	margin-inline-start: 0.4rem;
+	color: var(--evt-acento);
+	font-size: 0.85em;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/* Elegido el día arriba, repetirlo encima de sus franjas sobra. */
+.evt-tall__dias:not([hidden]) ~ .evt-tall__dia > .evt-tall__fecha {
+	display: none;
+}
+
+.evt-tall__tarjetas {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+	gap: 0.75rem;
+}
+
+/* Cada taller, una tarjeta que se pulsa entera: el botón, el título y, a la
+   derecha, las plazas. */
+.evt-tall__opcion {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.25rem 0.75rem;
+	min-height: 3rem;
+	margin: 0 0 0.4rem;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid #d5dbe2;
+	border-radius: 0.5rem;
+	background: var(--evt-papel);
+	color: var(--evt-titulos);
+	cursor: pointer;
+}
+
+.evt-tall__tarjetas .evt-tall__opcion {
+	min-height: 4rem;
+	margin: 0;
+	padding: 0.75rem 0.9rem;
+	border-width: 2px;
+	border-color: #c3ccd6;
+}
+
+.evt-tall__opcion input {
+	float: none;
+	width: 1.25rem;
+	height: 1.25rem;
+	margin: 0;
+	accent-color: var(--evt-acento);
+}
+
+.evt-tall__texto {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+
+.evt-tall__sub,
+.evt-tall__motivo,
+.evt-tall .evt-taller__cuando {
+	font-size: 0.8125rem;
+}
+
+.evt-tall__opcion .evt-cupo {
+	margin-left: 0;
+	font-size: 0.8125rem;
+}
+
+/* El elegido se ve de lejos; el que no se puede marcar, apagado. */
+.evt-tall__opcion:has(input:checked) {
+	border-color: var(--evt-acento);
+	background: var(--evt-suave);
+	background: color-mix(in srgb, var(--evt-acento) 9%, var(--evt-papel));
+}
+
+.evt-tall__opcion:has(input:checked) .evt-tall__titulo {
+	font-weight: 700;
+}
+
+.evt-tall__opcion:has(input:disabled) {
+	background: #f3f5f7;
+	color: #56616e;
+	cursor: not-allowed;
+}
+
+.evt-tall__opcion:has(input:focus-visible) {
+	outline: 3px solid var(--evt-foco);
+	outline-offset: 2px;
+}
+
+/* En un móvil las plazas bajan debajo del título: al lado no caben los dos. */
+@media (max-width: 600px) {
+	.evt-tall__opcion {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+
+	.evt-tall__opcion .evt-cupo {
+		grid-column: 2;
+		justify-self: start;
+	}
+}
+
+/* «Su elección»: lo que lleva elegido y lo que le falta, sin tener que subir. */
+.evt-tall__resumen {
+	margin-top: 1.25rem;
+	padding-top: 1rem;
+	border-top: 1px solid #d5dbe2;
+	color: var(--evt-titulos);
+}
+
+.evt-tall__resumen-titulo {
+	margin: 0 0 0.4rem;
+	font-size: 1.125rem;
+	font-weight: 600;
+}
+
+.evt-tall__resumen dl {
+	display: grid;
+	grid-template-columns: minmax(5.5rem, auto) minmax(0, 1fr);
+	gap: 0.25rem 0.75rem;
+	margin: 0;
+}
+
+.evt-tall__resumen dt {
+	color: #52606d;
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+}
+
+.evt-tall__resumen dd {
+	margin: 0;
+}
+
+.evt-tall__estado {
+	margin: 0.5rem 0 0;
+	color: #8a3b00;
+	font-weight: 700;
+}
+
+.evt-tall__estado--completa {
+	color: #1c5a2e;
 }
 
 .evt-tall .visually-hidden {
@@ -1363,6 +1796,13 @@
 .evt-tall .evt-tall__tabla thead th + th {
 	width: 5.25rem;
 	text-align: center;
+}
+
+/* Lo que el guion esconde —otro día, un «ninguno» que no se ofrece— se va de
+   verdad: las celdas y las tarjetas tienen su `display` y le ganarían al
+   atributo. */
+.evt-tall [hidden] {
+	display: none !important;
 }
 
 /* Toda la celda es el botón: en un móvil el círculo solo es poco blanco. */
