@@ -103,6 +103,17 @@ class Test_Programme_Block extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The parrilla without its script, which names every attribute it reads.
+	 *
+	 * @param string $html Block output.
+	 * @return string
+	 */
+	private function marcado( string $html ): string {
+		$corte = strpos( $html, '<script>' );
+		return false === $corte ? $html : substr( $html, 0, $corte );
+	}
+
+	/**
 	 * La página de ponentes los lista, con su enlace a la ficha de siempre.
 	 */
 	public function test_the_speakers_page_lists_them_with_a_link_to_each_entry() {
@@ -253,8 +264,13 @@ class Test_Programme_Block extends WP_UnitTestCase {
 	 */
 	public function test_the_accordion_layout_is_one_details_per_day() {
 		update_post_meta( $this->evento, EventMetaKeys::PROGRAMME_LAYOUT, EventMetaKeys::LAYOUT_ACCORDION );
-		$this->actividad();
-		$this->actividad( array( 'date' => '2026-11-27' ) );
+		$this->actividad( array( 'summary' => '' ) );
+		$otra   = $this->actividad(
+			array(
+				'summary' => '',
+				'date'    => '2026-11-27',
+			)
+		);
 		$pagina = $this->event_page( $this->evento, 'programa' );
 
 		$html = ProgrammeBlock::html( $this->modelo( $pagina ) );
@@ -262,7 +278,104 @@ class Test_Programme_Block extends WP_UnitTestCase {
 		$this->assertSame( 2, substr_count( $html, '<details class="evt-ev__dia-panel" name="evt-programa"' ) );
 		$this->assertSame( 1, substr_count( $html, ' open>' ), 'solo el primero abierto' );
 		$this->assertStringNotContainsString( 'data-evt-pestanas', $html );
-		$this->assertStringNotContainsString( '<script>', $html );
+		$this->assertStringNotContainsString( '<script>', $html, 'sin barra, el acordeón no necesita guion' );
+
+		// Con algo que plegar hay barra, y la barra sí lo necesita.
+		wp_update_post(
+			array(
+				'ID'           => $otra,
+				'post_content' => 'La escuela cambia.',
+			)
+		);
+		$html = ProgrammeBlock::html( $this->modelo( $pagina ) );
+		$this->assertStringContainsString( 'data-evt-programa-barra hidden', $html );
+		$this->assertStringContainsString( '<script>', $html );
+		$this->assertStringNotContainsString( 'data-evt-pestanas', $this->marcado( $html ) );
+	}
+
+	/**
+	 * Cada franja se lee por la hora: va delante, y luego qué es, dónde y quién (ADR-0064).
+	 */
+	public function test_each_slot_reads_hour_first_and_folds_its_description() {
+		$ponente   = $this->ponente();
+		$actividad = $this->actividad( array( 'speakers' => array( $ponente ) ) );
+		$pagina    = $this->event_page( $this->evento, 'programa' );
+
+		$html = ProgrammeBlock::html( $this->modelo( $pagina ) );
+
+		$this->assertStringContainsString( 'data-evt-programa-franja data-evt-tipo="sesion"><span class="evt-ev__hora">17:00–18:00</span>', $html, 'la hora, lo primero' );
+		$this->assertStringContainsString( '<span class="evt-ev__tipo">Conferencia<span class="evt-ev__sala">Auditorio</span></span>', $html );
+		$this->assertStringContainsString( '1 franja horaria · 1 sesión', $html );
+		$this->assertStringContainsString( '<details class="evt-prog__info"><summary>Info<span class="screen-reader-text"> de «Aulas del futuro»</span></summary>', $html, 'la descripción, plegada y sin guion' );
+		$this->assertStringContainsString( '<p class="evt-prog__texto">La escuela cambia.</p>', $html );
+		$this->assertStringContainsString( '<a href="' . esc_url( EventPostType::entry_url( $pagina, $actividad ) ) . '">Abrir la ficha completa', $html );
+		$this->assertStringContainsString( 'Ana Pérez', $html );
+		$this->assertStringNotContainsString( 'data-evt-filtro', $this->marcado( $html ), 'sin talleres no hay qué filtrar' );
+		$this->assertStringNotContainsString( 'data-evt-programa-buscar', $this->marcado( $html ), 'ni qué buscar entre tan poco' );
+		$this->assertStringContainsString( 'data-evt-detalles="1"', $html, 'pero sí qué desplegar' );
+	}
+
+	/**
+	 * Los talleres que van a la vez son una sola franja, con su lista dentro.
+	 */
+	public function test_workshops_at_the_same_time_are_one_slot() {
+		$taller = array(
+			'kind'    => ProgrammeMetaKeys::KIND_WORKSHOP,
+			'summary' => '',
+		);
+		$this->actividad( array( 'summary' => '' ) );
+		foreach ( array( 'Aula 1', 'Aula 2', 'Aula 3' ) as $n => $aula ) {
+			$this->actividad(
+				array_merge(
+					$taller,
+					array(
+						'title' => 'Taller ' . ( $n + 1 ),
+						'room'  => $aula,
+					)
+				)
+			);
+		}
+		$this->actividad(
+			array_merge(
+				$taller,
+				array(
+					'title' => 'Taller de la tarde',
+					'start' => '18:30',
+					'end'   => '19:30',
+				)
+			)
+		);
+		$pagina = $this->event_page( $this->evento, 'programa' );
+
+		$html = ProgrammeBlock::html( $this->modelo( $pagina ) );
+
+		$this->assertSame( 1, substr_count( $html, 'evt-prog__grupo' ), 'los tres de las 17:00, juntos; la conferencia de esa hora, no' );
+		$this->assertStringContainsString( '<h3>3 talleres a la vez</h3>', $html );
+		$this->assertSame( 3, substr_count( $html, '<li class="evt-prog__taller" data-evt-programa-sesion>' ) );
+		$this->assertStringContainsString( '<p class="evt-ev__sala">Aula 2</p>', $html, 'cada uno en su aula, y se dice en cada uno' );
+		$this->assertStringContainsString( '3 franjas horarias · 5 sesiones', $html );
+		$this->assertSame( 2, substr_count( $html, 'data-evt-tipo="taller"' ), 'el grupo y el taller suelto' );
+		$this->assertStringContainsString( 'data-evt-filtro="taller"', $html, 'hay talleres y hay otra cosa: se puede filtrar' );
+		$this->assertStringNotContainsString( 'data-evt-detalles', $this->marcado( $html ), 'nadie tiene descripción: nada que desplegar' );
+		$this->assertStringNotContainsString( 'data-evt-programa-buscar', $this->marcado( $html ) );
+		$this->assertStringContainsString( 'data-evt-programa-vacio hidden', $html );
+
+		// Tres más y ya compensa un buscador; con la misma aula, se dice una vez arriba.
+		foreach ( array( 4, 5, 6 ) as $n ) {
+			$this->actividad(
+				array_merge(
+					$taller,
+					array(
+						'title' => 'Taller ' . $n,
+						'start' => '18:30',
+						'end'   => '19:30',
+					)
+				)
+			);
+		}
+		$html = ProgrammeBlock::html( $this->modelo( $pagina ) );
+		$this->assertStringContainsString( 'data-evt-programa-buscar', $html );
+		$this->assertStringContainsString( '<span class="evt-prog__etiqueta">Talleres simultáneos</span><span class="evt-ev__sala">Auditorio</span>', $html );
 	}
 
 	/**

@@ -75,6 +75,7 @@ return array(
 	'PublicFront/Block/ContentBlock.php',
 	'PublicFront/Block/PosterBlock.php',
 	'PublicFront/Block/ProgrammeBlock.php',
+	'PublicFront/Block/ProgrammeGrid.php',
 	'PublicFront/Block/SectionsBlock.php',
 	'PublicFront/Block/SignupBlock.php',
 	'PublicFront/Block/SponsorsBlock.php',
