@@ -6,7 +6,7 @@ date: 2026-09-14
 related:
   issues: []
   prs: []
-  adrs: [ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027, ADR-0028, ADR-0029, ADR-0030, ADR-0031, ADR-0032, ADR-0033, ADR-0034, ADR-0035, ADR-0036, ADR-0037, ADR-0038, ADR-0039, ADR-0040, ADR-0041, ADR-0042, ADR-0043, ADR-0044, ADR-0045, ADR-0046, ADR-0047, ADR-0048, ADR-0049, ADR-0050, ADR-0051, ADR-0052, ADR-0053, ADR-0054, ADR-0055, ADR-0056]
+  adrs: [ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013, ADR-0014, ADR-0015, ADR-0016, ADR-0017, ADR-0018, ADR-0019, ADR-0020, ADR-0021, ADR-0022, ADR-0023, ADR-0024, ADR-0025, ADR-0026, ADR-0027, ADR-0028, ADR-0029, ADR-0030, ADR-0031, ADR-0032, ADR-0033, ADR-0034, ADR-0035, ADR-0036, ADR-0037, ADR-0038, ADR-0039, ADR-0040, ADR-0041, ADR-0042, ADR-0043, ADR-0044, ADR-0045, ADR-0046, ADR-0047, ADR-0048, ADR-0049, ADR-0050, ADR-0051, ADR-0052, ADR-0053, ADR-0054, ADR-0055, ADR-0056, ADR-0057, ADR-0058, ADR-0059, ADR-0060]
   sdds: [SDD-0001, SDD-0002]
 supersedes: []
 superseded_by: []
@@ -301,6 +301,10 @@ lleva una adenda que apunta a la nueva. No es un estado más: la ADR sigue
 | [ADR-0054](ADR-0054-el-ambito-de-la-persona-se-guarda-por-sitio.md) | El ámbito de la persona se guarda por sitio | Propuesta | 2026-11-17 | [ADR-0038](ADR-0038-ambitos-organizativos-jerarquicos.md), [SDD-0002](../sdd/SDD-0002-arquitectura-de-reemplazo.md) |
 | [ADR-0055](ADR-0055-un-evento-en-borrador-avisa-en-vez-de-dar-404.md) | Un evento en borrador avisa en vez de dar 404 | Propuesta | 2026-11-17 | [ADR-0042](ADR-0042-los-eventos-conservan-sus-url-y-pintan-su-programa.md), [SDD-0002](../sdd/SDD-0002-arquitectura-de-reemplazo.md) |
 | [ADR-0056](ADR-0056-los-talleres-se-eligen-en-el-formulario-o-aparte-y-dicen-sus-plazas.md) | Los talleres se eligen en el formulario o aparte, y cada uno dice sus plazas libres | Propuesta | 2026-11-18 | [ADR-0033](ADR-0033-elegir-taller-aforo-duro-y-cambio-hasta-el-cierre.md), [ADR-0050](ADR-0050-varios-talleres-por-persona-sin-repetir-ni-solapar.md) |
+| [ADR-0057](ADR-0057-los-dias-del-evento-se-dan-uno-a-uno.md) | Los días del evento se dan uno a uno | Propuesta | 2026-12-09 | [ADR-0005](ADR-0005-el-estado-del-evento-se-deriva-de-las-fechas.md), [ADR-0058](ADR-0058-las-fechas-y-las-horas-se-piden-con-los-campos-del-navegador.md) |
+| [ADR-0058](ADR-0058-las-fechas-y-las-horas-se-piden-con-los-campos-del-navegador.md) | Las fechas y las horas se piden con los campos del navegador, y la página se declara en castellano | Propuesta | 2026-12-09 | [ADR-0015](ADR-0015-librerias-de-terceros-desde-cdn-con-sri.md), [ADR-0022](ADR-0022-la-pagina-de-evento-se-pinta-entera.md), [ADR-0047](ADR-0047-un-evento-en-dos-idiomas-son-dos-eventos-enlazados.md), [ADR-0057](ADR-0057-los-dias-del-evento-se-dan-uno-a-uno.md) |
+| [ADR-0059](ADR-0059-el-programa-en-pdf-puede-verse-dentro-de-la-pagina.md) | El programa en PDF se sube en «Programa» y puede verse dentro de la página | Propuesta | 2026-12-09 | [ADR-0015](ADR-0015-librerias-de-terceros-desde-cdn-con-sri.md), [ADR-0042](ADR-0042-los-eventos-conservan-sus-url-y-pintan-su-programa.md) |
+| [ADR-0060](ADR-0060-los-talleres-se-eligen-en-lista-por-franjas-o-en-cuadrante.md) | Los talleres se eligen en lista, por franjas o en cuadrante, y asistir un solo día es una regla del evento | Propuesta | 2026-12-09 | [ADR-0033](ADR-0033-elegir-taller-aforo-duro-y-cambio-hasta-el-cierre.md), [ADR-0050](ADR-0050-varios-talleres-por-persona-sin-repetir-ni-solapar.md), [ADR-0056](ADR-0056-los-talleres-se-eligen-en-el-formulario-o-aparte-y-dicen-sus-plazas.md) |
 
 **Ampliación del 2026-09-14: ADR-0024 y ADR-0025.** Las dos cierran preguntas
 que quedaron abiertas al implementar el diseño del día anterior. Un día **puede**
@@ -671,3 +675,28 @@ sin publicar recibía el 404 del tema, que dice que la página no existe. La
 [ADR-0055](ADR-0055-un-evento-en-borrador-avisa-en-vez-de-dar-404.md) sirve en
 su lugar un aviso de que está en borrador, con acceso para responsables, y dice
 con qué cuenta se ha entrado cuando esa cuenta no tiene permiso.
+
+**Días sueltos, fechas con los campos del navegador y programa en PDF, 2026-12-09: ADR-0057,
+ADR-0058 y ADR-0059.** Las tres salen de usar el taller para preparar un
+evento de dos días no seguidos. La
+[ADR-0057](ADR-0057-los-dias-del-evento-se-dan-uno-a-uno.md) guarda los días
+uno a uno en `evt_days` y deja el inicio y el fin como el primero y el último,
+de modo que el estado y el orden no cambian. La
+[ADR-0058](ADR-0058-las-fechas-y-las-horas-se-piden-con-los-campos-del-navegador.md) deja las fechas
+y las horas en los campos del navegador y declara el documento en castellano,
+`<html lang="es">`; midió antes que ese atributo no cambia cómo se pintan —lo
+decide el idioma del navegador— y lo deja escrito entre sus contras. Teclearlas
+como texto se llegó a construir y se descartó. La
+[ADR-0059](ADR-0059-el-programa-en-pdf-puede-verse-dentro-de-la-pagina.md)
+lleva el PDF del programa a la pestaña «Programa» y deja enseñarlo dentro de la
+página, en lugar de la parrilla, con el visor del propio navegador.
+
+**Los talleres, como un horario, 2026-12-09: ADR-0060.** Sale del mismo evento:
+dos sedes, cada una en su fecha, con los mismos talleres en dos franjas. La
+[ADR-0060](ADR-0060-los-talleres-se-eligen-en-lista-por-franjas-o-en-cuadrante.md)
+deja a cada evento elegir cómo se enseñan a quien elige —la lista de siempre,
+una lista por franja o un cuadrante— y añade una regla, «se asiste un solo
+día». La franja no se guarda: sale del día y de las horas que el taller ya
+tiene. Completa a la
+[ADR-0050](ADR-0050-varios-talleres-por-persona-sin-repetir-ni-solapar.md), que
+ya avisaba de que su tope era por evento y no por franja.

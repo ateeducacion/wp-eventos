@@ -120,9 +120,10 @@ class Test_Event_Blocks extends WP_UnitTestCase {
 			)
 		);
 
-		$this->assertStringContainsString( '<iframe src="https://www.youtube.com/embed/abc"', $html );
+		// El orden de los atributos lo pone WordPress, y cambia entre versiones.
+		$this->assertMatchesRegularExpression( '~<iframe [^>]*src="https://www\.youtube\.com/embed/abc"~', $html );
 		$this->assertStringNotContainsString( 'onload', $html );
-		$this->assertStringContainsString( '<input type="text"', $html );
+		$this->assertMatchesRegularExpression( '~<input [^>]*type="text"~', $html );
 		$this->assertStringContainsString( '<select name="s">', $html );
 	}
 

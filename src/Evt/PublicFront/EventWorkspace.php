@@ -123,6 +123,15 @@ final class EventWorkspace {
 	public const OP_ATT_EXPORT = 'att_export';
 
 	/**
+	 * Remove one attendance checkpoint.
+	 *
+	 * El punto viaja en `FIELD_ROW` como número: su identificador son ocho
+	 * cifras hexadecimales, y así lleva el mismo nonce por fila que las demás
+	 * acciones de fila (ADR-0043).
+	 */
+	public const OP_ATT_POINT_DELETE = 'att_pt_delete';
+
+	/**
 	 * Query arg carrying the speaker or activity being edited.
 	 */
 	public const ARG_ROW = 'ficha';
@@ -230,6 +239,11 @@ final class EventWorkspace {
 	public const OP_ACTIVITY = 'activity';
 
 	/**
+	 * Operation that saves the PDF of the programme, from «Programa».
+	 */
+	public const OP_PROGRAMME_FILE = 'programme_file';
+
+	/**
 	 * Operation that exports the participants as CSV.
 	 */
 	public const OP_EXPORT = 'export';
@@ -272,6 +286,7 @@ final class EventWorkspace {
 		self::OP_UNARCHIVE,
 		self::OP_SPEAKER,
 		self::OP_ACTIVITY,
+		self::OP_PROGRAMME_FILE,
 		self::OP_EXPORT,
 		self::OP_PUBLISH,
 		self::OP_UNPUBLISH,
@@ -280,6 +295,7 @@ final class EventWorkspace {
 		self::PANEL_ATTENDANCE,
 		self::OP_ATT_MARKS,
 		self::OP_ATT_EXPORT,
+		self::OP_ATT_POINT_DELETE,
 		...self::ROW_OPS,
 		...self::PROGRAMME_OPS,
 	);
@@ -311,7 +327,7 @@ final class EventWorkspace {
 	);
 
 	/**
-	 * The only document the look panel takes: the programme, as a PDF.
+	 * The only document the workshop takes: the programme, as a PDF.
 	 */
 	private const PDF_MIMES = array( 'pdf' => 'application/pdf' );
 
@@ -516,7 +532,7 @@ final class EventWorkspace {
 		$nonce_row = 0;
 		if ( $fila ) {
 			$nonce_row = $section_id;
-		} elseif ( $programa || $persona ) {
+		} elseif ( $programa || $persona || self::OP_ATT_POINT_DELETE === $op ) {
 			$nonce_row = $row_id;
 		}
 		if ( ! self::verify( $op, $nonce_row ) ) {
@@ -596,12 +612,20 @@ final class EventWorkspace {
 			self::save_activity( $event_id, $row_id, $destino );
 			return;
 		}
+		if ( self::OP_PROGRAMME_FILE === $op ) {
+			self::save_programme_file( $event_id, $destino );
+			return;
+		}
 		if ( self::PANEL_ATTENDANCE === $op ) {
 			self::save_points( $event_id, $destino );
 			return;
 		}
 		if ( self::OP_ATT_MARKS === $op ) {
 			self::save_marks( $event_id, $destino );
+			return;
+		}
+		if ( self::OP_ATT_POINT_DELETE === $op ) {
+			self::delete_point( $event_id, $row_id, $destino );
 			return;
 		}
 		if ( self::OP_REG_SAVE === $op ) {
@@ -647,13 +671,13 @@ final class EventWorkspace {
 		if ( self::OP_SPEAKER === $op || 'sp_up' === $op || 'sp_down' === $op ) {
 			return self::PANEL_SPEAKERS;
 		}
-		if ( self::OP_ACTIVITY === $op ) {
+		if ( self::OP_ACTIVITY === $op || self::OP_PROGRAMME_FILE === $op ) {
 			return self::PANEL_PROGRAMME;
 		}
 		if ( in_array( $op, array( self::OP_EXPORT, self::OP_REG_SAVE, self::OP_REG_DELETE ), true ) ) {
 			return self::PANEL_PEOPLE;
 		}
-		if ( self::OP_ATT_MARKS === $op || self::OP_ATT_EXPORT === $op ) {
+		if ( in_array( $op, array( self::OP_ATT_MARKS, self::OP_ATT_EXPORT, self::OP_ATT_POINT_DELETE ), true ) ) {
 			return self::PANEL_ATTENDANCE;
 		}
 		// Borrar y restaurar una ficha vuelven a donde se pulsó, que puede ser
@@ -1188,21 +1212,52 @@ final class EventWorkspace {
 		$ids      = (array) wp_unslash( $_POST['evt_pt_id'] ?? array() );
 		$rotulos  = (array) wp_unslash( $_POST['evt_pt_label'] ?? array() );
 		$abiertos = (array) wp_unslash( $_POST['evt_pt_open'] ?? array() );
-		$quitados = (array) wp_unslash( $_POST['evt_pt_remove'] ?? array() );
 		// phpcs:enable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 
 		$filas = array();
 		foreach ( $rotulos as $i => $rotulo ) {
 			$filas[] = array(
-				'id'     => sanitize_key( (string) ( $ids[ $i ] ?? '' ) ),
-				'label'  => sanitize_text_field( (string) $rotulo ),
-				'open'   => ! empty( $abiertos[ $i ] ),
-				'remove' => ! empty( $quitados[ $i ] ),
+				'id'    => sanitize_key( (string) ( $ids[ $i ] ?? '' ) ),
+				'label' => sanitize_text_field( (string) $rotulo ),
+				'open'  => ! empty( $abiertos[ $i ] ),
 			);
 		}
 		$puntos = Attendance::merge_points( Attendance::points( $event_id ), $filas );
 		update_post_meta( $event_id, RegistrationMetaKeys::ATTENDANCE_POINTS, wp_slash( (string) wp_json_encode( $puntos ) ) );
 		self::set_flash( 'ok', 'Puntos de asistencia guardados.' );
+		Shell::leave( $destino );
+	}
+
+	/**
+	 * Remove one attendance checkpoint, and leave the others as they are.
+	 *
+	 * Su testigo se va con él: el QR impreso deja de abrir nada. Las marcas
+	 * que tuviera no se tocan; dejan de verse porque ya no hay punto que las
+	 * enseñe.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param int    $row_id   The checkpoint ID, as a number.
+	 * @param string $destino  Where to go back to.
+	 * @return void
+	 */
+	private static function delete_point( int $event_id, int $row_id, string $destino ): void {
+		$id     = sprintf( '%08x', $row_id );
+		$antes  = Attendance::points( $event_id );
+		$puntos = array();
+		foreach ( $antes as $punto ) {
+			if ( $punto['id'] !== $id ) {
+				$puntos[] = $punto;
+			}
+		}
+		// El identificador viene del formulario y no se cree: si no es de
+		// este evento, no se escribe nada.
+		if ( count( $puntos ) === count( $antes ) ) {
+			self::set_flash( 'error', 'Ese punto de control no es de este evento.' );
+			Shell::leave( $destino );
+			return;
+		}
+		update_post_meta( $event_id, RegistrationMetaKeys::ATTENDANCE_POINTS, wp_slash( (string) wp_json_encode( $puntos ) ) );
+		self::set_flash( 'ok', 'Punto de control eliminado.' );
 		Shell::leave( $destino );
 	}
 
@@ -1264,13 +1319,7 @@ final class EventWorkspace {
 			return;
 		}
 
-		$crudo = array(
-			'title'      => self::field( self::FIELD_TITLE ),
-			'start_date' => self::field( EventMetaKeys::START_DATE ),
-			'end_date'   => self::field( EventMetaKeys::END_DATE ),
-			'venue'      => self::field( EventMetaKeys::VENUE ),
-			'parent'     => 0,
-		);
+		$crudo = self::data_fields();
 
 		$revisado = EventInput::validate( $crudo );
 		if ( ! $revisado['ok'] ) {
@@ -1327,6 +1376,30 @@ final class EventWorkspace {
 	}
 
 	/**
+	 * What the «Datos» form sent that EventInput has to look at.
+	 *
+	 * Los días llegan uno por casilla (ADR-0057). Si el envío no los trae
+	 * —no salió de este formulario—, valen el inicio y el fin de siempre.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function data_fields(): array {
+		$crudo = array(
+			'title'      => self::field( self::FIELD_TITLE ),
+			'start_date' => self::field( EventMetaKeys::START_DATE ),
+			'end_date'   => self::field( EventMetaKeys::END_DATE ),
+			'venue'      => self::field( EventMetaKeys::VENUE ),
+			'parent'     => 0,
+		);
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- el nonce lo comprobó handle().
+		if ( isset( $_POST[ EventMetaKeys::DAYS ] ) ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- el nonce lo comprobó handle().
+			$crudo['days'] = array_map( 'sanitize_text_field', (array) wp_unslash( $_POST[ EventMetaKeys::DAYS ] ) );
+		}
+		return $crudo;
+	}
+
+	/**
 	 * Everything the «Datos» form sent, in the shape the flash and save use.
 	 *
 	 * @param array<string, mixed> $crudo What EventInput was given.
@@ -1348,6 +1421,8 @@ final class EventWorkspace {
 			EventMetaKeys::INTRO      => $intro,
 			EventMetaKeys::START_DATE => (string) $crudo['start_date'],
 			EventMetaKeys::END_DATE   => (string) $crudo['end_date'],
+			// Lo tecleado, tal cual: si un día está mal, vuelve como se escribió.
+			EventMetaKeys::DAYS       => implode( ',', array_filter( (array) ( $crudo['days'] ?? array() ), 'strlen' ) ),
 			EventMetaKeys::VENUE      => (string) $crudo['venue'],
 		);
 	}
@@ -1361,13 +1436,7 @@ final class EventWorkspace {
 	 * @return void
 	 */
 	private static function save_data( int $event_id, int $user_id, string $destino ): void {
-		$crudo = array(
-			'title'      => self::field( self::FIELD_TITLE ),
-			'start_date' => self::field( EventMetaKeys::START_DATE ),
-			'end_date'   => self::field( EventMetaKeys::END_DATE ),
-			'venue'      => self::field( EventMetaKeys::VENUE ),
-			'parent'     => 0,
-		);
+		$crudo = self::data_fields();
 
 		$valores = self::submitted_values( $crudo );
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- handle() verified the form nonce.
@@ -1427,6 +1496,7 @@ final class EventWorkspace {
 			EventMetaKeys::INTRO      => $valores[ EventMetaKeys::INTRO ],
 			EventMetaKeys::START_DATE => (string) $limpio['start_date'],
 			EventMetaKeys::END_DATE   => (string) $limpio['end_date'],
+			EventMetaKeys::DAYS       => implode( ',', (array) ( $limpio['days'] ?? array() ) ),
 			EventMetaKeys::VENUE      => (string) $limpio['venue'],
 		);
 		foreach ( $meta as $clave => $valor ) {
@@ -1601,18 +1671,40 @@ final class EventWorkspace {
 			self::save_image( $event_id, 'evt_logo', EventMetaKeys::LOGO_ID ),
 			self::save_image( $event_id, 'evt_header_banner', EventMetaKeys::HEADER_BANNER_ID, 1920 ),
 			self::save_image( $event_id, 'evt_header_bg_image', EventMetaKeys::HEADER_BG_IMAGE_ID ),
-			self::save_image( $event_id, 'evt_programme_file', EventMetaKeys::PROGRAMME_FILE_ID, 0, true ),
 			self::save_sponsors( $event_id ),
 			self::save_image( $event_id, 'evt_poster', EventMetaKeys::POSTER_ID ),
 			self::save_image( $event_id, 'evt_featured', '' ),
 		);
 
 		if ( in_array( false, $subidas, true ) ) {
-			self::set_flash( 'aviso', 'Se guardó la apariencia, pero alguna imagen no se pudo cambiar y se quedó como estaba. Revise que sea una imagen de la biblioteca —JPG, PNG, WEBP o GIF—, que no pese demasiado y, si es el banner, que tenga al menos 1920 píxeles de ancho. El programa tiene que ser un PDF.' );
+			self::set_flash( 'aviso', 'Se guardó la apariencia, pero alguna imagen no se pudo cambiar y se quedó como estaba. Revise que sea una imagen de la biblioteca —JPG, PNG, WEBP o GIF—, que no pese demasiado y, si es el banner, que tenga al menos 1920 píxeles de ancho.' );
 			Shell::leave( $destino );
 			return;
 		}
 		self::set_flash( 'ok', 'Apariencia del evento guardada.' );
+		Shell::leave( $destino );
+	}
+
+	/**
+	 * Save the PDF of the programme and whether the page shows it embedded.
+	 *
+	 * Va en «Programa» y no en «Apariencia»: es contenido del programa, y es
+	 * donde se busca.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param string $destino  Where to go back to.
+	 * @return void
+	 */
+	private static function save_programme_file( int $event_id, string $destino ): void {
+		$dentro = self::field( EventMetaKeys::PROGRAMME_EMBED );
+		update_post_meta( $event_id, EventMetaKeys::PROGRAMME_EMBED, '' !== $dentro );
+
+		if ( ! self::save_image( $event_id, 'evt_programme_file', EventMetaKeys::PROGRAMME_FILE_ID, 0, true ) ) {
+			self::set_flash( 'aviso', 'El programa no se pudo cambiar y se quedó como estaba: tiene que ser un fichero PDF de la biblioteca, y que no pese demasiado.' );
+			Shell::leave( $destino );
+			return;
+		}
+		self::set_flash( 'ok', 'Programa en PDF guardado.' );
 		Shell::leave( $destino );
 	}
 
@@ -1839,8 +1931,9 @@ final class EventWorkspace {
 	private static function why( array $errores ): string {
 		$textos = array(
 			'title'      => 'El evento necesita un título.',
+			'days'       => 'Revise los días del evento: alguno no es una fecha del calendario.',
 			'date_order' => 'La fecha de fin no puede ser anterior a la de inicio.',
-			'start_date' => 'Indique la fecha de inicio del evento, con día, mes y año.',
+			'start_date' => 'Indique al menos un día del evento.',
 			'end_date'   => 'Revise la fecha de fin: no es una fecha del calendario.',
 		);
 		foreach ( $textos as $clave => $texto ) {
@@ -1883,6 +1976,8 @@ final class EventWorkspace {
 			'workshop_max'    => Registrations::max_workshops( $event_id ),
 			'workshop_help'   => (string) get_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_HELP, true ),
 			'workshop_where'  => SignupForm::workshop_where( $event_id ),
+			'workshop_view'   => SignupForm::workshop_view( $event_id ),
+			'one_day'         => Registrations::one_day( $event_id ),
 			'consent_privacy' => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_PRIVACY, true ),
 			'consent_image'   => (string) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_IMAGE, true ),
 			'consent_version' => (int) get_post_meta( $event_id, RegistrationMetaKeys::CONSENT_VERSION, true ),
@@ -1928,14 +2023,17 @@ final class EventWorkspace {
 		$publica  = self::field( 'evt_signup_public' );
 
 		update_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_OPEN, '' !== $abierta );
-		update_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_START, self::field( 'evt_signup_start' ) );
-		update_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_END, self::field( 'evt_signup_end' ) );
+		update_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_START, DateRange::iso( self::field( 'evt_signup_start' ) ) );
+		update_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_END, DateRange::iso( self::field( 'evt_signup_end' ) ) );
 		update_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_PUBLIC, '' !== $publica );
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_OPEN, '' !== $talleres );
-		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_START, self::field( 'evt_workshop_start' ) );
-		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_END, self::field( 'evt_workshop_end' ) );
+		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_START, DateRange::iso( self::field( 'evt_workshop_start' ) ) );
+		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_END, DateRange::iso( self::field( 'evt_workshop_end' ) ) );
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_MAX, min( 10, max( 1, (int) self::field( 'evt_workshop_max' ) ) ) );
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_WHERE, RegistrationMetaRegistration::sanitize_workshop_where( self::field( 'evt_workshop_where' ) ) );
+		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_VIEW, RegistrationMetaRegistration::sanitize_workshop_view( self::field( 'evt_workshop_view' ) ) );
+		$un_dia = self::field( 'evt_workshop_one_day' );
+		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_ONE_DAY, '' !== $un_dia );
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- el nonce lo comprobó handle().
 		update_post_meta( $event_id, RegistrationMetaKeys::WORKSHOP_HELP, sanitize_textarea_field( wp_unslash( (string) ( $_POST['evt_workshop_help'] ?? '' ) ) ) );
 
@@ -2352,30 +2450,30 @@ final class EventWorkspace {
 		$m['can_edit_js']   = $js_ok;
 		// Lo guardado solo se devuelve a quien puede escribirlo: el modelo no
 		// es un sitio donde el código se asome a quien no le corresponde.
-		$m['code']          = array(
+		$m['code']            = array(
 			'css' => $css_ok ? self::meta( $event_id, EventMetaKeys::CUSTOM_CSS ) : '',
 			'js'  => $js_ok ? self::meta( $event_id, EventMetaKeys::CUSTOM_JS ) : '',
 		);
-		$m['view_url']      = (string) get_permalink( $evento );
-		$m['status']        = (string) $evento->post_status;
-		$m['status_label']  = self::status_label( (string) $evento->post_status );
-		$m['state']         = EventState::of(
+		$m['view_url']        = (string) get_permalink( $evento );
+		$m['status']          = (string) $evento->post_status;
+		$m['status_label']    = self::status_label( (string) $evento->post_status );
+		$m['state']           = EventState::of(
 			self::meta( $event_id, EventMetaKeys::START_DATE ),
 			self::meta( $event_id, EventMetaKeys::END_DATE ),
 			current_time( 'Y-m-d' )
 		);
-		$m['state_label']   = EventState::label( (string) $m['state'] );
-		$m['dates_text']    = DateRange::of( self::meta( $event_id, EventMetaKeys::START_DATE ), self::meta( $event_id, EventMetaKeys::END_DATE ) );
-		$m['venue_text']    = self::meta( $event_id, EventMetaKeys::VENUE );
-		$m['area_ids']      = EventAccess::post_areas( $event_id );
-		$foreign_ids        = EventAccess::can_edit_all_areas( $user_id ) ? array() : array_diff( $m['area_ids'], EventAccess::scope_areas( $user_id ) );
-		$all_labels         = EventTaxonomies::area_options( 0, true );
-		$m['foreign_areas'] = array_values( array_intersect_key( $all_labels, array_flip( $foreign_ids ) ) );
-		$m['sections']      = self::section_rows( $event_id );
-		$m['trashed']       = self::section_rows( $event_id, true );
-		$m['values']        = self::values( $event_id, (array) $m['flash']['values'] );
-		$m['terms']         = self::term_lists( $user_id );
-		$m['media']         = array(
+		$m['state_label']     = EventState::label( (string) $m['state'] );
+		$m['dates_text']      = DateRange::text( self::meta( $event_id, EventMetaKeys::DAYS ), self::meta( $event_id, EventMetaKeys::START_DATE ), self::meta( $event_id, EventMetaKeys::END_DATE ) );
+		$m['venue_text']      = self::meta( $event_id, EventMetaKeys::VENUE );
+		$m['area_ids']        = EventAccess::post_areas( $event_id );
+		$foreign_ids          = EventAccess::can_edit_all_areas( $user_id ) ? array() : array_diff( $m['area_ids'], EventAccess::scope_areas( $user_id ) );
+		$all_labels           = EventTaxonomies::area_options( 0, true );
+		$m['foreign_areas']   = array_values( array_intersect_key( $all_labels, array_flip( $foreign_ids ) ) );
+		$m['sections']        = self::section_rows( $event_id );
+		$m['trashed']         = self::section_rows( $event_id, true );
+		$m['values']          = self::values( $event_id, (array) $m['flash']['values'] );
+		$m['terms']           = self::term_lists( $user_id );
+		$m['media']           = array(
 			'logo'          => (int) self::meta( $event_id, EventMetaKeys::LOGO_ID ),
 			'header_banner' => (int) self::meta( $event_id, EventMetaKeys::HEADER_BANNER_ID ),
 			'header_bg'     => (int) self::meta( $event_id, EventMetaKeys::HEADER_BG_IMAGE_ID ),
@@ -2384,6 +2482,7 @@ final class EventWorkspace {
 			'poster'        => (int) self::meta( $event_id, EventMetaKeys::POSTER_ID ),
 			'featured'      => (int) get_post_thumbnail_id( $event_id ),
 		);
+		$m['programme_embed'] = (bool) get_post_meta( $event_id, EventMetaKeys::PROGRAMME_EMBED, true );
 
 		return self::fill_signup( self::fill_programme( $m, $event_id, $inscritos ), $event_id );
 	}
@@ -2608,6 +2707,11 @@ final class EventWorkspace {
 			EventMetaKeys::INTRO            => self::meta( $event_id, EventMetaKeys::INTRO ),
 			EventMetaKeys::START_DATE       => self::meta( $event_id, EventMetaKeys::START_DATE ),
 			EventMetaKeys::END_DATE         => self::meta( $event_id, EventMetaKeys::END_DATE ),
+			// Un evento de antes solo tiene inicio y fin: se enseña día a día,
+			// y al guardar quedan escritos sus días.
+			EventMetaKeys::DAYS             => '' !== self::meta( $event_id, EventMetaKeys::DAYS )
+				? self::meta( $event_id, EventMetaKeys::DAYS )
+				: implode( ',', DateRange::between( self::meta( $event_id, EventMetaKeys::START_DATE ), self::meta( $event_id, EventMetaKeys::END_DATE ) ) ),
 			EventMetaKeys::VENUE            => self::meta( $event_id, EventMetaKeys::VENUE ),
 			EventMetaKeys::SIGNUP_SHOW      => '' === self::meta( $event_id, EventMetaKeys::SIGNUP_SHOW ) ? '' : '1',
 			EventMetaKeys::SIGNUP_LABEL     => self::meta( $event_id, EventMetaKeys::SIGNUP_LABEL ),
@@ -2736,12 +2840,12 @@ final class EventWorkspace {
 		Assets::enqueue();
 		$m = self::model();
 
-		// El selector de medios solo en la pestaña que tiene imágenes: son
+		// El selector de medios solo en las pestañas que tienen ficheros: son
 		// unos cuantos guiones de WordPress y en las demás pantallas no hay
 		// nada que elegir. Quien no puede subir tampoco puede consultar la
 		// biblioteca por AJAX, así que a esa persona solo se le enseña
 		// «Quitar» y no se carga nada.
-		if ( in_array( (string) $m['panel'], array( self::PANEL_LOOK, self::PANEL_SPEAKERS ), true ) && true === $m['can_upload'] ) {
+		if ( in_array( (string) $m['panel'], array( self::PANEL_LOOK, self::PANEL_SPEAKERS, self::PANEL_PROGRAMME ), true ) && true === $m['can_upload'] ) {
 			wp_enqueue_media( array( 'post' => (int) $m['event_id'] ) );
 		}
 

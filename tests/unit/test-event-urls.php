@@ -315,7 +315,10 @@ class Test_Event_Urls extends WP_UnitTestCase {
 		$this->assertSame( 'synced', $this->query_arg( (string) $url, 'updated' ) );
 
 		$textos = \Evt\Admin\Settings::default_consent();
-		$this->assertSame( '<p>Tratamiento</p>x', $textos['privacy'], 'sin lo que no es HTML de un texto' );
+		// Qué queda de lo de dentro del `script` depende de la versión de
+		// WordPress; lo que no puede quedar es el `script`.
+		$this->assertStringStartsWith( '<p>Tratamiento</p>', $textos['privacy'] );
+		$this->assertStringNotContainsString( 'script', $textos['privacy'], 'sin lo que no es HTML de un texto' );
 		$this->assertSame( '', $textos['image'], 'en blanco también se guarda' );
 		$this->assertSame( 0, $textos['from'] );
 

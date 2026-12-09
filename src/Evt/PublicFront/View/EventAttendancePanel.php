@@ -10,6 +10,7 @@ namespace Evt\PublicFront\View;
 use Evt\PublicFront\Assets;
 use Evt\PublicFront\Attendance;
 use Evt\PublicFront\EventWorkspace;
+use Evt\PublicFront\Shell;
 
 /**
  * Los puntos de control con su QR, quién ha fichado y la hoja de firmas (ADR-0053).
@@ -87,10 +88,53 @@ final class EventAttendancePanel {
 			$html .= self::help();
 		}
 		$html .= '<p class="evt-ayuda">Cambiar el nombre de un punto no cambia su código: el QR impreso sigue valiendo. '
-			. 'Quitarlo lo invalida, y las marcas que tuviera dejan de verse.</p>';
+			. 'Eliminarlo lo invalida, y las marcas que tuviera dejan de verse.</p>';
 		$html .= '<div class="evt-acciones"><button class="' . esc_attr( Assets::button_class( true ) ) . '" type="submit">Guardar los puntos</button></div>';
 		$html .= '</section></form>';
+		foreach ( $puntos as $punto ) {
+			$html .= self::remove_form( (int) $m['event_id'], $punto );
+		}
 		return $html;
+	}
+
+	/**
+	 * The little form that removes one checkpoint, asking first.
+	 *
+	 * Va fuera del formulario de los puntos, porque un formulario no cabe
+	 * dentro de otro; su botón está en la tarjeta del punto y lo señala con
+	 * `form`. La pregunta la hace `data-evt-confirm`, como en el resto de
+	 * borrados: con SweetAlert2, con `confirm()` o, sin guion, sin preguntar.
+	 *
+	 * @param int                  $event_id Event post ID.
+	 * @param array<string, mixed> $punto    Checkpoint.
+	 * @return string
+	 */
+	private static function remove_form( int $event_id, array $punto ): string {
+		$op   = EventWorkspace::OP_ATT_POINT_DELETE;
+		$fila = (int) hexdec( (string) $punto['id'] );
+		return sprintf(
+			'<form id="%1$s" method="post" action="" data-evt-confirm="%2$s" data-evt-confirm-ok="Eliminar el punto">%3$s'
+				. '<input type="hidden" name="%4$s" value="%5$s"><input type="hidden" name="%6$s" value="%7$d"><input type="hidden" name="%8$s" value="%9$d"></form>',
+			esc_attr( self::remove_form_id( $punto ) ),
+			esc_attr( '¿Eliminar el punto de control «' . (string) $punto['label'] . '»? Su código QR dejará de servir y las marcas que tuviera dejarán de verse.' ),
+			wp_nonce_field( EventWorkspace::nonce_action( $op ), EventWorkspace::nonce_name( $op, $fila ), false, false ),
+			esc_attr( EventWorkspace::FIELD_DO ),
+			esc_attr( $op ),
+			esc_attr( EventWorkspace::FIELD_EVENT ),
+			$event_id,
+			esc_attr( EventWorkspace::FIELD_ROW ),
+			$fila
+		);
+	}
+
+	/**
+	 * The `id` of the form that removes one checkpoint.
+	 *
+	 * @param array<string, mixed> $punto Checkpoint.
+	 * @return string
+	 */
+	private static function remove_form_id( array $punto ): string {
+		return 'evt-pt-del-' . (string) $punto['id'];
 	}
 
 	/**
@@ -137,7 +181,7 @@ final class EventAttendancePanel {
 		// Sin la página de inscripción publicada el código no lleva a ningún
 		// sitio: no se ofrece un cartel que habría que tirar.
 		if ( ! $ready ) {
-			return $html . self::remove_box( $i ) . '</div>';
+			return $html . self::remove_button( $punto ) . '</div>';
 		}
 		// El botón nace oculto: lo enseña el guion cuando puede pintar el
 		// cartel. Sin JavaScript queda la dirección escrita, que es lo mismo.
@@ -148,19 +192,23 @@ final class EventAttendancePanel {
 			. '<li>Pruébelo con su móvil antes de que llegue la gente.</li>'
 			. '<li>Marque «Abierto» y guarde cuando empiece el control; desmárquelo al terminar.</li>'
 			. '</ol></div>';
-		return $html . self::remove_box( $i ) . '</div>';
+		return $html . self::remove_button( $punto ) . '</div>';
 	}
 
 	/**
-	 * The «remove this checkpoint» box of one row.
+	 * The «remove this checkpoint» button of one card.
 	 *
-	 * @param int $i Row index.
+	 * Envía el formulario de {@see self::remove_form()}, no el de los puntos.
+	 *
+	 * @param array<string, mixed> $punto Checkpoint.
 	 * @return string
 	 */
-	private static function remove_box( int $i ): string {
+	private static function remove_button( array $punto ): string {
 		return sprintf(
-			'<p class="evt-campo"><label class="evt-check"><input type="checkbox" name="evt_pt_remove[%1$d]" value="1"> Quitar este punto al guardar</label></p>',
-			$i
+			'<p class="evt-acciones evt-punto__eliminar"><button type="submit" form="%1$s" class="%2$s">%3$s Eliminar</button></p>',
+			esc_attr( self::remove_form_id( $punto ) ),
+			esc_attr( Assets::button_class() . ' evt-mini evt-btn-borrar' ),
+			wp_kses( Shell::icon( 'papelera' ), PanelParts::SVG )
 		);
 	}
 

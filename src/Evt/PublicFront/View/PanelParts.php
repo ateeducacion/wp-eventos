@@ -7,6 +7,7 @@
 
 namespace Evt\PublicFront\View;
 
+use Evt\Domain\DateRange;
 use Evt\PublicFront\Assets;
 use Evt\PublicFront\EventWorkspace;
 use Evt\PublicFront\Shell;
@@ -305,6 +306,50 @@ final class PanelParts {
 			return $fecha;
 		}
 		return (string) wp_date( 'l j \d\e F \d\e Y', $marca );
+	}
+
+	/**
+	 * A day, asked with the browser's own date field.
+	 *
+	 * El campo lo pinta el navegador, y en su idioma: el de la página no
+	 * manda (ADR-0058). El valor viaja siempre como AAAA-MM-DD; si un
+	 * navegador degrada el campo a texto, lo tecleado lo entiende
+	 * {@see DateRange::iso()}.
+	 *
+	 * @param string $id   Field id.
+	 * @param string $name Field name.
+	 * @param string $ymd  Stored day, Y-m-d.
+	 * @param string $more Extra attributes, already escaped: `required`, `list="…"`.
+	 * @return string
+	 */
+	public static function date_input( string $id, string $name, string $ymd, string $more = '' ): string {
+		return sprintf(
+			'<input type="date" id="%1$s" name="%2$s" value="%3$s" %4$s/>',
+			esc_attr( $id ),
+			esc_attr( $name ),
+			esc_attr( DateRange::iso( $ymd ) ),
+			$more
+		);
+	}
+
+	/**
+	 * A time of day, asked with the browser's own time field.
+	 *
+	 * Con «AM» y «PM» o en 24 horas, según el navegador (ADR-0058); el valor
+	 * viaja siempre como HH:MM.
+	 *
+	 * @param string $id   Field id.
+	 * @param string $name Field name.
+	 * @param string $hour Stored time, H:i.
+	 * @return string
+	 */
+	public static function time_input( string $id, string $name, string $hour ): string {
+		return sprintf(
+			'<input type="time" id="%1$s" name="%2$s" value="%3$s" />',
+			esc_attr( $id ),
+			esc_attr( $name ),
+			esc_attr( $hour )
+		);
 	}
 
 	/**

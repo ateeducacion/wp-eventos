@@ -114,7 +114,8 @@ final class SignupMail {
 		$lineas[] = '';
 
 		$lineas[] = 'Referencia: ' . (string) get_post_field( 'post_title', $registration_id );
-		$fechas   = DateRange::of(
+		$fechas   = DateRange::text(
+			(string) get_post_meta( $event_id, EventMetaKeys::DAYS, true ),
 			(string) get_post_meta( $event_id, EventMetaKeys::START_DATE, true ),
 			(string) get_post_meta( $event_id, EventMetaKeys::END_DATE, true )
 		);

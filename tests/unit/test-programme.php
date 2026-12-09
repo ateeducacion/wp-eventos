@@ -407,6 +407,36 @@ class Test_Programme extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Si el navegador degrada los campos a texto, el día y las horas se
+	 * entienden tecleados: día/mes/año y 24 horas, con o sin el cero.
+	 */
+	public function test_the_day_and_the_times_are_typed_the_spanish_way() {
+		$tecleada = ActivityInput::activity(
+			array(
+				'title' => 'Taller de radio',
+				'kind'  => 'taller',
+				'date'  => '6/2/2027',
+				'start' => '9.30',
+				'end'   => '1645',
+			)
+		);
+		$this->assertTrue( $tecleada['ok'] );
+		$this->assertSame( '2027-02-06', $tecleada['data']['date'] );
+		$this->assertSame( '09:30', $tecleada['data']['start'] );
+		$this->assertSame( '16:45', $tecleada['data']['end'] );
+
+		$doce_horas = ActivityInput::activity(
+			array(
+				'title' => 'Taller de radio',
+				'kind'  => 'taller',
+				'date'  => '06/02/2027',
+				'start' => '4:45 PM',
+			)
+		);
+		$this->assertContains( 'start', $doce_horas['errors'], 'en 24 horas, sin AM ni PM' );
+	}
+
+	/**
 	 * Un ponente solo necesita nombre.
 	 */
 	public function test_a_speaker_only_needs_a_name() {
@@ -688,6 +718,201 @@ class Test_Programme extends WP_UnitTestCase {
 
 		$this->assertNull( $this->exit_url( array( EventWorkspace::class, 'handle' ) ), 'ni sale' );
 		$this->assertCount( 0, Programme::speakers( $evento ), 'ni escribe' );
+	}
+
+	/**
+	 * Mandar un formulario del taller con su nonce.
+	 *
+	 * @param string               $op     Operation.
+	 * @param int                  $evento Event ID.
+	 * @param int                  $fila   Speaker or activity ID, 0 for a new one.
+	 * @param array<string, mixed> $campos Fields.
+	 * @return string|null
+	 */
+	private function send( string $op, int $evento, int $fila, array $campos = array() ): ?string {
+		// El nonce de una acción de fila lleva dentro la fila.
+		$de_fila = in_array( $op, array( 'sp_up', 'sp_down', 'row_delete', 'row_restore' ), true );
+		$this->post(
+			array_merge(
+				array(
+					EventWorkspace::FIELD_DO    => $op,
+					EventWorkspace::FIELD_EVENT => (string) $evento,
+					EventWorkspace::FIELD_ROW   => (string) $fila,
+				),
+				$campos
+			),
+			EventWorkspace::nonce_action( $op ),
+			EventWorkspace::nonce_name( $op, $de_fila ? $fila : 0 )
+		);
+		return $this->exit_url( array( EventWorkspace::class, 'handle' ) );
+	}
+
+	/**
+	 * El aviso que deja el taller a quien acaba de enviar.
+	 *
+	 * @param int $uid User ID.
+	 * @return array<string, mixed>
+	 */
+	private function flash( int $uid ): array {
+		return (array) get_transient( 'evt_ws_flash_' . $uid );
+	}
+
+	/**
+	 * Guardar una actividad desde la pantalla: se crea, se corrige, y lo que no vale reabre el panel.
+	 */
+	public function test_the_screen_saves_an_activity() {
+		$area   = $this->area( 'Una' );
+		$uid    = $this->organiser( array( $area ) );
+		$evento = $this->event( $uid, array( $area ) );
+		$otro   = $this->event( $uid, array( $area ) );
+		$this->acting_as( $uid );
+		$ponente = $this->speaker( $evento, 'Ana Pérez' );
+		$campos  = array(
+			'evt_ac_title'    => 'Taller de radio',
+			'evt_ac_kind'     => ProgrammeMetaKeys::KIND_WORKSHOP,
+			'evt_ac_date'     => '2027-02-06',
+			'evt_ac_start'    => '16:45',
+			'evt_ac_end'      => '18:00',
+			'evt_ac_venue'    => 'Centro de formación Norte',
+			'evt_ac_room'     => 'Aula 2',
+			'evt_ac_seats'    => '25',
+			'evt_ac_summary'  => "Una línea.\nY otra.",
+			'evt_ac_speakers' => array( (string) $ponente ),
+		);
+
+		$url = $this->send( EventWorkspace::OP_ACTIVITY, $evento, 0, $campos );
+		$this->assertSame( EventWorkspace::PANEL_PROGRAMME, $this->query_arg( (string) $url, EventWorkspace::ARG_PANEL ) );
+		$this->assertSame( 'Actividad añadida al programa.', (string) $this->flash( $uid )['texto'] );
+		$actividades = Programme::activities( $evento );
+		$this->assertCount( 1, $actividades );
+		$id = (int) $actividades[0]->ID;
+		$this->assertSame( 'Taller de radio', $actividades[0]->post_title );
+		$this->assertSame( ProgrammeMetaKeys::KIND_WORKSHOP, get_post_meta( $id, ProgrammeMetaKeys::ACTIVITY_KIND, true ) );
+		$this->assertSame( '2027-02-06', get_post_meta( $id, ProgrammeMetaKeys::ACTIVITY_DATE, true ) );
+		$this->assertSame( '16:45', get_post_meta( $id, ProgrammeMetaKeys::ACTIVITY_START, true ) );
+		$this->assertSame( 25, (int) get_post_meta( $id, ProgrammeMetaKeys::ACTIVITY_SEATS, true ) );
+		$this->assertStringContainsString( (string) $ponente, (string) wp_json_encode( get_post_meta( $id, ProgrammeMetaKeys::ACTIVITY_SPEAKERS, true ) ) );
+
+		// Corregirla es el mismo formulario, con su fila.
+		$this->send( EventWorkspace::OP_ACTIVITY, $evento, $id, array_merge( $campos, array( 'evt_ac_title' => 'Taller de radio escolar' ) ) );
+		$this->assertSame( 'Actividad actualizada.', (string) $this->flash( $uid )['texto'] );
+		$this->assertSame( 'Taller de radio escolar', get_the_title( $id ) );
+		$this->assertCount( 1, Programme::activities( $evento ) );
+
+		// Sin título no se guarda, y se vuelve al panel de alta, abierto.
+		$url = $this->send( EventWorkspace::OP_ACTIVITY, $evento, 0, array_merge( $campos, array( 'evt_ac_title' => '' ) ) );
+		$this->assertSame( '1', $this->query_arg( (string) $url, EventWorkspace::ARG_NEW ) );
+		$this->assertSame( 'error', (string) $this->flash( $uid )['tipo'] );
+		$this->assertCount( 1, Programme::activities( $evento ) );
+
+		// Y al corregir, al de esa fila.
+		$url = $this->send( EventWorkspace::OP_ACTIVITY, $evento, $id, array_merge( $campos, array( 'evt_ac_end' => '10:00' ) ) );
+		$this->assertSame( (string) $id, $this->query_arg( (string) $url, EventWorkspace::ARG_ROW ) );
+
+		// Desde otro evento no se alcanza una ficha que no es suya.
+		$this->send( EventWorkspace::OP_ACTIVITY, $otro, $id, array_merge( $campos, array( 'evt_ac_title' => 'Cambiada' ) ) );
+		$this->assertStringContainsString( 'esa ficha no es de este evento', (string) $this->flash( $uid )['texto'] );
+		$this->assertSame( 'Taller de radio escolar', get_the_title( $id ) );
+	}
+
+	/**
+	 * Las acciones de fila: ordenar los ponentes, mandar una ficha a la papelera y devolverla.
+	 */
+	public function test_the_row_actions_reorder_trash_and_restore() {
+		$area   = $this->area( 'Una' );
+		$uid    = $this->organiser( array( $area ) );
+		$evento = $this->event( $uid, array( $area ) );
+		$otro   = $this->event( $uid, array( $area ) );
+		$this->acting_as( $uid );
+		$ana   = $this->speaker( $evento, 'Ana Pérez' );
+		$luis  = $this->speaker( $evento, 'Luis Gómez' );
+		$orden = static function () use ( $evento ): array {
+			return array_map( 'intval', wp_list_pluck( Programme::speakers( $evento ), 'ID' ) );
+		};
+		$this->assertSame( array( $ana, $luis ), $orden() );
+
+		$url = $this->send( 'sp_down', $evento, $ana );
+		$this->assertSame( EventWorkspace::PANEL_SPEAKERS, $this->query_arg( (string) $url, EventWorkspace::ARG_PANEL ) );
+		$this->assertSame( array( $luis, $ana ), $orden() );
+		$this->send( 'sp_up', $evento, $ana );
+		$this->assertSame( array( $ana, $luis ), $orden() );
+		$this->assertSame( 'Cambiado el orden de los ponentes.', (string) $this->flash( $uid )['texto'] );
+
+		// A la papelera, y se vuelve a la pestaña donde se pulsó.
+		$url = $this->send( 'row_delete', $evento, $ana, array( EventWorkspace::ARG_PANEL => EventWorkspace::PANEL_PROGRAMME ) );
+		$this->assertSame( EventWorkspace::PANEL_PROGRAMME, $this->query_arg( (string) $url, EventWorkspace::ARG_PANEL ) );
+		$this->assertSame( array( $luis ), $orden() );
+		$this->assertStringContainsString( 'Nada se ha perdido', (string) $this->flash( $uid )['texto'] );
+
+		// Restaurada vuelve publicada; sin decir pestaña, a «Ponentes».
+		$url = $this->send( 'row_restore', $evento, $ana );
+		$this->assertSame( EventWorkspace::PANEL_SPEAKERS, $this->query_arg( (string) $url, EventWorkspace::ARG_PANEL ) );
+		$this->assertSame( 'Ficha restaurada.', (string) $this->flash( $uid )['texto'] );
+		$this->assertContains( $ana, $orden() );
+
+		// La ficha de otro evento no se toca desde este.
+		$ajena = $this->speaker( $otro, 'De otro evento' );
+		$this->send( 'row_delete', $evento, $ajena );
+		$this->assertSame( 'error', (string) $this->flash( $uid )['tipo'] );
+		$this->assertSame( 'publish', get_post_status( $ajena ) );
+	}
+
+	/**
+	 * La foto de un ponente se pone con una imagen de la biblioteca y se quita con el 0.
+	 */
+	public function test_the_speaker_photo_is_set_and_removed() {
+		$area   = $this->area( 'Una' );
+		$uid    = $this->organiser( array( $area ) );
+		$evento = $this->event( $uid, array( $area ) );
+		$otro   = $this->event( $uid, array( $area ) );
+		$this->acting_as( $uid );
+		$id   = $this->speaker( $evento, 'Ana Pérez' );
+		$foto = (int) self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$pdf  = (int) self::factory()->attachment->create(
+			array(
+				'post_mime_type' => 'application/pdf',
+				'file'           => 'bases.pdf',
+			)
+		);
+
+		$this->send(
+			EventWorkspace::OP_SPEAKER,
+			$evento,
+			$id,
+			array(
+				'evt_sp_name'  => 'Ana Pérez',
+				'evt_sp_photo' => (string) $foto,
+			)
+		);
+		$this->assertSame( $foto, (int) get_post_thumbnail_id( $id ) );
+
+		// Lo que no es una imagen no se pone de foto: se queda la que había.
+		$this->send(
+			EventWorkspace::OP_SPEAKER,
+			$evento,
+			$id,
+			array(
+				'evt_sp_name'  => 'Ana Pérez',
+				'evt_sp_photo' => (string) $pdf,
+			)
+		);
+		$this->assertSame( $foto, (int) get_post_thumbnail_id( $id ) );
+
+		$this->send(
+			EventWorkspace::OP_SPEAKER,
+			$evento,
+			$id,
+			array(
+				'evt_sp_name'  => 'Ana Pérez',
+				'evt_sp_photo' => '0',
+			)
+		);
+		$this->assertSame( 0, (int) get_post_thumbnail_id( $id ) );
+
+		// Desde otro evento no se guarda un ponente que no es suyo.
+		$this->send( EventWorkspace::OP_SPEAKER, $otro, $id, array( 'evt_sp_name' => 'Cambiada' ) );
+		$this->assertStringContainsString( 'esa ficha no es de este evento', (string) $this->flash( $uid )['texto'] );
+		$this->assertSame( 'Ana Pérez', get_the_title( $id ) );
 	}
 
 	/**

@@ -127,7 +127,7 @@ class Test_Attendance extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Un punto nuevo tiene testigo; renombrarlo no se lo cambia; quitarlo lo borra.
+	 * Un punto nuevo tiene testigo; renombrarlo no se lo cambia; dejarlo sin nombre lo borra.
 	 */
 	public function test_points_keep_their_token_when_renamed() {
 		$puntos = $this->guardar_puntos(
@@ -159,9 +159,8 @@ class Test_Attendance extends WP_UnitTestCase {
 		$puntos = $this->guardar_puntos(
 			array(
 				array(
-					'id'     => $puntos[0]['id'],
-					'label'  => 'Acreditación',
-					'remove' => true,
+					'id'    => $puntos[0]['id'],
+					'label' => '',
 				),
 				array(
 					'id'    => $puntos[1]['id'],
@@ -171,6 +170,90 @@ class Test_Attendance extends WP_UnitTestCase {
 		);
 		$this->assertSame( array( 'Salida' ), wp_list_pluck( $puntos, 'label' ) );
 		$this->assertNull( Attendance::point_by_token( $this->evento, $token ), 'quitado, su QR ya no abre nada' );
+	}
+
+	/**
+	 * Mandar «eliminar este punto» desde la pestaña.
+	 *
+	 * @param int         $evento Event the form says it is about.
+	 * @param string      $punto  Checkpoint ID.
+	 * @param string|null $nonce  Null for the good one, '' for none.
+	 * @return string|null
+	 */
+	private function eliminar_punto( int $evento, string $punto, ?string $nonce = null ): ?string {
+		$op     = EventWorkspace::OP_ATT_POINT_DELETE;
+		$fila   = (int) hexdec( $punto );
+		$campos = array(
+			EventWorkspace::FIELD_DO    => $op,
+			EventWorkspace::FIELD_EVENT => (string) $evento,
+			EventWorkspace::FIELD_ROW   => (string) $fila,
+		);
+		$this->acting_as( $this->admin );
+		if ( null === $nonce ) {
+			$this->post( $campos, EventWorkspace::nonce_action( $op ), EventWorkspace::nonce_name( $op, $fila ) );
+		} else {
+			$this->post( $campos );
+		}
+		return $this->exit_url( array( EventWorkspace::class, 'handle' ) );
+	}
+
+	/**
+	 * Guardar la pestaña: los nombres y cuál está abierto llegan del formulario, fila a fila.
+	 */
+	public function test_saving_the_tab_names_the_checkpoints_and_opens_them() {
+		$op = EventWorkspace::PANEL_ATTENDANCE;
+		$this->acting_as( $this->admin );
+		$this->post(
+			array(
+				EventWorkspace::FIELD_DO    => $op,
+				EventWorkspace::FIELD_EVENT => (string) $this->evento,
+				'evt_pt_id'                 => array( '', '' ),
+				'evt_pt_label'              => array( 'Entrada', ' Salida <b>tarde</b> ' ),
+				'evt_pt_open'               => array( 1 => '1' ),
+			),
+			EventWorkspace::nonce_action( $op ),
+			EventWorkspace::nonce_name( $op, 0 )
+		);
+		$destino = $this->exit_url( array( EventWorkspace::class, 'handle' ) );
+
+		$puntos = Attendance::points( $this->evento );
+		$this->assertSame( array( 'Entrada', 'Salida tarde' ), wp_list_pluck( $puntos, 'label' ), 'cada nombre, saneado' );
+		$this->assertSame( array( false, true ), wp_list_pluck( $puntos, 'open' ), 'abierto, solo el que traía su interruptor' );
+		$this->assertStringContainsString( EventWorkspace::ARG_PANEL . '=' . EventWorkspace::PANEL_ATTENDANCE, (string) $destino );
+		$this->assertSame( 'Puntos de asistencia guardados.', (string) get_transient( 'evt_ws_flash_' . $this->admin )['texto'] );
+	}
+
+	/**
+	 * El botón «Eliminar» quita ese punto y solo ese; los demás conservan su QR.
+	 */
+	public function test_the_delete_button_removes_that_checkpoint_only() {
+		$puntos = $this->guardar_puntos(
+			array(
+				array(
+					'label' => 'Entrada',
+					'open'  => true,
+				),
+				array( 'label' => 'Salida' ),
+			)
+		);
+
+		// Sin nonce no se escribe nada.
+		$this->eliminar_punto( $this->evento, $puntos[0]['id'], '' );
+		$this->assertCount( 2, Attendance::points( $this->evento ) );
+
+		// Desde otro evento no se alcanza: el punto no es suyo.
+		$otro = $this->event( $this->admin, array( $this->area( 'Otra' ) ) );
+		$this->eliminar_punto( $otro, $puntos[0]['id'] );
+		$this->assertCount( 2, Attendance::points( $this->evento ) );
+		$this->assertSame( 'error', (string) get_transient( 'evt_ws_flash_' . $this->admin )['tipo'] );
+
+		$destino = $this->eliminar_punto( $this->evento, $puntos[0]['id'] );
+		$this->assertStringContainsString( EventWorkspace::ARG_PANEL . '=' . EventWorkspace::PANEL_ATTENDANCE, (string) $destino, 'vuelve a «Asistencia»' );
+		$this->assertSame( 'Punto de control eliminado.', (string) get_transient( 'evt_ws_flash_' . $this->admin )['texto'] );
+		$quedan = Attendance::points( $this->evento );
+		$this->assertSame( array( 'Salida' ), wp_list_pluck( $quedan, 'label' ) );
+		$this->assertSame( $puntos[1]['token'], $quedan[0]['token'], 'el QR del que queda sigue valiendo' );
+		$this->assertNull( Attendance::point_by_token( $this->evento, $puntos[0]['token'] ), 'el del eliminado ya no abre nada' );
 	}
 
 	/**
@@ -412,6 +495,14 @@ class Test_Attendance extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'data-evt-qr-heading="' . Attendance::HEADING . 'Entrada"', $html );
 		$this->assertStringContainsString( 'Pulse «' . Attendance::BUTTON . '»', $html );
 		$this->assertStringContainsString( 'data-evt-qr-event="', $html );
+
+		// Eliminar un punto: un botón en su tarjeta que envía un formulario
+		// aparte, y ese formulario pregunta antes de enviarse.
+		$punto = Attendance::points( $this->evento )[0];
+		$this->assertStringContainsString( 'type="submit" form="evt-pt-del-' . $punto['id'] . '"', $html );
+		$this->assertStringContainsString( '<form id="evt-pt-del-' . $punto['id'] . '" method="post" action="" data-evt-confirm="¿Eliminar el punto de control «Entrada»? Su código QR dejará de servir', $html );
+		$this->assertStringContainsString( EventWorkspace::nonce_name( EventWorkspace::OP_ATT_POINT_DELETE, (int) hexdec( $punto['id'] ) ), $html );
+		$this->assertStringNotContainsString( 'evt_pt_remove', $html, 'la casilla de quitar al guardar ya no existe' );
 	}
 
 	/**

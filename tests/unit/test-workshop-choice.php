@@ -154,5 +154,50 @@ class Test_Workshop_Choice extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'mismo taller', WorkshopChoice::why( WorkshopChoice::REPEATED, 2 ) );
 		$this->assertStringContainsString( '2 talleres', WorkshopChoice::why( WorkshopChoice::TOO_MANY, 2 ) );
 		$this->assertSame( '', WorkshopChoice::why( 'sin_plazas', 2 ) );
+
+		// «Un solo día» se añade a lo que ya se decía; por franjas se dice de otra manera.
+		$this->assertStringContainsString( 'un solo día', WorkshopChoice::rules_text( 2, true ) );
+		$this->assertStringContainsString( 'deja de aparecer', WorkshopChoice::rules_text( 2, true ), 'en la lista, el lleno no sale' );
+		$this->assertStringContainsString( 'En cada franja', WorkshopChoice::rules_text( 2, false, true ) );
+		$this->assertStringNotContainsString( 'deja de aparecer', WorkshopChoice::rules_text( 2, false, true ), 'por franjas, el lleno sale apagado' );
+	}
+
+	/**
+	 * Con «un solo día», dos talleres de dos días no se eligen juntos; sin ella, sí (ADR-0060).
+	 */
+	public function test_one_day_refuses_workshops_of_two_days() {
+		$talleres = $this->talleres();
+
+		$this->assertSame( '', WorkshopChoice::check( $talleres, array( 10, 21 ), 2 ), 'sin la regla, dos días valen' );
+		$this->assertSame( WorkshopChoice::OTHER_DAY, WorkshopChoice::check( $talleres, array( 10, 21 ), 2, true ) );
+		$this->assertSame( '', WorkshopChoice::check( $talleres, array( 10, 30 ), 2, true ), 'el mismo día, en dos franjas' );
+		$this->assertStringContainsString( 'un solo día', WorkshopChoice::why( WorkshopChoice::OTHER_DAY, 2 ) );
+	}
+
+	/**
+	 * Los talleres, como un horario: los días en orden y, dentro, las franjas por su hora.
+	 */
+	public function test_slots_lay_the_workshops_out_by_day_and_time() {
+		$sin_dia = array(
+			40 => array(
+				'title' => 'Sin fecha todavía',
+				'date'  => '',
+				'start' => '',
+				'end'   => '',
+			),
+		);
+		$franjas = WorkshopChoice::slots( $sin_dia + $this->talleres() );
+
+		$this->assertSame( array( '2027-02-06', '2027-02-13', '' ), array_keys( $franjas ), 'lo que no tiene día, al final' );
+		$this->assertSame(
+			array(
+				'15:00-16:15' => array( 10, 20 ),
+				'16:30-17:45' => array( 11, 30 ),
+			),
+			$franjas['2027-02-06']
+		);
+		$this->assertSame( '15:00–16:15', WorkshopChoice::slot_label( '15:00-16:15' ) );
+		$this->assertSame( '15:00', WorkshopChoice::slot_label( '15:00-' ) );
+		$this->assertSame( 'Sin hora', WorkshopChoice::slot_label( '-' ) );
 	}
 }

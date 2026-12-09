@@ -7,6 +7,7 @@
 
 namespace Evt\PublicFront\View;
 
+use Evt\Meta\EventMetaKeys;
 use Evt\PublicFront\Assets;
 use Evt\PublicFront\EventWorkspace;
 use Evt\PublicFront\Shell;
@@ -61,6 +62,8 @@ final class EventProgrammePanel {
 			<li class="evt-cifra"><strong><?php echo esc_html( (string) $plaza['taken'] ); ?></strong><span><?php echo esc_html( $plaza['seats'] > 0 ? 'plazas de taller ocupadas de ' . $plaza['seats'] : 'plazas de taller ocupadas' ); ?></span></li>
 		</ul>
 
+		<?php echo self::file( $m ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
+
 		<?php echo PanelParts::trash_link( $m, EventWorkspace::PANEL_PROGRAMME ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
 
 		<?php
@@ -85,6 +88,64 @@ final class EventProgrammePanel {
 				<?php echo self::day( $m, (array) $dia ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
 			<?php endforeach; ?>
 		<?php endif; ?>
+		<?php
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * The PDF of the programme, and whether the page shows it instead of the parrilla.
+	 *
+	 * Aquí y no en «Apariencia»: es contenido del programa, y es donde se
+	 * busca. Plegado mientras no hay PDF, para que quien no lo usa no lo tenga
+	 * delante de la parrilla.
+	 *
+	 * @param array<string, mixed> $m Model.
+	 * @return string
+	 */
+	private static function file( array $m ): string {
+		$op     = EventWorkspace::OP_PROGRAMME_FILE;
+		$pdf    = EventAppearancePanel::image_of( (int) ( $m['media']['programme'] ?? 0 ) );
+		$puesto = (int) $pdf['id'] > 0;
+		$dentro = $puesto && true === ( $m['programme_embed'] ?? false );
+		$subir  = true === ( $m['can_upload'] ?? false );
+		$estado = 'sin PDF';
+		if ( $puesto ) {
+			$estado = $dentro ? 'se ve en la página, en lugar de la parrilla' : 'botón de descarga';
+		}
+		$campo = EventAppearancePanel::image_field(
+			'evt_programme_file',
+			'Fichero',
+			$pdf,
+			'Sale como botón «Descargar programa» en la página del programa, después del texto.',
+			$subir,
+			0,
+			'application/pdf'
+		);
+
+		ob_start();
+		?>
+		<details class="evt-tarjeta evt-plegable"<?php echo $puesto ? ' open' : ''; ?>>
+			<summary>Programa en PDF <span class="<?php echo esc_attr( $dentro ? 'evt-state evt-state-proximo' : 'evt-state' ); ?>"><?php echo esc_html( $estado ); ?></span></summary>
+			<form class="evt-form" method="post" action="" enctype="multipart/form-data" data-evt-cambios>
+				<?php wp_nonce_field( EventWorkspace::nonce_action( $op ), EventWorkspace::nonce_name( $op ), false ); ?>
+				<input type="hidden" name="<?php echo esc_attr( EventWorkspace::FIELD_DO ); ?>" value="<?php echo esc_attr( $op ); ?>" />
+				<input type="hidden" name="<?php echo esc_attr( EventWorkspace::FIELD_EVENT ); ?>" value="<?php echo esc_attr( (string) (int) $m['event_id'] ); ?>" />
+
+				<div class="evt-imagenes">
+					<?php echo $campo; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
+				</div>
+				<label class="evt-check">
+					<input type="checkbox" name="<?php echo esc_attr( EventMetaKeys::PROGRAMME_EMBED ); ?>" value="1" <?php checked( true === ( $m['programme_embed'] ?? false ) ); ?> />
+					Mostrar el PDF dentro de la página del programa, en lugar de la parrilla
+				</label>
+				<p class="evt-ayuda">
+					Marcada, la página del programa enseña el PDF y la parrilla de abajo deja de verse ahí.
+					Las actividades siguen haciendo falta: de ellas salen los talleres de la inscripción y la página de actividades.
+				</p>
+
+				<?php echo PanelParts::save_bar( 'Guardar el programa en PDF' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
+			</form>
+		</details>
 		<?php
 		return (string) ob_get_clean();
 	}
@@ -314,19 +375,22 @@ final class EventProgrammePanel {
 			<div class="evt-form-fila">
 				<div class="evt-form-campo">
 					<label for="evt-ac-date">Día</label>
-					<input type="date" id="evt-ac-date" name="evt_ac_date" required
-						value="<?php echo esc_attr( (string) ( $valores['date'] ?? '' ) ); ?>" />
+					<?php echo PanelParts::date_input( 'evt-ac-date', 'evt_ac_date', (string) ( $valores['date'] ?? '' ), 'required list="evt-dias"' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
+					<datalist id="evt-dias">
+						<?php foreach ( array_filter( explode( ',', (string) ( $m['values'][ EventMetaKeys::DAYS ] ?? '' ) ) ) as $dia ) : ?>
+							<option value="<?php echo esc_attr( (string) $dia ); ?>" label="<?php echo esc_attr( PanelParts::day( (string) $dia ) ); ?>"></option>
+						<?php endforeach; ?>
+					</datalist>
+					<small>Los días del evento salen en la lista del campo.</small>
 				</div>
 				<div class="evt-form-campo">
 					<label for="evt-ac-start">Hora de inicio</label>
-					<input type="time" id="evt-ac-start" name="evt_ac_start"
-						value="<?php echo esc_attr( (string) ( $valores['start'] ?? '' ) ); ?>" />
+					<?php echo PanelParts::time_input( 'evt-ac-start', 'evt_ac_start', (string) ( $valores['start'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
 					<small>Se puede dejar vacía si todavía no está fijada.</small>
 				</div>
 				<div class="evt-form-campo">
 					<label for="evt-ac-end">Hora de fin</label>
-					<input type="time" id="evt-ac-end" name="evt_ac_end"
-						value="<?php echo esc_attr( (string) ( $valores['end'] ?? '' ) ); ?>" />
+					<?php echo PanelParts::time_input( 'evt-ac-end', 'evt_ac_end', (string) ( $valores['end'] ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
 				</div>
 			</div>
 

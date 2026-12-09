@@ -926,6 +926,28 @@
 	background: var(--evt-titulos);
 }
 
+/* El programa en PDF dentro de la página: a lo ancho y casi tan alto como la
+   pantalla. Lo de dentro es lo que se ve donde el navegador no pinta el PDF. */
+.evt-ev__visor {
+	display: block;
+	width: 100%;
+	height: 85vh;
+	border: 1px solid var(--evt-borde);
+	border-radius: var(--evt-radio);
+}
+
+.evt-ev__visor img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	object-position: top;
+}
+
+.evt-ev__visor p {
+	padding: var(--evt-espacio);
+	text-align: center;
+}
+
 /* Los logos corporativos, en fila al pie de la portada. */
 .evt-ev__bloque--logos {
 	padding-block: calc(var(--evt-espacio) * 2);
@@ -1253,4 +1275,113 @@
 .evt-cupo--suya {
 	background: #d1e7dd;
 	color: #0f5132;
+}
+
+.evt-cupo--completo {
+	background: #e2e6ea;
+	color: #343a40;
+}
+
+/* ─── los talleres por franjas y en cuadrante (ADR-0060) ──────────────── */
+
+/* Con o sin Bootstrap se tiene que leer igual: aquí va lo que Bootstrap no
+   trae —el cuadrante— y lo mínimo para cuando no está. */
+/* Un `fieldset` no encoge por debajo de su contenido si no se le dice: con el
+   cuadrante dentro, desbordaría la página en un móvil en vez de deslizarse. */
+.evt-tall fieldset {
+	min-inline-size: 0;
+	margin: 0 0 1rem;
+	padding: 0;
+	border: 0;
+}
+
+.evt-tall__fecha {
+	margin: 1.25rem 0 0.75rem;
+	padding-bottom: 0.35rem;
+	border-bottom: 2px solid var(--evt-acento);
+	font-weight: 700;
+}
+
+.evt-tall__franja > legend,
+.evt-tall__tabla thead th {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+/* El taller completo y el que ya se ha elegido en otra franja siguen a la
+   vista, apagados: se lee que existen y que no se pueden marcar. */
+.evt-tall input:disabled + label,
+.evt-tall input:disabled ~ .evt-tall__plazas {
+	color: #5c6670;
+}
+
+.evt-tall .visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* Con muchas franjas la tabla no cabe en un móvil: se desliza ella, no la
+   página. Con dos, que es lo habitual, cabe entera. */
+.evt-tall__rejilla {
+	overflow-x: auto;
+}
+
+.evt-tall__tabla {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+/* Con la clase dos veces para ganarle a `.table` de Bootstrap, que trae su
+   propio relleno: en 320 px de ancho, medio rem por celda es una columna. */
+.evt-tall .evt-tall__tabla th,
+.evt-tall .evt-tall__tabla td {
+	padding: 0.5rem 0.25rem;
+	border-top: 1px solid var(--evt-borde);
+	vertical-align: middle;
+}
+
+.evt-tall .evt-tall__tabla thead th {
+	border-top: 0;
+	font-size: 0.85em;
+	white-space: nowrap;
+}
+
+.evt-tall .evt-tall__tabla tbody th {
+	font-weight: 400;
+	text-align: left;
+}
+
+/* Las franjas, estrechas y todas iguales: lo que sobra es para el título. */
+.evt-tall .evt-tall__tabla td,
+.evt-tall .evt-tall__tabla thead th + th {
+	width: 5.25rem;
+	text-align: center;
+}
+
+/* Toda la celda es el botón: en un móvil el círculo solo es poco blanco. */
+.evt-tall__celda {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.2rem;
+	min-height: 2.75rem;
+	margin: 0;
+	font-size: 0.85em;
+	cursor: pointer;
+}
+
+.evt-tall__celda input {
+	margin: 0;
+}
+
+.evt-tall__lugar {
+	display: block;
 }

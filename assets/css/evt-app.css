@@ -946,6 +946,13 @@ body.evt-app .evt-btn-borrar { --bs-btn-bg: var(--evt-mal-cont); --bs-btn-border
 .evt-media--fichero .evt-media-sobre { grid-area: sobre; position: static; justify-content: flex-start; padding: 0; background: none; opacity: 1; }
 .evt-media--fichero .evt-media-reemplazar { height: auto; padding: 0; background: none; box-shadow: none; color: var(--evt-pri); }
 
+/* Los días del evento: una línea por día, con su × para quitarlo. La línea
+   quitada se esconde y no se va: «Descartar» la devuelve. */
+.evt-dias__filas { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.evt-dias__filas > div { display: flex; align-items: center; gap: 8px; }
+.evt-dias__filas > div[hidden] { display: none; }
+.evt-dias__filas input { flex: 0 1 12rem; width: 12rem; }
+
 /* Vacía. */
 .evt-media-zona {
   display: flex;

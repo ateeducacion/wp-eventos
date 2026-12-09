@@ -11,6 +11,7 @@ use Evt\Access\EventAccess;
 use Evt\Domain\EventInput;
 use Evt\Meta\EventMetaKeys;
 use Evt\PostType\EventPostType;
+use Evt\PublicFront\Block\ProgrammeBlock;
 use Evt\PublicFront\View\PageFormView;
 
 /**
@@ -476,6 +477,11 @@ final class PageForm {
 			'event_id'   => 0,
 			'event'      => '',
 			'event_url'  => '',
+			// De dónde sale lo que enseña una sección de programa, y si es el PDF.
+			'programme'  => array(
+				'url' => '',
+				'pdf' => false,
+			),
 			'page_id'    => 0,
 			'status'     => 'draft',
 			'types'      => EventMetaKeys::section_types(),
@@ -515,6 +521,10 @@ final class PageForm {
 				'evento' => $event_id,
 				'panel'  => 'secciones',
 			)
+		);
+		$m['programme'] = array(
+			'url' => EventWorkspace::url( $event_id, EventWorkspace::PANEL_PROGRAMME ),
+			'pdf' => ProgrammeBlock::shows_pdf( $event_id ),
 		);
 		$m['page_id']   = $page_id;
 		$m['hecho']     = self::done_notice();

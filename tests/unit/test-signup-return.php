@@ -5,6 +5,7 @@
  * @package Evt
  */
 
+use Evt\Domain\WorkshopChoice;
 use Evt\Meta\EventMetaKeys;
 use Evt\Meta\ProgrammeMetaKeys;
 use Evt\Meta\RegistrationMetaKeys;
@@ -123,9 +124,10 @@ class Test_Signup_Return extends WP_UnitTestCase {
 	 * @param string $titulo Title.
 	 * @param string $inicio Start.
 	 * @param int    $aforo  Seats.
+	 * @param string $dia    Day.
 	 * @return int
 	 */
-	private function taller( int $evento, string $titulo, string $inicio, int $aforo = 15 ): int {
+	private function taller( int $evento, string $titulo, string $inicio, int $aforo = 15, string $dia = '2027-02-06' ): int {
 		$fin = gmdate( 'H:i', (int) strtotime( '2027-02-06 ' . $inicio ) + 75 * 60 );
 		return Programme::save_activity(
 			$evento,
@@ -133,7 +135,7 @@ class Test_Signup_Return extends WP_UnitTestCase {
 			array(
 				'title'    => $titulo,
 				'kind'     => ProgrammeMetaKeys::KIND_WORKSHOP,
-				'date'     => '2027-02-06',
+				'date'     => $dia,
 				'start'    => $inicio,
 				'end'      => $fin,
 				'venue'    => 'Centro de formación Norte',
@@ -273,6 +275,240 @@ class Test_Signup_Return extends WP_UnitTestCase {
 		$this->assertStringContainsString( '15:00', $html, 'cada taller con su hora' );
 	}
 
+	// ─── por franjas y en cuadrante (ADR-0060) ─────────────────────────────
+
+	/**
+	 * Por franjas, cada franja es su grupo de botones de radio, con su «ninguno».
+	 */
+	public function test_by_slots_each_time_slot_is_its_own_radio_group() {
+		$evento = $this->evento();
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_VIEW, RegistrationMetaKeys::VIEW_SLOTS );
+		$uno = $this->taller( $evento, 'Primeros auxilios', '15:00' );
+		$dos = $this->taller( $evento, 'Primeros auxilios', '16:30' );
+		$this->taller( $evento, 'Música', '16:30' );
+
+		$html = $this->pintar( $evento );
+		$this->assertStringNotContainsString( 'type="checkbox" id="evt-taller-', $html, 'ya no son casillas' );
+		$this->assertSame( 2, substr_count( $html, 'Ninguno en esta franja' ), 'dos franjas, dos grupos' );
+		$this->assertStringContainsString( '<legend class="h6">15:00–16:15</legend>', $html );
+		$this->assertStringContainsString( 'id="evt-taller-' . $uno . '" name="evt_workshop[0]" value="' . $uno . '" data-evt-taller="primeros auxilios"', $html );
+		$this->assertStringContainsString( 'id="evt-taller-' . $dos . '" name="evt_workshop[1]"', $html );
+		$this->assertStringContainsString( 'En cada franja', $html, 'las reglas, dichas para este dibujo' );
+		$this->assertStringContainsString( 'data-evt-talleres-dia="2027-02-06"', $html );
+		$this->assertStringNotContainsString( 'evt-tall__dias', $html, 'con un solo día de talleres no se pregunta cuál' );
+		$this->assertStringContainsString( '[data-evt-talleres]', $html, 'el guion viaja con el bloque' );
+	}
+
+	/**
+	 * Lo que mandan los grupos —uno por franja, con sus ceros— se guarda como la lista de siempre.
+	 */
+	public function test_what_the_slots_send_is_stored_as_the_usual_list() {
+		$evento = $this->evento();
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_VIEW, RegistrationMetaKeys::VIEW_SLOTS );
+		$uno = $this->taller( $evento, 'Primeros auxilios', '15:00' );
+		$this->taller( $evento, 'Música', '16:30' );
+
+		$this->enviar(
+			$evento,
+			$this->datos(
+				array(
+					SignupForm::FIELD_WORKSHOP => array(
+						'0' => (string) $uno,
+						'1' => '0',
+					),
+				)
+			)
+		);
+		$id = (int) Registrations::all( $evento )[0]->ID;
+		$this->assertSame( array( $uno ), Registrations::workshops_of( $id ) );
+
+		// Al volver, su franja lo trae marcado y la otra, «ninguno».
+		$_GET[ SignupForm::ARG_TOKEN ] = (string) get_post_meta( $id, RegistrationMetaKeys::REG_TOKEN, true );
+		$html                          = $this->pintar( $evento );
+		unset( $_GET[ SignupForm::ARG_TOKEN ] );
+		$this->assertStringContainsString( 'value="' . $uno . '" data-evt-taller="primeros auxilios" checked', $html );
+		$this->assertStringContainsString( 'id="evt-taller-1-0" name="evt_workshop[1]" value="0" checked', $html );
+		$this->assertStringNotContainsString( 'id="evt-taller-0-0" name="evt_workshop[0]" value="0" checked', $html );
+	}
+
+	/**
+	 * Por franjas el taller completo sigue a la vista, apagado; en la lista deja de salir.
+	 */
+	public function test_by_slots_a_full_workshop_stays_in_view_turned_off() {
+		$evento = $this->evento();
+		$lleno  = $this->taller( $evento, 'Primeros auxilios', '15:00', 1 );
+		$this->taller( $evento, 'Música', '16:30' );
+		$this->enviar( $evento, $this->datos( array( SignupForm::FIELD_WORKSHOP => array( (string) $lleno ) ) ) );
+
+		$this->assertStringNotContainsString( 'Primeros auxilios', $this->pintar( $evento ), 'en la lista, el lleno no sale' );
+
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_VIEW, RegistrationMetaKeys::VIEW_SLOTS );
+		$html = $this->pintar( $evento );
+		$this->assertStringContainsString( 'value="' . $lleno . '" data-evt-taller="primeros auxilios" disabled data-evt-completo', $html );
+		$this->assertStringContainsString( '>Completo</span>', $html );
+	}
+
+	/**
+	 * En cuadrante: una fila por taller, una columna por franja y la fila de «ninguno».
+	 */
+	public function test_the_grid_has_a_row_per_workshop_and_a_column_per_slot() {
+		$evento = $this->evento();
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_VIEW, RegistrationMetaKeys::VIEW_GRID );
+		$uno = $this->taller( $evento, 'Primeros auxilios', '15:00' );
+		$dos = $this->taller( $evento, 'Primeros auxilios', '16:30' );
+		$this->taller( $evento, 'Música', '16:30' );
+
+		$html = $this->pintar( $evento );
+		$this->assertSame( 2, substr_count( $html, '<th scope="col">1' ), 'dos franjas, dos columnas' );
+		$this->assertSame( 3, substr_count( $html, '<th scope="row">' ), 'dos talleres y «ninguno»: las dos sesiones comparten fila' );
+		$this->assertStringContainsString( 'name="evt_workshop[0]" value="' . $uno . '"', $html );
+		$this->assertStringContainsString( 'name="evt_workshop[1]" value="' . $dos . '"', $html );
+		$this->assertStringContainsString( '<td><span aria-hidden="true">—</span></td>', $html, 'Música no se da a las 15:00' );
+		$this->assertStringContainsString( '15 libres', $html );
+		$this->assertStringContainsString( 'Primeros auxilios, 15:00–16:15: ', $html, 'cada botón dice de qué taller y de qué franja es' );
+		$this->assertSame( 2, substr_count( $html, 'value="0" checked' ), '«ninguno», marcado en las dos franjas' );
+		$this->assertStringContainsString( 'tabindex="0" role="region" aria-labelledby="evt-tall-tabla-0"', $html, 'la caja que se desliza recibe el foco y dice qué es' );
+		$this->assertStringContainsString( '<caption id="evt-tall-tabla-0" class="visually-hidden">Talleres por franja: ', $html );
+	}
+
+	/**
+	 * Cada celda dice lo que hay —su plaza, completo, sin límite—, y a quien ya eligió se le marca su día.
+	 */
+	public function test_the_grid_says_what_is_left_and_marks_the_day_already_chosen() {
+		$evento = $this->evento();
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_VIEW, RegistrationMetaKeys::VIEW_GRID );
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_ONE_DAY, true );
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_HELP, 'Traiga ropa cómoda.' );
+		$suyo  = $this->taller( $evento, 'Música', '15:00', 2 );
+		$lleno = $this->taller( $evento, 'Juego', '15:00', 1 );
+		$this->taller( $evento, 'Juego', '15:00', 0 );
+		$this->taller( $evento, 'Salud', '16:30', 15, '2027-02-13' );
+
+		// Otra persona llena «Juego»; la cuenta de la prueba se queda con «Música».
+		$this->enviar(
+			$evento,
+			$this->datos(
+				array(
+					'tax_id'                   => '87654321X',
+					'email'                    => 'otra@example.org',
+					SignupForm::FIELD_WORKSHOP => array( (string) $lleno ),
+				)
+			)
+		);
+		$this->acting_as( self::factory()->user->create( array( 'user_email' => 'luis@example.org' ) ) );
+		$this->enviar(
+			$evento,
+			$this->datos(
+				array(
+					'email'                    => 'luis@example.org',
+					SignupForm::FIELD_WORKSHOP => array( (string) $suyo ),
+				)
+			)
+		);
+
+		$html = $this->pintar( $evento );
+		$this->assertStringContainsString( 'Traiga ropa cómoda.', $html, 'las instrucciones del evento, antes de las reglas' );
+		$this->assertStringContainsString( 'value="' . $suyo . '" data-evt-taller="musica" checked', $html );
+		$this->assertStringContainsString( '<span class="evt-tall__plazas">Su plaza</span>', $html );
+		$this->assertStringContainsString( 'value="' . $lleno . '" data-evt-taller="juego" disabled data-evt-completo', $html );
+		$this->assertStringContainsString( '<span class="evt-tall__plazas">Completo</span>', $html );
+		$this->assertStringContainsString( '<span class="evt-tall__plazas">Sin límite</span>', $html );
+		$this->assertSame( 2, substr_count( $html, '<th scope="row">Juego</th>' ), 'dos sesiones a la misma hora: cada una en su fila' );
+		$this->assertStringContainsString( 'name="evt_workshop_day" value="2027-02-06" checked', $html, 'el día de los talleres que ya tiene' );
+		$this->assertStringNotContainsString( 'value="2027-02-13" checked', $html );
+	}
+
+	/**
+	 * Por franjas, sin un solo taller con plazas, se dice y no se pinta un horario apagado entero.
+	 */
+	public function test_by_slots_with_nothing_left_it_says_so() {
+		$evento = $this->evento();
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_VIEW, RegistrationMetaKeys::VIEW_SLOTS );
+		$lleno = $this->taller( $evento, 'Música', '15:00', 1 );
+		$this->enviar( $evento, $this->datos( array( SignupForm::FIELD_WORKSHOP => array( (string) $lleno ) ) ) );
+
+		$html = $this->pintar( $evento );
+		$this->assertStringContainsString( 'no queda ningún taller con plazas libres', $html );
+		$this->assertStringNotContainsString( 'data-evt-talleres', $html );
+	}
+
+	/**
+	 * Con «un solo día» y talleres en dos, se pregunta el día y dos días no se guardan.
+	 */
+	public function test_one_day_asks_for_the_day_and_refuses_two() {
+		$evento = $this->evento();
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_VIEW, RegistrationMetaKeys::VIEW_SLOTS );
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_ONE_DAY, true );
+		$uno  = $this->taller( $evento, 'Primeros auxilios', '15:00' );
+		$otro = $this->taller( $evento, 'Música', '16:30', 15, '2027-02-13' );
+
+		$html = $this->pintar( $evento );
+		$this->assertStringContainsString( 'data-evt-talleres-dias hidden', $html, 'la pregunta nace oculta: la enseña el guion' );
+		$this->assertStringContainsString( 'name="evt_workshop_day" value="2027-02-13"', $html );
+		$this->assertSame( 2, substr_count( $html, 'data-evt-talleres-dia="' ), 'sin guion salen los dos días' );
+		$this->assertStringContainsString( 'un solo día', $html );
+
+		// Al inscribirse, dos días no pasan y no se crea nada a medias.
+		$this->enviar( $evento, $this->datos( array( SignupForm::FIELD_WORKSHOP => array( (string) $uno, (string) $otro ) ) ) );
+		$this->assertSame( array(), Registrations::all( $evento ) );
+		$this->assertStringContainsString( 'un solo día', (string) SignupForm::notice()['message'] );
+
+		// Y cambiar después tampoco: la regla va dentro del candado.
+		$this->enviar( $evento, $this->datos( array( SignupForm::FIELD_WORKSHOP => array( (string) $uno ) ) ) );
+		$id = (int) Registrations::all( $evento )[0]->ID;
+		$this->assertSame( WorkshopChoice::OTHER_DAY, Registrations::seat( $evento, $id, array( $uno, $otro ) )['error'] );
+		$this->assertSame( array( $uno ), Registrations::workshops_of( $id ) );
+
+		// Sin la regla, los mismos dos talleres se guardan.
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_ONE_DAY, false );
+		$this->assertTrue( Registrations::seat( $evento, $id, array( $uno, $otro ) )['ok'] );
+	}
+
+	/**
+	 * Cambiar de taller desde la inscripción: lo que no cabe se dice, y con el plazo cerrado no se cambia.
+	 */
+	public function test_changing_workshops_says_why_when_it_cannot() {
+		$evento = $this->evento();
+		$uno    = $this->taller( $evento, 'Primeros auxilios', '15:00' );
+		$dos    = $this->taller( $evento, 'Primeros auxilios', '16:30' );
+		$this->acting_as( self::factory()->user->create( array( 'user_email' => 'luis@example.org' ) ) );
+		$this->enviar( $evento, $this->datos( array( 'email' => 'luis@example.org' ) ) );
+		$id = (int) Registrations::all( $evento )[0]->ID;
+
+		$this->enviar( $evento, array( SignupForm::FIELD_WORKSHOP => array( (string) $uno, (string) $dos ) ), SignupForm::OP_WORKSHOP );
+		$this->assertSame( 'error', SignupForm::notice()['level'] );
+		$this->assertStringContainsString( 'dos sesiones del mismo taller', (string) SignupForm::notice()['message'] );
+		$this->assertSame( array(), Registrations::workshops_of( $id ) );
+
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_OPEN, false );
+		$this->enviar( $evento, array( SignupForm::FIELD_WORKSHOP => array( (string) $uno ) ), SignupForm::OP_WORKSHOP );
+		$this->assertSame( 'El plazo para elegir taller está cerrado.', (string) SignupForm::notice()['message'] );
+		$this->assertSame( array(), Registrations::workshops_of( $id ) );
+	}
+
+	/**
+	 * Inscribirse con un taller que se acaba de llenar: la inscripción se guarda y se avisa del taller.
+	 */
+	public function test_signing_up_for_a_workshop_that_just_filled_keeps_the_signup() {
+		$evento = $this->evento();
+		$lleno  = $this->taller( $evento, 'Música', '15:00', 1 );
+		$this->enviar( $evento, $this->datos( array( SignupForm::FIELD_WORKSHOP => array( (string) $lleno ) ) ) );
+
+		$vuelta = $this->enviar(
+			$evento,
+			$this->datos(
+				array(
+					'tax_id'                   => '87654321X',
+					'email'                    => 'otra@example.org',
+					SignupForm::FIELD_WORKSHOP => array( (string) $lleno ),
+				)
+			)
+		);
+		$this->assertCount( 2, Registrations::all( $evento ), 'la inscripción no se pierde por el taller' );
+		$this->assertNotSame( '', $this->query_arg( (string) $vuelta, SignupForm::ARG_SEAT ), 'y la vuelta dice que el taller no pudo ser' );
+		$this->assertSame( 1, Registrations::taken( $evento, $lleno ) );
+	}
+
 	/**
 	 * Lo guardado antes de poder elegir varios —un número— se sigue leyendo.
 	 */
@@ -371,6 +607,10 @@ class Test_Signup_Return extends WP_UnitTestCase {
 
 		$this->enviar( $evento, array( 'email' => 'ana@example.org' ), SignupForm::OP_RESEND );
 		$this->assertCount( 1, $this->correos, 'y no se vuelve a mandar enseguida' );
+
+		// Lo que no es un correo se dice, que eso no descubre a nadie.
+		$this->enviar( $evento, array( 'email' => 'ana arroba example' ), SignupForm::OP_RESEND );
+		$this->assertSame( 'Escriba el correo con el que se inscribió.', (string) SignupForm::notice()['message'] );
 	}
 
 	// ─── con sesión ────────────────────────────────────────────────────────

@@ -51,7 +51,8 @@ Hace falta saberlo para no reinventar los errores de la casa:
 el formulario es un núcleo fijo más unas pocas preguntas por evento (ADR-0031),
 una inscripción es un `evt_registration` colgado del evento (ADR-0032) y elegir
 taller tiene aforo duro y cambio hasta el cierre (ADR-0033); cada persona
-puede elegir varios talleres, sin repetir taller ni solaparse (ADR-0050). Al
+puede elegir varios talleres, sin repetir taller ni solaparse (ADR-0050), en
+lista, por franjas o en cuadrante según diga el evento (ADR-0060). Al
 inscribirse llega un correo con el enlace personal (ADR-0051), la organización
 puede inscribir a alguien (ADR-0052) y la asistencia se marca con un QR por
 punto de control (ADR-0053). **No se lee nada del gestor de formularios
@@ -122,7 +123,7 @@ src/Evt/
 │   ├── ActivityInput.php          Valida el alta/edición de ponentes y actividades
 │   ├── RegistrationInput.php      Valida el núcleo fijo de la inscripción (ADR-0031)
 │   ├── SignupQuestions.php        Las preguntas de cada evento y sus respuestas
-│   └── WorkshopChoice.php         Cuántos talleres, sin repetir taller ni solaparse (ADR-0050)
+│   └── WorkshopChoice.php         Cuántos talleres, sin repetir taller ni solaparse (ADR-0050); por franjas y un solo día (ADR-0060)
 │
 ├── Access/EventAccess.php         Único guardián: quién abre y edita qué, acotado por ámbito (map_meta_cap)
 │
@@ -169,7 +170,8 @@ src/Evt/
 │   │   ├── ProgrammeBlock.php     ponentes y programa, en sus secciones
 │   │   ├── SectionsBlock.php      secciones (las tarjetas de la portada)
 │   │   ├── SignupBlock.php        inscripcion
-│   │   └── SponsorsBlock.php      logos
+│   │   ├── SponsorsBlock.php      logos
+│   │   └── WorkshopTimetable.php  No es un bloque: el horario de talleres del de inscripción, por franjas o en cuadrante (ADR-0060)
 │   └── View/                      Solo pintan lo que ya decidió su modelo
 │       ├── EventListView.php      «Eventos»
 │       ├── EventWorkspaceView.php El taller del evento

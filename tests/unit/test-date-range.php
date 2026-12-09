@@ -83,6 +83,65 @@ class Test_Date_Range extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Días sueltos: «6 y 13 de febrero», y no un intervalo que diga lo que no es.
+	 */
+	public function test_loose_days_are_listed_and_runs_stay_a_range() {
+		$casos = array(
+			// Dos sábados: ni «del 6 al 13» ni dos fechas enteras.
+			array( '2027-02-06,2027-02-13', '6 y 13 de febrero de 2027' ),
+			array( '2027-02-20,2027-02-06,2027-02-13', '6, 13 y 20 de febrero de 2027' ),
+			// El mes se dice una vez por mes y el año una sola vez.
+			array( '2027-02-27,2027-03-06', '27 de febrero y 6 de marzo de 2027' ),
+			array( '2027-02-20,2027-02-27,2027-03-06', '20 y 27 de febrero y 6 de marzo de 2027' ),
+			array( '2026-12-30,2027-01-08', '30 de diciembre de 2026 y 8 de enero de 2027' ),
+			// Días seguidos son el intervalo de siempre, también al cambiar de mes.
+			array( '2026-09-12,2026-09-13,2026-09-14', 'Del 12 al 14 de septiembre de 2026' ),
+			array( '2026-09-30,2026-10-01', 'Del 30 de septiembre al 1 de octubre de 2026' ),
+			array( '2026-09-12', '12 de septiembre de 2026' ),
+			// Repetidos y morralla no cuentan.
+			array( '2027-02-06,2027-02-06, ,ayer,2027-02-13', '6 y 13 de febrero de 2027' ),
+		);
+		foreach ( $casos as $caso ) {
+			$this->assertSame( $caso[1], DateRange::of_days( explode( ',', $caso[0] ) ), $caso[0] );
+			$this->assertSame( $caso[1], DateRange::text( $caso[0], '2020-01-01', '2020-01-31' ), 'con días, mandan los días' );
+		}
+
+		// Sin días, el evento sigue siendo su intervalo: así se ven los de antes.
+		$this->assertSame( 'Del 12 al 14 de septiembre de 2026', DateRange::text( '', '2026-09-12', '2026-09-14' ) );
+		$this->assertSame( '', DateRange::of_days( array() ) );
+	}
+
+	/**
+	 * Una fecha tecleada día/mes/año se guarda año-mes-día.
+	 *
+	 * El campo de fecha del navegador ya manda año-mes-día; esto es para el
+	 * que lo degrade a un campo de texto.
+	 */
+	public function test_a_day_typed_the_spanish_way_becomes_iso() {
+		$this->assertSame( '2027-02-06', DateRange::iso( '06/02/2027' ) );
+		$this->assertSame( '2027-02-06', DateRange::iso( ' 6/2/2027 ' ) );
+		$this->assertSame( '2027-02-06', DateRange::iso( '6-2-2027' ) );
+		$this->assertSame( '2027-02-06', DateRange::iso( '6.2.27' ), 'dos cifras de año son de este siglo' );
+		$this->assertSame( '2027-02-06', DateRange::iso( '2027-02-06' ), 'lo que ya viene bien se queda' );
+		// Lo que no es un día vuelve tal cual: quien valida lo rechaza con su aviso.
+		$this->assertSame( '31/02/2027', DateRange::iso( '31/02/2027' ) );
+		$this->assertSame( 'mañana', DateRange::iso( 'mañana' ) );
+		$this->assertSame( '', DateRange::iso( '' ) );
+	}
+
+	/**
+	 * Un evento que solo tiene inicio y fin se enseña día a día.
+	 */
+	public function test_a_range_is_spelled_day_by_day() {
+		$this->assertSame( array( '2026-09-30', '2026-10-01', '2026-10-02' ), DateRange::between( '2026-09-30', '2026-10-02' ) );
+		$this->assertSame( array( '2026-09-12' ), DateRange::between( '2026-09-12', '' ) );
+		$this->assertSame( array( '2026-09-12' ), DateRange::between( '2026-09-12', '2026-09-01' ), 'un fin anterior es una errata' );
+		$this->assertSame( array(), DateRange::between( '', '2026-09-14' ) );
+		// Un intervalo de meses no se abre en cien casillas: su primer y su último día.
+		$this->assertSame( array( '2026-01-01', '2026-12-31' ), DateRange::between( '2026-01-01', '2026-12-31' ) );
+	}
+
+	/**
 	 * Y así es como NO se escribe: el defecto que se arregla.
 	 */
 	public function test_it_is_not_two_loose_dates_glued_with_an_al() {

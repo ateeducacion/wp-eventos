@@ -29,14 +29,29 @@ final class EventInput {
 		$errors = array();
 
 		$title   = isset( $raw['title'] ) ? trim( (string) $raw['title'] ) : '';
-		$start   = isset( $raw['start_date'] ) ? trim( (string) $raw['start_date'] ) : '';
-		$end     = isset( $raw['end_date'] ) ? trim( (string) $raw['end_date'] ) : '';
+		$start   = isset( $raw['start_date'] ) ? DateRange::iso( (string) $raw['start_date'] ) : '';
+		$end     = isset( $raw['end_date'] ) ? DateRange::iso( (string) $raw['end_date'] ) : '';
 		$venue   = isset( $raw['venue'] ) ? trim( (string) $raw['venue'] ) : '';
 		$section = isset( $raw['section_type'] ) ? trim( (string) $raw['section_type'] ) : '';
 		$parent  = isset( $raw['parent'] ) ? (int) $raw['parent'] : 0;
 
 		if ( '' === $title ) {
 			$errors[] = 'title';
+		}
+
+		// Los días del evento, uno a uno (ADR-0057). Cuando el formulario los
+		// trae, mandan: el primero y el último son el inicio y el fin de
+		// siempre. Una casilla en blanco no es un día; una que no es una fecha
+		// se dice, no se tira.
+		$days = array();
+		if ( isset( $raw['days'] ) ) {
+			$typed = array_filter( array_map( array( DateRange::class, 'iso' ), array_map( 'strval', (array) $raw['days'] ) ), 'strlen' );
+			$days  = DateRange::days( $typed );
+			if ( count( $days ) < count( array_unique( $typed ) ) ) {
+				$errors[] = 'days';
+			}
+			$start = array() !== $days ? $days[0] : '';
+			$end   = array() !== $days ? $days[ count( $days ) - 1 ] : '';
 		}
 
 		// La raíz del evento necesita fechas; una página satélite las hereda del
@@ -67,6 +82,7 @@ final class EventInput {
 				'title'        => $title,
 				'start_date'   => self::is_valid_date( $start ) ? $start : '',
 				'end_date'     => self::is_valid_date( $end ) ? $end : '',
+				'days'         => $days,
 				'venue'        => $venue,
 				'section_type' => $is_root ? '' : $section,
 				'parent'       => max( 0, $parent ),

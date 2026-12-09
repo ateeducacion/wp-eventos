@@ -114,6 +114,8 @@ dice de su inscripción.
 | `evt_workshop_open`, `evt_workshop_start`, `evt_workshop_end` | El plazo propio para elegir taller |
 | `evt_workshop_max`, `evt_workshop_help` | Cuántos talleres elige cada persona (uno si está vacío) y las instrucciones de encima de la lista (ADR-0050) |
 | `evt_workshop_where` | Dónde se eligen los talleres: `inscripcion` (en el formulario, por defecto) o `aparte` (después, desde la inscripción hecha) (ADR-0056) |
+| `evt_workshop_view` | Cómo se enseñan los talleres a quien elige: `lista` (todos seguidos, por defecto), `franjas` (una lista por franja horaria) o `cuadrante` (una fila por taller y una columna por franja) (ADR-0060) |
+| `evt_workshop_one_day` | Si cada persona asiste un solo día: todos sus talleres tienen que ser del mismo (ADR-0060) |
 | `evt_attendance_points` | Los puntos de control de asistencia, en JSON (ADR-0053) |
 | `evt_consent_privacy`, `evt_consent_image`, `evt_consent_version` | Los dos textos de consentimiento del evento y su versión |
 
@@ -136,8 +138,11 @@ cambia administración y los demás lo ven de solo lectura (ADR-0048).
 
 Cada evento dice cuántos talleres elige cada persona (uno, si no dice nada).
 Dos actividades con **el mismo título** son sesiones del mismo taller y no se
-eligen juntas, y tampoco dos que se solapen en hora (ADR-0050). Un documento de
-identidad se inscribe una sola vez por evento (ADR-0051).
+eligen juntas, y tampoco dos que se solapen en hora (ADR-0050). El evento elige
+además cómo se enseñan —en lista, por franjas horarias o en cuadrante— y si se
+asiste un solo día, de modo que todos los talleres de una persona sean del
+mismo (ADR-0060). Un documento de identidad se inscribe una sola vez por evento
+(ADR-0051).
 
 Al inscribirse sale un **correo en texto plano** con el enlace personal a la
 inscripción, para volver a elegir o cambiar taller; si se pierde, se pide otra

@@ -432,6 +432,47 @@ class Test_Event_Workspace extends WP_UnitTestCase {
 	}
 
 	/**
+	 * El PDF del programa se guarda desde «Programa», con la casilla de incrustarlo.
+	 */
+	public function test_the_programme_pdf_is_saved_from_the_programme_tab() {
+		$admin  = $this->administrator();
+		$evento = $this->event( $admin, array( $this->area( 'Innovación' ) ) );
+		$imagen = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg', $evento );
+		$pdf    = self::factory()->attachment->create(
+			array(
+				'post_mime_type' => 'application/pdf',
+				'file'           => 'programa.pdf',
+				'post_parent'    => $evento,
+			)
+		);
+
+		$destino = $this->submit(
+			$admin,
+			EventWorkspace::OP_PROGRAMME_FILE,
+			$evento,
+			0,
+			array(
+				'evt_programme_file_id'        => (string) $pdf,
+				EventMetaKeys::PROGRAMME_EMBED => '1',
+			)
+		);
+		$this->assertStringContainsString( EventWorkspace::ARG_PANEL . '=' . EventWorkspace::PANEL_PROGRAMME, (string) $destino, 'vuelve a «Programa»' );
+		$this->assertSame( $pdf, (int) get_post_meta( $evento, EventMetaKeys::PROGRAMME_FILE_ID, true ) );
+		$this->assertTrue( (bool) get_post_meta( $evento, EventMetaKeys::PROGRAMME_EMBED, true ) );
+
+		// Una imagen no es un programa: se queda el PDF que había y se avisa.
+		// La casilla, sin marcar, se apaga.
+		$this->submit( $admin, EventWorkspace::OP_PROGRAMME_FILE, $evento, 0, array( 'evt_programme_file_id' => (string) $imagen ) );
+		$this->assertSame( $pdf, (int) get_post_meta( $evento, EventMetaKeys::PROGRAMME_FILE_ID, true ) );
+		$this->assertFalse( (bool) get_post_meta( $evento, EventMetaKeys::PROGRAMME_EMBED, true ) );
+		$this->assertSame( 'aviso', $this->flash( $admin )['tipo'] );
+
+		// «Apariencia» ya no lleva ese campo: guardarla no toca el programa.
+		$this->submit( $admin, EventWorkspace::PANEL_LOOK, $evento );
+		$this->assertSame( $pdf, (int) get_post_meta( $evento, EventMetaKeys::PROGRAMME_FILE_ID, true ) );
+	}
+
+	/**
 	 * La casilla de los iconos del menú se guarda marcada y se borra al desmarcarla.
 	 */
 	public function test_the_menu_icons_box_is_saved_and_cleared() {
@@ -555,6 +596,64 @@ class Test_Event_Workspace extends WP_UnitTestCase {
 		$this->assertSame( array( $tipo ), wp_get_post_terms( $evento, EventTaxonomies::TYPE, array( 'fields' => 'ids' ) ) );
 		$this->assertSame( array( $curso ), wp_get_post_terms( $evento, EventTaxonomies::COURSE, array( 'fields' => 'ids' ) ) );
 		$this->assertSame( 'ok', (string) $this->flash( $uid )['tipo'] );
+	}
+
+	/**
+	 * «Datos» guarda los días uno a uno: dos sábados no son «del 6 al 13».
+	 */
+	public function test_the_days_of_the_event_are_saved_one_by_one() {
+		$area                              = $this->area( 'Innovación' );
+		$uid                               = $this->administrator();
+		$evento                            = $this->event(
+			$uid,
+			array( $area ),
+			array(
+				EventMetaKeys::START_DATE => '2027-02-06',
+				EventMetaKeys::END_DATE   => '2027-02-13',
+			)
+		);
+		$_GET[ EventWorkspace::ARG_EVENT ] = (string) $evento;
+
+		// El de antes, que solo tiene inicio y fin, se enseña día a día.
+		$this->acting_as( $uid );
+		$m = EventWorkspace::model();
+		// El mes lo pone el idioma del WordPress de pruebas: se mira la frase.
+		$this->assertStringStartsWith( 'Del 6 al 13 de ', $m['dates_text'] );
+		$this->assertSame( 8, count( explode( ',', $m['values'][ EventMetaKeys::DAYS ] ) ) );
+
+		$campos = array(
+			EventWorkspace::FIELD_TITLE => 'Jornadas en dos sábados',
+			EventWorkspace::FIELD_AREA  => (string) $area,
+		);
+		$this->submit( $uid, EventWorkspace::PANEL_SETTINGS, $evento, 0, $campos + array( EventMetaKeys::DAYS => array( '13/02/2027', '', '06/02/2027' ) ) );
+
+		$this->assertSame( 'ok', (string) $this->flash( $uid )['tipo'] );
+		$this->assertSame( '2027-02-06,2027-02-13', get_post_meta( $evento, EventMetaKeys::DAYS, true ) );
+		$this->assertSame( '2027-02-06', get_post_meta( $evento, EventMetaKeys::START_DATE, true ), 'el estado y el orden siguen saliendo del primero' );
+		$this->assertSame( '2027-02-13', get_post_meta( $evento, EventMetaKeys::END_DATE, true ), 'y del último' );
+		$this->assertStringStartsWith( '6 y 13 de ', EventWorkspace::model()['dates_text'] );
+
+		// Un día mal tecleado no guarda nada y vuelve como se escribió.
+		$this->submit( $uid, EventWorkspace::PANEL_SETTINGS, $evento, 0, $campos + array( EventMetaKeys::DAYS => array( '06/02/2027', '31/02/2027' ) ) );
+		$this->assertSame( '2027-02-06,2027-02-13', get_post_meta( $evento, EventMetaKeys::DAYS, true ) );
+		$m = EventWorkspace::model();
+		$this->assertSame( 'error', $m['flash']['tipo'] );
+		$this->assertStringContainsString( 'no es una fecha del calendario', $m['flash']['texto'] );
+		$this->assertSame( '06/02/2027,31/02/2027', $m['values'][ EventMetaKeys::DAYS ], 'como se teclearon' );
+
+		// Un envío con inicio y fin, sin la lista, deja el evento como intervalo.
+		$this->submit(
+			$uid,
+			EventWorkspace::PANEL_SETTINGS,
+			$evento,
+			0,
+			$campos + array(
+				EventMetaKeys::START_DATE => '2027-02-06',
+				EventMetaKeys::END_DATE   => '2027-02-08',
+			)
+		);
+		$this->assertSame( '', get_post_meta( $evento, EventMetaKeys::DAYS, true ) );
+		$this->assertStringStartsWith( 'Del 6 al 8 de ', EventWorkspace::model()['dates_text'] );
 	}
 
 	/**
@@ -735,6 +834,61 @@ class Test_Event_Workspace extends WP_UnitTestCase {
 			),
 			'2026/03/' . $fichero
 		);
+	}
+
+	/**
+	 * Los logos de la portada: cada fila, su imagen y su enlace; lo vaciado, lo que no es imagen y lo que no se pudo subir se caen.
+	 */
+	public function test_the_sponsor_rows_keep_only_the_images() {
+		$admin  = $this->administrator();
+		$evento = $this->event( $admin, array( $this->area() ) );
+		$logo   = $this->adjunto( 'image/png', 'logo.png', $admin );
+		$otro   = $this->adjunto( 'image/png', 'otro.png', $admin );
+		$pdf    = $this->adjunto( 'application/pdf', 'bases.pdf', $admin );
+
+		// La cuarta fila trae un fichero que no llegó a subirse.
+		$_FILES['evt_sponsor_3_file'] = array(
+			'name'     => 'roto.png',
+			'type'     => 'image/png',
+			'tmp_name' => '/no/existe/roto.png',
+			'error'    => 0,
+			'size'     => 10,
+		);
+		$this->submit(
+			$admin,
+			EventWorkspace::PANEL_LOOK,
+			$evento,
+			0,
+			array(
+				'evt_sponsor_rows'    => '5',
+				'evt_sponsor_0_id'    => (string) $logo,
+				'evt_sponsor_url_0'   => 'https://example.org/patrocina',
+				'evt_sponsor_1_id'    => (string) $pdf,
+				'evt_sponsor_2_id'    => (string) $otro,
+				'evt_sponsor_2_clear' => '1',
+				'evt_sponsor_4_id'    => (string) $otro,
+			)
+		);
+		unset( $_FILES['evt_sponsor_3_file'] );
+
+		$this->assertSame(
+			array(
+				array(
+					'id'  => $logo,
+					'url' => 'https://example.org/patrocina',
+				),
+				array(
+					'id'  => $otro,
+					'url' => '',
+				),
+			),
+			json_decode( (string) get_post_meta( $evento, EventMetaKeys::SPONSORS, true ), true )
+		);
+		$this->assertSame( 'aviso', (string) get_transient( 'evt_ws_flash_' . $admin )['tipo'], 'el PDF no es un logo, y se dice' );
+
+		// Sin filas en el envío, los logos se quedan como estaban.
+		$this->submit( $admin, EventWorkspace::PANEL_LOOK, $evento );
+		$this->assertCount( 2, json_decode( (string) get_post_meta( $evento, EventMetaKeys::SPONSORS, true ), true ) );
 	}
 
 	/**
@@ -1202,6 +1356,44 @@ class Test_Event_Workspace extends WP_UnitTestCase {
 		$html                              = \Evt\PublicFront\View\EventWorkspaceView::html( EventWorkspace::model() );
 		$this->assertStringContainsString( 'Dónde se eligen los talleres', $html );
 		$this->assertStringContainsString( 'Aparte, después de inscribirse', $html );
+	}
+
+	/**
+	 * Cómo se enseñan los talleres y «un solo día» se guardan; sin decir nada, la lista de siempre (ADR-0060).
+	 */
+	public function test_how_workshops_are_shown_and_one_day_are_saved() {
+		$area   = $this->area( 'Innovación' );
+		$uid    = $this->organiser( array( $area ) );
+		$evento = $this->event( $uid, array( $area ) );
+
+		$this->assertSame( 'lista', \Evt\PublicFront\SignupForm::workshop_view( $evento ), 'un evento que no dice nada sigue como estaba' );
+		$this->assertFalse( \Evt\PublicFront\Registrations::one_day( $evento ) );
+
+		$this->submit(
+			$uid,
+			EventWorkspace::PANEL_SIGNUP,
+			$evento,
+			0,
+			array(
+				'evt_workshop_view'    => 'cuadrante',
+				'evt_workshop_one_day' => '1',
+			)
+		);
+		$this->assertSame( 'cuadrante', \Evt\PublicFront\SignupForm::workshop_view( $evento ) );
+		$this->assertTrue( \Evt\PublicFront\Registrations::one_day( $evento ) );
+
+		$this->acting_as( $uid );
+		$_GET[ EventWorkspace::ARG_EVENT ] = (string) $evento;
+		$_GET[ EventWorkspace::ARG_PANEL ] = EventWorkspace::PANEL_SIGNUP;
+		$html                              = \Evt\PublicFront\View\EventWorkspaceView::html( EventWorkspace::model() );
+		$this->assertStringContainsString( 'Cómo se enseñan los talleres a quien elige', $html );
+		$this->assertStringContainsString( 'name="evt_workshop_view" value="cuadrante" checked', $html );
+		$this->assertMatchesRegularExpression( '/name="evt_workshop_one_day" value="1"\s+checked/', $html );
+
+		// Un valor que no es de la lista vuelve a la lista; y la casilla sin marcar apaga la regla.
+		$this->submit( $uid, EventWorkspace::PANEL_SIGNUP, $evento, 0, array( 'evt_workshop_view' => 'cualquier-cosa' ) );
+		$this->assertSame( 'lista', \Evt\PublicFront\SignupForm::workshop_view( $evento ) );
+		$this->assertFalse( \Evt\PublicFront\Registrations::one_day( $evento ) );
 	}
 
 	/**

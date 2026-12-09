@@ -464,6 +464,10 @@ final class SignupBlock {
 		if ( ! SignupForm::workshops_open( $evento ) ) {
 			return '';
 		}
+		// Por franjas y en cuadrante es otro dibujo, con sus propias piezas (ADR-0060).
+		if ( RegistrationMetaKeys::VIEW_LIST !== SignupForm::workshop_view( $evento ) ) {
+			return WorkshopTimetable::html( $evento, $mia );
+		}
 
 		$opciones = Registrations::choices( $evento, $mia );
 		if ( array() === $opciones ) {
@@ -481,7 +485,7 @@ final class SignupBlock {
 		if ( '' !== $ayuda ) {
 			$html .= wp_kses_post( wpautop( esc_html( $ayuda ) ) );
 		}
-		$html .= '<p>' . esc_html( WorkshopChoice::rules_text( $maximo ) ) . '</p></div>';
+		$html .= '<p>' . esc_html( WorkshopChoice::rules_text( $maximo, Registrations::one_day( $evento ) ) ) . '</p></div>';
 
 		if ( ! $varios ) {
 			$ninguno = array() === array_filter( wp_list_pluck( $opciones, 'mine' ) );
@@ -514,6 +518,10 @@ final class SignupBlock {
 	 * @return string
 	 */
 	public static function seats( array $taller ): string {
+		// Solo por franjas y en cuadrante: en la lista, el lleno no llega a salir.
+		if ( ! empty( $taller['full'] ) ) {
+			return '<span class="evt-cupo evt-cupo--completo badge text-bg-secondary">Completo</span>';
+		}
 		$aforo = (int) $taller['seats'];
 		if ( $aforo <= 0 ) {
 			return '<span class="evt-cupo evt-cupo--libre badge text-bg-light">Sin límite de plazas</span>';

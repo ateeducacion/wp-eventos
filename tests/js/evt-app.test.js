@@ -1008,6 +1008,60 @@ describe( 'repeated rows', () => {
 		expect( rows[ 0 ].querySelector( 'input' ).value ).toBe( '28.4636, -16.2518' );
 	} );
 
+	it( 'removes a row with its ×, and brings it back when the form is reset', async () => {
+		document.body.innerHTML = `<form><div class="evt-form-campo">
+			<div data-evt-filas>
+				<div data-evt-fila>
+					<input type="date" id="evt-day-0" name="evt_days[0]" value="2027-02-06">
+					<button type="button" data-evt-fila-quita hidden>×</button>
+				</div>
+				<div data-evt-fila>
+					<input type="date" id="evt-day-1" name="evt_days[1]" value="">
+					<button type="button" data-evt-fila-quita hidden>×</button>
+				</div>
+			</div>
+			<button type="button" data-evt-filas-nueva hidden>Añadir otro día</button>
+		</div></form>`;
+		await load();
+		ready();
+		const rows = () => Array.from( document.querySelectorAll( '[data-evt-fila]' ) );
+		const cross = ( row ) => row.querySelector( '[data-evt-fila-quita]' );
+		expect( cross( rows()[ 0 ] ).hidden ).toBe( false );
+
+		// La fila nueva trae su × a la vista.
+		click( $( '[data-evt-filas-nueva]' ) );
+		expect( rows() ).toHaveLength( 3 );
+		expect( cross( rows()[ 2 ] ).hidden ).toBe( false );
+		expect( rows()[ 2 ].querySelector( 'input' ).name ).toBe( 'evt_days[2]' );
+
+		// Quitar: se vacía y se esconde; el servidor recibe una casilla vacía.
+		let dirty = 0;
+		document.addEventListener( 'change', () => dirty++ );
+
+		// Pulsar en la casilla, y no en su ×, no quita nada.
+		click( rows()[ 0 ].querySelector( 'input' ) );
+		expect( rows()[ 0 ].hidden ).toBe( false );
+		expect( rows()[ 0 ].querySelector( 'input' ).value ).toBe( '2027-02-06' );
+		expect( dirty ).toBe( 0 );
+
+		click( cross( rows()[ 0 ] ) );
+		expect( rows()[ 0 ].hidden ).toBe( true );
+		expect( rows()[ 0 ].querySelector( 'input' ).value ).toBe( '' );
+		expect( dirty ).toBe( 1 );
+		expect( document.activeElement ).toBe( $( '[data-evt-filas-nueva]' ) );
+
+		// La última a la vista no se esconde: solo se vacía.
+		click( cross( rows()[ 1 ] ) );
+		click( cross( rows()[ 2 ] ) );
+		expect( rows()[ 1 ].hidden ).toBe( true );
+		expect( rows()[ 2 ].hidden ).toBe( false );
+
+		// «Descartar» devuelve la fila con su día.
+		$( 'form' ).reset();
+		expect( rows().every( ( row ) => ! row.hidden ) ).toBe( true );
+		expect( rows()[ 0 ].querySelector( 'input' ).value ).toBe( '2027-02-06' );
+	} );
+
 	it( 'leaves the button hidden when there is no row to copy', async () => {
 		document.body.innerHTML = '<div class="evt-form-campo"><div data-evt-filas></div><button type="button" data-evt-filas-nueva hidden></button></div>';
 		await load();

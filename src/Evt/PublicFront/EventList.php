@@ -817,6 +817,7 @@ final class EventList {
 			'courses'  => self::terms( $id, EventTaxonomies::COURSE ),
 			'start'    => $inicio,
 			'end'      => $fin,
+			'days'     => (string) get_post_meta( $id, EventMetaKeys::DAYS, true ),
 			'state'    => EventState::of( $inicio, $fin, current_time( 'Y-m-d' ) ),
 			'archived' => EventAccess::is_archived( $id ),
 			'status'   => (string) $post->post_status,

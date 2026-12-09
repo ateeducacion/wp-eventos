@@ -20,6 +20,14 @@ namespace Evt\Domain;
  * - **Estar en dos sitios a la vez.** Dos talleres del mismo día cuyas horas se
  *   pisan no se eligen juntos.
  *
+ * Y una que el evento puede pedir (ADR-0060): **asistir un solo día**. Una
+ * jornada que se repite en dos sedes, cada una en su fecha, no quiere a nadie
+ * con un taller en cada una.
+ *
+ * {@see self::slots()} ordena los talleres por día y franja horaria, que es
+ * como se enseñan para elegir cuando el evento lo pide; no añade ninguna regla:
+ * dos talleres de la misma franja ya chocaban por la hora.
+ *
  * Que el mismo taller se reconozca por el título y no por un campo «es otra
  * sesión de» es la decisión: no hay nada nuevo que rellenar, y el título es lo
  * que la persona ve y lo que la organización ya escribe igual.
@@ -43,6 +51,11 @@ final class WorkshopChoice {
 	 * Two workshops at the same time.
 	 */
 	public const CLASH = 'solapa';
+
+	/**
+	 * Workshops of two days, in an event where people come one day only.
+	 */
+	public const OTHER_DAY = 'otro_dia';
 
 	/**
 	 * Not a workshop of this event.
@@ -107,9 +120,10 @@ final class WorkshopChoice {
 	 * @param array<int, array<string, string>> $workshops Workshops of the event: id => {title, date, start, end}.
 	 * @param int[]                             $chosen    Workshop IDs chosen.
 	 * @param int                               $max       How many may be chosen.
+	 * @param bool                              $one_day   Whether every workshop has to be on the same day.
 	 * @return string '' when allowed; one of the error constants otherwise.
 	 */
-	public static function check( array $workshops, array $chosen, int $max ): string {
+	public static function check( array $workshops, array $chosen, int $max, bool $one_day = false ): string {
 		$chosen = self::ids( $chosen );
 
 		foreach ( $chosen as $id ) {
@@ -126,6 +140,10 @@ final class WorkshopChoice {
 			for ( $j = $i + 1; $j < $n; $j++ ) {
 				$a = $workshops[ $chosen[ $i ] ];
 				$b = $workshops[ $chosen[ $j ] ];
+				// El día va primero: es el error que explica los demás.
+				if ( $one_day && (string) ( $a['date'] ?? '' ) !== (string) ( $b['date'] ?? '' ) ) {
+					return self::OTHER_DAY;
+				}
 				if ( self::key( (string) ( $a['title'] ?? '' ) ) === self::key( (string) ( $b['title'] ?? '' ) ) ) {
 					return self::REPEATED;
 				}
@@ -135,6 +153,50 @@ final class WorkshopChoice {
 			}
 		}
 		return '';
+	}
+
+	/**
+	 * The workshops laid out as a timetable: day, then time slot, then workshops.
+	 *
+	 * Una franja es un inicio y un fin **iguales**: los talleres de las 15:15 a
+	 * las 16:30 son una, y los de las 16:45 a las 18:00, otra. No se guarda en
+	 * ningún sitio: sale del día y de las horas que cada taller ya tiene. Los
+	 * días van en orden y, dentro, las franjas por su hora; lo que no tiene día
+	 * queda al final.
+	 *
+	 * @param array<int, array<string, mixed>> $workshops Workshops: id => {date, start, end}.
+	 * @return array<string, array<string, int[]>> Day (Y-m-d, or '') => slot («15:15-16:30») => workshop IDs.
+	 */
+	public static function slots( array $workshops ): array {
+		$out = array();
+		foreach ( $workshops as $id => $taller ) {
+			$dia    = (string) ( $taller['date'] ?? '' );
+			$franja = (string) ( $taller['start'] ?? '' ) . '-' . (string) ( $taller['end'] ?? '' );
+
+			$out[ $dia ][ $franja ][] = (int) $id;
+		}
+		ksort( $out );
+		if ( isset( $out[''] ) ) {
+			$sin_dia = $out[''];
+			unset( $out[''] );
+			$out[''] = $sin_dia;
+		}
+		foreach ( $out as $dia => $franjas ) {
+			ksort( $franjas );
+			$out[ $dia ] = $franjas;
+		}
+		return $out;
+	}
+
+	/**
+	 * A time slot as people read it: «15:15–16:30».
+	 *
+	 * @param string $slot Slot key of {@see self::slots()}.
+	 * @return string
+	 */
+	public static function slot_label( string $slot ): string {
+		$horas = array_values( array_filter( explode( '-', $slot ), 'strlen' ) );
+		return array() === $horas ? 'Sin hora' : implode( '–', $horas );
 	}
 
 	/**
@@ -208,26 +270,39 @@ final class WorkshopChoice {
 	 */
 	public static function why( string $error, int $max ): string {
 		$textos = array(
-			self::TOO_MANY => 1 === $max
+			self::TOO_MANY  => 1 === $max
 				? 'En este evento solo se elige un taller.'
 				: sprintf( 'En este evento se eligen como mucho %d talleres.', $max ),
-			self::REPEATED => 'Ha elegido dos sesiones del mismo taller. Elija solo una: la otra plaza es para quien todavía no lo tiene.',
-			self::CLASH    => 'Ha elegido dos talleres que coinciden en hora. Elija uno de los dos.',
-			self::NOT_HERE => 'Ese taller no es de este evento.',
+			self::REPEATED  => 'Ha elegido dos sesiones del mismo taller. Elija solo una: la otra plaza es para quien todavía no lo tiene.',
+			self::CLASH     => 'Ha elegido dos talleres que coinciden en hora. Elija uno de los dos.',
+			self::OTHER_DAY => 'Ha elegido talleres de dos días distintos, y a este evento se asiste un solo día. Elija todos sus talleres del mismo día.',
+			self::NOT_HERE  => 'Ese taller no es de este evento.',
 		);
 		return $textos[ $error ] ?? '';
 	}
 
 	/**
-	 * The instructions every choice of workshops shows, from the setting.
+	 * The instructions every choice of workshops shows, from the settings.
 	 *
-	 * @param int $max How many may be chosen.
+	 * Por franjas se dicen de otra manera: ahí un taller completo no
+	 * desaparece, sale apagado, y «a la vez» es «en la misma franja».
+	 *
+	 * @param int  $max      How many may be chosen.
+	 * @param bool $one_day  Whether every workshop has to be on the same day.
+	 * @param bool $by_slots Whether they are shown by time slot.
 	 * @return string
 	 */
-	public static function rules_text( int $max ): string {
+	public static function rules_text( int $max, bool $one_day = false, bool $by_slots = false ): string {
 		$cuantos = 1 === $max
 			? 'Puede elegir un taller.'
 			: sprintf( 'Puede elegir hasta %d talleres.', $max );
+		if ( $one_day ) {
+			$cuantos .= ' Se asiste un solo día: todos sus talleres tienen que ser del mismo.';
+		}
+		if ( $by_slots ) {
+			return $cuantos . ' En cada franja se elige uno como mucho, y un taller que se repite en dos franjas se hace solo en una.'
+				. ' Mientras el plazo esté abierto puede cambiar su elección; en un taller completo ya no quedan plazas.';
+		}
 		return $cuantos . ' Si un taller se repite en dos horarios, apúntese solo a una sesión;'
 			. ' y no puede elegir dos talleres que coincidan en hora.'
 			. ' Mientras el plazo esté abierto puede cambiar su elección; un taller lleno deja de aparecer.';

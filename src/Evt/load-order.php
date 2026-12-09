@@ -76,6 +76,7 @@ return array(
 	'PublicFront/Block/SectionsBlock.php',
 	'PublicFront/Block/SignupBlock.php',
 	'PublicFront/Block/SponsorsBlock.php',
+	'PublicFront/Block/WorkshopTimetable.php',
 	'PublicFront/EventLayout.php',
 	'PublicFront/EventView.php',
 	'PublicFront/DraftNotice.php',

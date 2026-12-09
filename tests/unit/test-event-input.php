@@ -57,10 +57,58 @@ class Test_Event_Input extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Los días del evento llegan uno por casilla; tecleados como día/mes/año
+	 * también se entienden.
+	 */
+	public function test_the_days_of_the_event_come_one_by_one() {
+		$r = EventInput::validate(
+			array(
+				'title' => 'Jornadas',
+				'days'  => array( '13/02/2027', '06/02/2027', '', '6/2/2027' ),
+			)
+		);
+		$this->assertTrue( $r['ok'] );
+		$this->assertSame( array( '2027-02-06', '2027-02-13' ), $r['data']['days'], 'en orden, sin el repetido ni la casilla en blanco' );
+		$this->assertSame( '2027-02-06', $r['data']['start_date'], 'el primero es el inicio de siempre' );
+		$this->assertSame( '2027-02-13', $r['data']['end_date'], 'y el último, el fin' );
+
+		// Un día que no es del calendario se dice; no se tira en silencio.
+		$r = EventInput::validate(
+			array(
+				'title' => 'Jornadas',
+				'days'  => array( '06/02/2027', '31/02/2027' ),
+			)
+		);
+		$this->assertFalse( $r['ok'] );
+		$this->assertContains( 'days', $r['errors'] );
+
+		// Sin ningún día, el evento no tiene fechas.
+		$r = EventInput::validate(
+			array(
+				'title' => 'Jornadas',
+				'days'  => array( '', '' ),
+			)
+		);
+		$this->assertContains( 'start_date', $r['errors'] );
+
+		// Sin la lista valen el inicio y el fin de siempre, también tecleados.
+		$r = EventInput::validate(
+			array(
+				'title'      => 'Jornadas',
+				'start_date' => '10/03/2026',
+				'end_date'   => '2026-03-12',
+			)
+		);
+		$this->assertTrue( $r['ok'] );
+		$this->assertSame( '2026-03-10', $r['data']['start_date'] );
+		$this->assertSame( array(), $r['data']['days'] );
+	}
+
+	/**
 	 * Lo que no es un día del calendario no es una fecha, en ninguno de los dos campos.
 	 */
 	public function test_it_rejects_anything_that_is_not_a_calendar_day() {
-		$malas = array( '2026-02-30', '2026-13-01', '2026-00-10', '10-03-2026', '2026-3-10', '20260310', '2026-03-10T09:00', 'mañana' );
+		$malas = array( '2026-02-30', '2026-13-01', '2026-00-10', '30/02/2026', '2026-3-10', '20260310', '2026-03-10T09:00', 'mañana' );
 		foreach ( $malas as $mala ) {
 			$r = EventInput::validate(
 				array(
