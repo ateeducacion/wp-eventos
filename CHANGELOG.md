@@ -15,6 +15,7 @@ en el subsitio `eventos` se hace después.
 - **Programa: «Duplicar» una actividad.** Cada fila de «Programa y talleres» tiene, entre editar y enviar a la papelera, un botón que abre el alta con los datos de esa actividad: para el taller que se repite en otra franja basta con cambiar la hora. No se crea nada hasta guardar
 - Inscripción: la casilla «Elegir taller es opcional», en «Formulario y plazos» → «Elegir taller», para el evento en el que se puede asistir sin taller
 - **Programa: la sede se puede poner a todo un día de una vez.** En el formulario de una actividad, debajo de «Sede», la casilla «Poner esta sede a todas las actividades de ese día» la escribe en todas las de esa fecha. Es la sede la que da nombre al día en las pestañas del programa y en «¿Qué día viene?» de la inscripción: «Sede Norte – 6 de febrero de 2027»
+- **Página pública, programa: «Info» en cada actividad con descripción**, que la despliega allí mismo con el enlace a su ficha, y una barra encima para ver solo las ponencias o solo los talleres, desplegar o plegar todas las descripciones y buscar por título o por ponente. La barra sale por piezas: el buscador, a partir de ocho sesiones
 - Inscripción, por franjas: debajo de los talleres va «Su elección», con el día, lo elegido en cada franja y lo que falta, y el taller que ya se tiene en otra franja dice por qué no se puede marcar («Ya lo ha elegido a las 15:15»)
 
 ### Cambiado
@@ -22,6 +23,7 @@ en el subsitio `eventos` se hace después.
 - **Inscripción: elegir taller pasa a ser obligatorio mientras queden plazas.** «No elijo taller» y el «Ninguno en esta franja» dejan de ofrecerse: en lista hay que elegir al menos un taller, y por franjas o en cuadrante, uno en cada franja hasta completar «Talleres por persona». Si a esa persona ya no le cabe ninguno —no quedan plazas, o lo que queda coincide con lo que tiene—, la inscripción se envía igual. La organización sigue pudiendo inscribir a alguien sin taller
 - **Inscripción, por franjas: cada taller es una tarjeta que se pulsa entera**, con sus plazas a la derecha —debajo, en un móvil—, y los pasos van numerados: «1. ¿Qué día viene?», «2. Primer taller», «3. Segundo taller». La pregunta del día son dos tarjetas, con la sede y la fecha
 - Inscripción: las plazas de cada taller dicen cuánto queda con el color: verde mientras hay sitio, ámbar cuando quedan pocas y gris el completo
+- **Página pública: el programa se lee por franjas.** La hora va delante, a la izquierda, y al lado el tipo, la sala, el título y quién; los talleres que van a la vez son una sola franja, «Talleres simultáneos», con su lista dentro, en vez de una fila por taller. Cada día dice cuántas franjas y sesiones tiene, y las pestañas de los días son tarjetas. Vale para todos los eventos, también los ya publicados; pestañas o acordeón y el PDF en lugar de la parrilla siguen como estaban (ADR-0064)
 - El captcha de la inscripción sin sesión pasa a `altcha@3.8.0`: la casilla conserva el foco después de pulsarla con el ratón
 
 ### Corregido
@@ -31,6 +33,7 @@ en el subsitio `eventos` se hace después.
 ### Pendiente antes de desplegar
 
 - Elegir taller pasa a ser obligatorio **también en los eventos que ya tienen la inscripción abierta**: el que deba seguir admitiendo inscripciones sin taller tiene que marcar «Elegir taller es opcional»
+- El programa cambia de disposición en **todos** los eventos: el que tenga CSS a medida escrito contra la parrilla de tres columnas (`.evt-ev__hueco`) tiene que repasarlo en «Código»
 
 ## [0.3.0] — 2026-12-09
 

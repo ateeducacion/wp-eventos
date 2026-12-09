@@ -89,6 +89,7 @@ if ( \defined( 'EVT_BUNDLE_LOADED' ) ) {
 	class_exists( 'Evt\PublicFront\Block\ContentBlock', false );
 	class_exists( 'Evt\PublicFront\Block\PosterBlock', false );
 	class_exists( 'Evt\PublicFront\Block\ProgrammeBlock', false );
+	class_exists( 'Evt\PublicFront\Block\ProgrammeGrid', false );
 	class_exists( 'Evt\PublicFront\Block\SectionsBlock', false );
 	class_exists( 'Evt\PublicFront\Block\SignupBlock', false );
 	class_exists( 'Evt\PublicFront\Block\SponsorsBlock', false );
@@ -24376,7 +24377,6 @@ use Evt\Meta\ProgrammeMetaKeys;
 use Evt\PostType\ActivityPostType;
 use Evt\PostType\EventPostType;
 use Evt\PostType\SpeakerPostType;
-use Evt\PublicFront\Assets;
 use Evt\PublicFront\ContactMap;
 use Evt\PublicFront\Programme;
 
@@ -24454,7 +24454,7 @@ final class ProgrammeBlock {
 
 
 				$visor = self::viewer( $evento );
-				return self::download( $evento ) . ( '' !== $visor ? $visor : self::grid( $evento ) );
+				return self::download( $evento ) . ( '' !== $visor ? $visor : ProgrammeGrid::html( $evento ) );
 			case 'contacto':
 				return self::contact( $pagina );
 			case 'actividades':
@@ -24599,80 +24599,6 @@ final class ProgrammeBlock {
 
 
 
-
-
-
-
-
-
-
-
-	private static function grid( int $evento ): string {
-		$dias = array_filter(
-			self::published_grid( Programme::grid( $evento ) ),
-			static function ( array $dia ): bool {
-				return '' !== (string) $dia['date'];
-			}
-		);
-		if ( array() === $dias ) {
-			return '';
-		}
-		$fichas     = self::section( $evento, 'actividades' );
-		$acordeon   = EventMetaKeys::LAYOUT_ACCORDION === (string) get_post_meta( $evento, EventMetaKeys::PROGRAMME_LAYOUT, true );
-		$primero    = true;
-		$contenedor = $acordeon ? 'evt-ev__programa evt-ev__programa--acordeon' : 'evt-ev__programa';
-
-		ob_start();
-		?>
-		<div class="<?php echo esc_attr( $contenedor . ' programa-estandar' ); ?>"<?php echo $acordeon ? '' : ' data-evt-pestanas'; ?>>
-		<?php
-		foreach ( $dias as $dia ) {
-			foreach ( (array) $dia['venues'] as $sede ) {
-				$rotulo = implode( ' – ', array_filter( array( (string) $sede['venue'], DateRange::of( (string) $dia['date'], (string) $dia['date'] ) ) ) );
-				?>
-				<?php if ( $acordeon ) : ?>
-					<details class="evt-ev__dia-panel" name="evt-programa"<?php echo $primero ? ' open' : ''; ?>>
-						<summary class="evt-ev__dia"><?php echo esc_html( $rotulo ); ?></summary>
-				<?php else : ?>
-					<section class="evt-ev__dia-panel">
-						<h2 class="evt-ev__dia"><?php echo esc_html( $rotulo ); ?></h2>
-				<?php endif; ?>
-				<ol class="evt-ev__parrilla">
-					<?php foreach ( (array) $sede['rows'] as $fila ) : ?>
-						<li class="<?php echo esc_attr( 'evt-ev__hueco evt-ev__hueco--' . sanitize_html_class( (string) $fila['kind'] ) ); ?>">
-							<span class="evt-ev__tipo">
-								<?php echo esc_html( (string) $fila['kind_label'] ); ?>
-								<?php if ( '' !== (string) $fila['room'] ) : ?>
-									<span class="evt-ev__sala"><?php echo esc_html( (string) $fila['room'] ); ?></span>
-								<?php endif; ?>
-							</span>
-							<div class="evt-ev__que">
-								<h3><?php echo self::link( (string) $fila['title'], $fichas > 0 ? EventPostType::entry_url( $fichas, (int) $fila['id'] ) : '' ); ?></h3>
-								<?php echo self::people( $evento, $fila, false ); ?>
-							</div>
-							<span class="evt-ev__hora"><?php echo esc_html( self::hours( $fila ) ); ?></span>
-						</li>
-					<?php endforeach; ?>
-				</ol>
-				<?php echo $acordeon ? '</details>' : '</section>'; ?>
-				<?php
-				$primero = false;
-			}
-		}
-		?>
-		</div>
-		<?php
-		return (string) ob_get_clean() . ( $acordeon ? '' : self::tabs_script() );
-	}
-
-
-
-
-
-
-
-
-
 	private static function contact( int $pagina ): string {
 		$dato = static function ( string $clave ) use ( $pagina ): string {
 			return trim( (string) get_post_meta( $pagina, $clave, true ) );
@@ -24776,19 +24702,6 @@ final class ProgrammeBlock {
 
 		return '<object class="evt-ev__visor" data="' . esc_url( $url . '#view=FitH' ) . '" type="application/pdf" aria-label="Programa del evento, en PDF">'
 			. $dentro . '</object>';
-	}
-
-
-
-
-
-
-
-
-
-	private static function tabs_script(): string {
-		$js = Assets::contents( 'js/evt-evento.js' );
-		return '' !== $js ? '<script>' . $js . '</script>' : '';
 	}
 
 
@@ -24915,7 +24828,7 @@ final class ProgrammeBlock {
 
 
 
-	private static function section( int $evento, string $tipo ): int {
+	public static function section( int $evento, string $tipo ): int {
 		if ( ! isset( self::$sections[ $evento ] ) ) {
 			self::$sections[ $evento ] = array();
 			$hijas                     = get_posts(
@@ -24965,37 +24878,6 @@ final class ProgrammeBlock {
 
 
 
-	private static function published_grid( array $dias ): array {
-		$out = array();
-		foreach ( $dias as $dia ) {
-			$sedes = array();
-			foreach ( (array) $dia['venues'] as $sede ) {
-				$sede['rows'] = array_values(
-					array_filter(
-						(array) $sede['rows'],
-						static function ( array $fila ): bool {
-							return 'publish' === get_post_status( (int) $fila['id'] );
-						}
-					)
-				);
-				if ( array() !== $sede['rows'] ) {
-					$sedes[] = $sede;
-				}
-			}
-			if ( array() !== $sedes ) {
-				$dia['venues'] = $sedes;
-				$out[]         = $dia;
-			}
-		}
-		return $out;
-	}
-
-
-
-
-
-
-
 
 	private static function photo( int $id, string $url ): string {
 		$src = (string) get_the_post_thumbnail_url( $id, 'medium' );
@@ -25012,7 +24894,7 @@ final class ProgrammeBlock {
 
 
 
-	private static function link( string $texto, string $url ): string {
+	public static function link( string $texto, string $url ): string {
 		return '' !== $url ? '<a href="' . esc_url( $url ) . '">' . esc_html( $texto ) . '</a>' : esc_html( $texto );
 	}
 
@@ -25035,7 +24917,7 @@ final class ProgrammeBlock {
 
 
 
-	private static function people( int $evento, array $fila, bool $con_cargo ): string {
+	public static function people( int $evento, array $fila, bool $con_cargo ): string {
 		$fichas = self::section( $evento, 'ponentes' );
 		$gente  = array();
 		_prime_post_caches( array_map( 'intval', array_keys( (array) $fila['speakers'] ) ), false, false );
@@ -25083,7 +24965,7 @@ final class ProgrammeBlock {
 
 
 
-	private static function hours( array $fila ): string {
+	public static function hours( array $fila ): string {
 		return implode( '–', array_filter( array( (string) $fila['start'], (string) $fila['end'] ) ) );
 	}
 
@@ -25111,6 +24993,342 @@ final class ProgrammeBlock {
 			return '<div class="evt-ev__video">' . $embed . '</div>';
 		}
 		return '<p><a href="' . esc_url( $url ) . '">Ver el vídeo</a></p>';
+	}
+}
+
+
+
+
+
+
+
+
+namespace Evt\PublicFront\Block;
+
+use Evt\Domain\DateRange;
+use Evt\Meta\EventMetaKeys;
+use Evt\Meta\ProgrammeMetaKeys;
+use Evt\PostType\EventPostType;
+use Evt\PublicFront\Assets;
+use Evt\PublicFront\Programme;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+final class ProgrammeGrid {
+
+
+
+
+	private const SEARCH_FROM = 8;
+
+
+
+
+	private const INFO_WORDS = 60;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	public static function html( int $evento ): string {
+		$dias = self::days( $evento );
+		if ( array() === $dias ) {
+			return '';
+		}
+		$acordeon = EventMetaKeys::LAYOUT_ACCORDION === (string) get_post_meta( $evento, EventMetaKeys::PROGRAMME_LAYOUT, true );
+		$barra    = self::toolbar( $dias );
+		$c        = array(
+			'evento'   => $evento,
+			'fichas'   => ProgrammeBlock::section( $evento, 'actividades' ),
+			'acordeon' => $acordeon,
+			'barra'    => '' !== $barra,
+		);
+
+		$html    = '<div class="evt-ev__programa' . ( $acordeon ? ' evt-ev__programa--acordeon' : '' ) . ' programa-estandar" data-evt-programa'
+			. ( $acordeon ? '' : ' data-evt-pestanas' ) . '>' . $barra;
+		$primero = true;
+		foreach ( $dias as $dia ) {
+			foreach ( (array) $dia['venues'] as $sede ) {
+				$html   .= self::panel( $c, (string) $dia['date'], $sede, $primero );
+				$primero = false;
+			}
+		}
+
+
+
+		$js = $acordeon && '' === $barra ? '' : Assets::contents( 'js/evt-evento.js' );
+		return $html . '</div>' . ( '' !== $js ? '<script>' . $js . '</script>' : '' );
+	}
+
+
+
+
+
+
+
+	private static function days( int $evento ): array {
+		$out = array();
+		foreach ( Programme::grid( $evento ) as $dia ) {
+			$sedes = array();
+			foreach ( '' === (string) $dia['date'] ? array() : (array) $dia['venues'] as $sede ) {
+				$sede['rows'] = array_values(
+					array_filter(
+						(array) $sede['rows'],
+						static function ( array $fila ): bool {
+							return 'publish' === get_post_status( (int) $fila['id'] );
+						}
+					)
+				);
+				if ( array() !== $sede['rows'] ) {
+					$sedes[] = $sede;
+				}
+			}
+			if ( array() !== $sedes ) {
+				$dia['venues'] = $sedes;
+				$out[]         = $dia;
+			}
+		}
+		return $out;
+	}
+
+
+
+
+
+
+
+
+
+
+
+	private static function toolbar( array $dias ): string {
+		$filas    = array_merge( ...array_column( array_merge( ...array_column( $dias, 'venues' ) ), 'rows' ) );
+		$talleres = count( array_keys( array_column( $filas, 'kind' ), ProgrammeMetaKeys::KIND_WORKSHOP, true ) );
+		$con_info = array_filter( array_map( array( self::class, 'text' ), $filas ), 'strlen' );
+
+		$html = '';
+		if ( $talleres > 0 && $talleres < count( $filas ) ) {
+			$html .= '<div class="evt-prog__botones" role="group" aria-label="Filtrar por tipo">'
+				. self::button( 'data-evt-filtro', '', 'Todo', true )
+				. self::button( 'data-evt-filtro', 'sesion', 'Ponencias y sesiones', false )
+				. self::button( 'data-evt-filtro', 'taller', 'Talleres', false ) . '</div>';
+		}
+		if ( array() !== $con_info ) {
+			$html .= '<div class="evt-prog__botones" role="group" aria-label="Descripciones">'
+				. self::button( 'data-evt-detalles', '0', 'Vista compacta', true )
+				. self::button( 'data-evt-detalles', '1', 'Mostrar todos los detalles', false ) . '</div>';
+		}
+		if ( count( $filas ) >= self::SEARCH_FROM ) {
+			$html .= '<p class="evt-prog__buscar"><label class="screen-reader-text" for="evt-prog-buscar">Buscar en el programa</label>'
+				. '<input type="search" id="evt-prog-buscar" data-evt-programa-buscar placeholder="Buscar por título o por ponente" /></p>';
+		}
+
+		return '' === $html ? '' : '<div class="evt-prog__barra" data-evt-programa-barra hidden>' . $html . '</div>';
+	}
+
+
+
+
+
+
+
+
+
+
+	private static function button( string $atributo, string $valor, string $rotulo, bool $pulsado ): string {
+		return '<button type="button" class="evt-prog__boton" ' . $atributo . '="' . esc_attr( $valor ) . '" aria-pressed="' . ( $pulsado ? 'true' : 'false' ) . '">'
+			. esc_html( $rotulo ) . '</button>';
+	}
+
+
+
+
+
+
+
+
+
+
+	private static function panel( array $c, string $fecha, array $sede, bool $abierto ): string {
+		$rotulo  = esc_html( implode( ' – ', array_filter( array( (string) $sede['venue'], DateRange::of( $fecha, $fecha ) ) ) ) );
+		$franjas = self::slots( (array) $sede['rows'] );
+		$cuenta  = '<p class="evt-prog__cuenta" data-evt-programa-cuenta aria-live="polite">' . esc_html( self::count_text( count( $franjas ), count( (array) $sede['rows'] ) ) ) . '</p>';
+
+		$html = $c['acordeon']
+			? '<details class="evt-ev__dia-panel" name="evt-programa"' . ( $abierto ? ' open' : '' ) . '><summary class="evt-ev__dia">' . $rotulo . '</summary>' . $cuenta
+			: '<section class="evt-ev__dia-panel"><div class="evt-prog__cab"><h2 class="evt-ev__dia">' . $rotulo . '</h2>' . $cuenta . '</div>';
+
+		$html .= '<ol class="evt-ev__parrilla">';
+		foreach ( $franjas as $franja ) {
+			$html .= 1 === count( $franja ) ? self::single( $c, $franja[0] ) : self::group( $c, $franja );
+		}
+		$html .= '</ol>';
+		if ( $c['barra'] ) {
+			$html .= '<p class="evt-prog__vacio" data-evt-programa-vacio hidden>No hay ninguna actividad con ese criterio. '
+				. '<button type="button" class="evt-prog__boton" data-evt-programa-todo>Quitar los filtros</button></p>';
+		}
+		return $html . ( $c['acordeon'] ? '</details>' : '</section>' );
+	}
+
+
+
+
+
+
+
+
+
+
+	private static function slots( array $filas ): array {
+		$franjas = array();
+		foreach ( $filas as $fila ) {
+			$junto = ProgrammeMetaKeys::KIND_WORKSHOP === (string) $fila['kind'] && '' !== (string) $fila['start'];
+			$clave = $junto ? 'a la vez ' . $fila['start'] . '-' . $fila['end'] : 'sola ' . $fila['id'];
+
+			$franjas[ $clave ][] = $fila;
+		}
+		return array_values( $franjas );
+	}
+
+
+
+
+
+
+
+
+	private static function count_text( int $franjas, int $sesiones ): string {
+		return ( 1 === $franjas ? '1 franja horaria' : $franjas . ' franjas horarias' )
+			. ' · ' . ( 1 === $sesiones ? '1 sesión' : $sesiones . ' sesiones' );
+	}
+
+
+
+
+
+
+
+
+	private static function single( array $c, array $fila ): string {
+		$taller = ProgrammeMetaKeys::KIND_WORKSHOP === (string) $fila['kind'];
+		return '<li class="' . esc_attr( 'evt-ev__hueco evt-ev__hueco--' . sanitize_html_class( (string) $fila['kind'] ) ) . '" data-evt-programa-franja data-evt-tipo="' . ( $taller ? 'taller' : 'sesion' ) . '">'
+			. '<span class="evt-ev__hora">' . esc_html( ProgrammeBlock::hours( $fila ) ) . '</span>'
+			. '<div class="evt-ev__que" data-evt-programa-sesion>'
+			. '<span class="evt-ev__tipo">' . esc_html( (string) $fila['kind_label'] ) . self::room( (string) $fila['room'] ) . '</span>'
+			. self::session( $c, $fila, 'h3', '' )
+			. '</div></li>';
+	}
+
+
+
+
+
+
+
+
+
+
+	private static function group( array $c, array $filas ): string {
+		$salas = array_unique( array_column( $filas, 'room' ) );
+		$comun = 1 === count( $salas );
+		$html  = '<li class="evt-ev__hueco evt-ev__hueco--taller evt-prog__grupo" data-evt-programa-franja data-evt-tipo="taller">'
+			. '<span class="evt-ev__hora">' . esc_html( ProgrammeBlock::hours( $filas[0] ) ) . '</span>'
+			. '<div class="evt-ev__que">'
+			. '<span class="evt-ev__tipo"><span class="evt-prog__etiqueta">Talleres simultáneos</span>' . ( $comun ? self::room( (string) reset( $salas ) ) : '' ) . '</span>'
+			. '<h3>' . esc_html( sprintf( '%d talleres a la vez', count( $filas ) ) ) . '</h3>'
+			. '<p class="evt-prog__nota">Se desarrollan al mismo tiempo: cada persona asiste a uno.</p>'
+			. '<ol class="evt-prog__talleres">';
+		foreach ( $filas as $fila ) {
+			$html .= '<li class="evt-prog__taller" data-evt-programa-sesion>' . self::session( $c, $fila, 'h4', $comun ? '' : (string) $fila['room'] ) . '</li>';
+		}
+		return $html . '</ol></div></li>';
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+	private static function session( array $c, array $fila, string $titulo, string $sala ): string {
+		$url  = $c['fichas'] > 0 ? EventPostType::entry_url( (int) $c['fichas'], (int) $fila['id'] ) : '';
+		$info = self::info( $fila, $url );
+		return '<div class="evt-prog__sesion' . ( '' !== $info ? ' evt-prog__sesion--info' : '' ) . '">'
+			. '<' . $titulo . ' class="evt-prog__titulo">' . ProgrammeBlock::link( (string) $fila['title'], $url ) . '</' . $titulo . '>'
+			. ( '' !== $sala ? '<p class="evt-ev__sala">' . esc_html( $sala ) . '</p>' : '' )
+			. ProgrammeBlock::people( (int) $c['evento'], $fila, false )
+			. $info . '</div>';
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+	private static function info( array $fila, string $url ): string {
+		$texto = self::text( $fila );
+		if ( '' === $texto ) {
+			return '';
+		}
+		$de = '<span class="screen-reader-text"> de «' . esc_html( (string) $fila['title'] ) . '»</span>';
+		return '<details class="evt-prog__info"><summary>Info' . $de . '</summary><div class="evt-prog__panel">'
+			. '<p class="evt-prog__texto">' . esc_html( wp_trim_words( $texto, self::INFO_WORDS, '…' ) ) . '</p>'
+			. ( '' !== $url ? '<p class="evt-prog__ficha"><a href="' . esc_url( $url ) . '">Abrir la ficha completa' . $de . '</a></p>' : '' )
+			. '</div></details>';
+	}
+
+
+
+
+
+
+
+	private static function text( array $fila ): string {
+		return trim( wp_strip_all_tags( (string) $fila['summary'] ) );
+	}
+
+
+
+
+
+
+
+	private static function room( string $sala ): string {
+		return '' !== $sala ? '<span class="evt-ev__sala">' . esc_html( $sala ) . '</span>' : '';
 	}
 }
 
@@ -32832,33 +33050,129 @@ body .swal2-container { z-index: 100010; }
 	text-transform: uppercase;
 }
 
-/* Las pestañas del programa, cuando hay guion que las monte. */
-.evt-ev__pestanas {
+/* El día con su cuenta al lado: la raya la pone la cabecera y no el título. */
+.evt-prog__cab {
 	display: flex;
 	flex-wrap: wrap;
-	border-bottom: 1px solid var(--evt-borde);
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.25rem 1rem;
+	margin-top: calc(var(--evt-espacio) * 1.2);
+	border-bottom: 2px solid var(--evt-acento);
+}
+
+.evt-prog__cab .evt-ev__dia {
+	margin: 0;
+	border-bottom: 0;
+}
+
+.evt-prog__cuenta {
+	margin: 0 0 0.3rem;
+	font-size: var(--evt-t-menudo);
+}
+
+/* Las pestañas del programa, cuando hay guion que las monte: una tarjeta por
+   día, que en un móvil se apilan. */
+.evt-ev__pestanas {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+	gap: 0.6rem;
+	margin-bottom: 1rem;
 }
 
 .evt-ev__pestanas button {
-	padding: 0.6rem 1.2rem;
-	border: 1px solid transparent;
-	border-bottom: 0;
-	background: var(--evt-suave);
-	color: var(--evt-tinta);
+	padding: 0.75rem 1rem;
+	border: 2px solid var(--evt-borde);
+	border-radius: 0.5rem;
+	background: var(--evt-papel);
+	color: var(--evt-titulos);
 	font: inherit;
-	font-size: var(--evt-t-menudo);
+	font-weight: 700;
+	text-align: start;
 	cursor: pointer;
 }
 
 .evt-ev__pestanas [aria-selected="true"] {
-	border-color: var(--evt-borde);
+	border-color: var(--evt-acento);
+	background: var(--evt-suave);
+	color: var(--evt-acento);
+}
+
+.evt-ev__programa--pestanas .evt-prog__cab {
+	margin-top: 0;
+}
+
+/* La barra del programa: filtrar por tipo, plegar o desplegar las
+   descripciones y buscar. La enseña el guion, que es quien la mueve. */
+.evt-prog__barra {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-bottom: 1rem;
+	padding: 0.9rem 1rem;
+	border: 1px solid var(--evt-borde);
+	border-radius: 0.5rem;
+	background: var(--evt-suave);
+}
+
+.evt-prog__botones {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+
+.evt-prog__boton {
+	padding: 0.35rem 0.75rem;
+	border: 1px solid var(--evt-borde);
+	border-radius: 0.375rem;
 	background: var(--evt-papel);
 	color: var(--evt-titulos);
+	font: inherit;
+	font-size: 0.8125rem;
+	cursor: pointer;
+}
+
+/* El pulsado, como la pestaña elegida: el acento en el borde y en la letra.
+   No se rellena con él: el color de letra de la cabecera está pensado para
+   su imagen de fondo y puede no leerse encima del acento. */
+.evt-prog__boton[aria-pressed="true"] {
+	border-color: var(--evt-acento);
+	box-shadow: inset 0 0 0 1px var(--evt-acento);
+	color: var(--evt-acento);
 	font-weight: 700;
 }
 
-.evt-ev__programa--pestanas .evt-ev__dia-panel {
-	padding: 1rem 0;
+.evt-prog__buscar {
+	flex: 1 1 100%;
+	margin: 0;
+}
+
+.evt-prog__buscar input {
+	width: 100%;
+	padding: 0.5rem 0.75rem;
+	border: 1px solid var(--evt-borde);
+	border-radius: 0.375rem;
+	background: var(--evt-papel);
+	color: var(--evt-titulos);
+	font: inherit;
+	font-size: var(--evt-t-menudo);
+}
+
+.evt-prog__vacio {
+	margin: 1rem 0;
+	padding: 1.5rem 1rem;
+	border: 1px solid var(--evt-borde);
+	border-radius: 0.5rem;
+	background: var(--evt-suave);
+	text-align: center;
+}
+
+/* Lo que el guion esconde —una franja filtrada, la barra sin guion— se va de
+   verdad: las filas tienen su `display` y le ganarían al atributo. */
+.evt-ev__programa [hidden] {
+	display: none !important;
 }
 
 /* El acordeón: un `<details>` por día, sin guion. */
@@ -32894,16 +33208,16 @@ body .swal2-container { z-index: 100010; }
 	text-transform: none;
 }
 
-/* Cada hueco del programa: tipo, qué y cuándo, en tres columnas, y el color
-   del tipo en las tres, como siempre. */
+/* Cada franja del programa (ADR-0064): la hora delante, que es por donde se
+   busca, y al lado qué es, dónde y quién. El color del tipo se queda en su
+   rótulo. */
 .evt-ev__hueco {
 	--evt-tipo-color: var(--evt-tinta);
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
-	gap: 0 2rem;
-	padding: 1.6rem 0;
-	border-bottom: 2px solid var(--evt-raya);
-	color: var(--evt-tipo-color);
+	grid-template-columns: 8.5rem minmax(0, 1fr);
+	gap: 0.3rem 1.5rem;
+	padding: 1.25rem 0;
+	border-bottom: 1px solid var(--evt-raya);
 }
 
 .evt-ev__hueco--conferencia,
@@ -32911,7 +33225,8 @@ body .swal2-container { z-index: 100010; }
 	--evt-tipo-color: var(--evt-tipo-charla);
 }
 
-.evt-ev__hueco--practicas {
+.evt-ev__hueco--practicas,
+.evt-ev__hueco--mesa {
 	--evt-tipo-color: var(--evt-tipo-practica);
 }
 
@@ -32926,41 +33241,184 @@ body .swal2-container { z-index: 100010; }
 	--evt-tipo-color: var(--evt-tipo-protocolo);
 }
 
-.evt-ev__hueco h3,
 .evt-ev__actividad h3 {
 	margin: 0 0 0.4rem;
 	font-size: 1.1rem;
 }
 
-.evt-ev__hueco h3 {
-	color: inherit;
-	font-family: var(--evt-tipo-texto);
-	font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+.evt-ev__hora {
+	color: var(--evt-acento);
+	font-size: 1.0625rem;
 	font-weight: 700;
-}
-
-.evt-ev__hueco .evt-ev__que {
-	color: var(--evt-tinta);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
 
 .evt-ev__hueco .evt-ev__tipo {
-	margin: 0;
-	font-size: 1.3rem;
-	letter-spacing: 0;
-	text-transform: none;
+	display: block;
+	margin: 0 0 0.25rem;
+	color: var(--evt-tipo-color);
+	font-size: 0.75rem;
+	letter-spacing: 0.06em;
 	opacity: 1;
 }
 
 .evt-ev__hueco .evt-ev__sala {
-	display: block;
+	margin: 0;
 	color: var(--evt-tinta);
+	font-size: 0.75rem;
+	letter-spacing: 0;
+	opacity: 1;
+}
+
+.evt-ev__hueco .evt-ev__tipo .evt-ev__sala::before {
+	content: "·";
+	margin-inline: 0.4em;
+}
+
+.evt-ev__hueco h3 {
+	margin: 0;
+	color: var(--evt-titulos);
+	font-family: var(--evt-tipo-texto);
+	font-size: 1.125rem;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+/* Quién: en una línea, que el nombre no es lo que se busca primero. */
+.evt-ev__hueco .evt-ev__gente {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.35rem;
+	margin-top: 0.2rem;
 	font-size: var(--evt-t-menudo);
 }
 
-.evt-ev__hora {
+.evt-ev__hueco .evt-ev__gente li {
+	margin: 0;
+}
+
+.evt-ev__hueco .evt-ev__gente li:not(:last-child)::after {
+	content: ",";
+}
+
+/* «Info»: la descripción, plegada. El botón va arriba a la derecha, a la
+   altura del título, y lo que abre ocupa todo el ancho. */
+.evt-prog__sesion {
+	position: relative;
+}
+
+.evt-prog__sesion--info {
+	padding-inline-end: 5.25rem;
+}
+
+.evt-prog__info > summary {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-end: 0;
+	padding: 0.2rem 0.6rem;
+	border: 1px solid var(--evt-borde);
+	border-radius: 0.3rem;
+	background: var(--evt-papel);
+	color: var(--evt-acento);
+	font-size: 0.75rem;
+	font-weight: 600;
+	list-style: none;
+	cursor: pointer;
+}
+
+.evt-prog__info > summary::-webkit-details-marker {
+	display: none;
+}
+
+.evt-prog__info > summary::before {
+	content: "+ ";
+}
+
+.evt-prog__info[open] > summary::before {
+	content: "− ";
+}
+
+.evt-prog__panel {
+	margin: 0.6rem -5.25rem 0 0;
+	padding: 0.75rem 0.9rem;
+	border: 1px solid var(--evt-borde);
+	border-radius: 0.375rem;
+	background: var(--evt-suave);
 	font-size: var(--evt-t-menudo);
+	line-height: 1.55;
+}
+
+.evt-prog__panel p {
+	margin: 0;
+}
+
+.evt-prog__panel .evt-prog__ficha {
+	margin-top: 0.5rem;
+	padding-top: 0.4rem;
+	border-top: 1px solid var(--evt-borde);
+	font-weight: 600;
+	text-align: end;
+}
+
+/* Los talleres que van a la vez: una sola franja, y dentro su lista, colgada
+   de una raya del color de los talleres. */
+.evt-prog__etiqueta {
+	display: inline-block;
+	padding: 0.1rem 0.5rem;
+	border-radius: 0.25rem;
+	background: color-mix(in srgb, var(--evt-tipo-taller) 12%, transparent);
+}
+
+.evt-prog__nota {
+	margin: 0.15rem 0 0;
+	font-size: var(--evt-t-menudo);
+}
+
+.evt-prog__talleres {
+	display: grid;
+	gap: 0.5rem;
+	margin: 0.9rem 0 0;
+	padding: 0 0 0 1rem;
+	border-inline-start: 3px solid var(--evt-tipo-taller);
+	list-style: none;
+	counter-reset: evt-taller;
+}
+
+.evt-prog__taller {
+	padding: 0.6rem 0.9rem;
+	border: 1px solid var(--evt-borde);
+	border-radius: 0.375rem;
+	background: var(--evt-suave);
+	counter-increment: evt-taller;
+}
+
+.evt-prog__taller h4 {
+	margin: 0;
+	color: var(--evt-titulos);
+	font-family: var(--evt-tipo-texto);
+	font-size: 0.9375rem;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.evt-prog__taller h4::before {
+	content: counter(evt-taller) ". ";
+	color: var(--evt-tipo-taller);
 	font-weight: 700;
-	font-variant-numeric: tabular-nums;
+}
+
+.evt-prog__taller h4 a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.evt-prog__taller .evt-prog__info > summary {
+	color: var(--evt-tipo-taller);
+}
+
+.evt-prog__taller .evt-prog__panel {
+	background: var(--evt-papel);
 }
 
 .evt-ev__actividades {
@@ -33007,7 +33465,31 @@ body .swal2-container { z-index: 100010; }
 @media (max-width: 600px) {
 	.evt-ev__hueco {
 		grid-template-columns: minmax(0, 1fr);
-		gap: 0.3rem;
+	}
+
+	.evt-ev__hora {
+		justify-self: start;
+		padding: 0.1rem 0.6rem;
+		border-radius: 0.25rem;
+		background: var(--evt-suave);
+	}
+
+	.evt-prog__sesion--info {
+		padding-inline-end: 0;
+	}
+
+	.evt-prog__info > summary {
+		position: static;
+		display: inline-block;
+		margin-top: 0.4rem;
+	}
+
+	.evt-prog__panel {
+		margin-inline-end: 0;
+	}
+
+	.evt-prog__talleres {
+		padding-left: 0.6rem;
 	}
 }
 
@@ -35614,14 +36096,106 @@ body .swal2-container { z-index: 100010; }
 }() );
 ',
   'js/evt-evento.js' => '/*
- * evt-evento.js — las pestañas del programa en la página pública de un evento.
+ * evt-evento.js — el programa en la página pública de un evento.
  *
  * Sin guion, los días salen uno debajo de otro y se leen igual. Con él, cada
  * panel `.evt-ev__dia-panel` es una pestaña con el rótulo de su `<h2>`, y las
  * flechas, Inicio y Fin se mueven entre ellas como manda el patrón de pestañas
  * de WAI-ARIA.
+ *
+ * La barra del programa —filtrar por tipo, plegar o desplegar las descripciones
+ * y buscar— viene oculta del servidor: aquí se enseña y se mueve. Lo que no
+ * casa se esconde, y cada día vuelve a contar lo que le queda a la vista.
  */
 ( function () {
+	document.querySelectorAll( \'[data-evt-programa]\' ).forEach( function ( caja ) {
+		var barra = caja.querySelector( \'[data-evt-programa-barra]\' );
+		if ( ! barra ) {
+			return;
+		}
+		var buscar = barra.querySelector( \'[data-evt-programa-buscar]\' );
+		var tipo = \'\';
+
+		// «sesión» y «sesion» son la misma búsqueda.
+		function llano( texto ) {
+			return texto.normalize( \'NFD\' ).replace( /[\\u0300-\\u036f]/g, \'\' ).toLowerCase();
+		}
+
+		function pulsa( atributo, valor ) {
+			barra.querySelectorAll( \'[\' + atributo + \']\' ).forEach( function ( boton ) {
+				boton.setAttribute( \'aria-pressed\', boton.getAttribute( atributo ) === valor ? \'true\' : \'false\' );
+			} );
+		}
+
+		// Se busca en el título y en quién la da, no en la descripción.
+		function casa( sesion, que ) {
+			var donde = \'\';
+			sesion.querySelectorAll( \'.evt-prog__titulo, .evt-ev__gente\' ).forEach( function ( trozo ) {
+				donde += \' \' + trozo.textContent;
+			} );
+			return llano( donde ).indexOf( que ) >= 0;
+		}
+
+		function filtra() {
+			var que = buscar ? llano( buscar.value.trim() ) : \'\';
+			caja.querySelectorAll( \'.evt-ev__dia-panel\' ).forEach( function ( panel ) {
+				var franjas = 0;
+				var sesiones = 0;
+				panel.querySelectorAll( \'[data-evt-programa-franja]\' ).forEach( function ( franja ) {
+					var deTipo = ! tipo || franja.getAttribute( \'data-evt-tipo\' ) === tipo;
+					var vistas = 0;
+					franja.querySelectorAll( \'[data-evt-programa-sesion]\' ).forEach( function ( sesion ) {
+						sesion.hidden = ! deTipo || ( \'\' !== que && ! casa( sesion, que ) );
+						vistas += sesion.hidden ? 0 : 1;
+					} );
+					franja.hidden = 0 === vistas;
+					franjas += vistas ? 1 : 0;
+					sesiones += vistas;
+				} );
+				var cuenta = panel.querySelector( \'[data-evt-programa-cuenta]\' );
+				var vacio = panel.querySelector( \'[data-evt-programa-vacio]\' );
+				if ( cuenta ) {
+					cuenta.textContent = ( 1 === franjas ? \'1 franja horaria\' : franjas + \' franjas horarias\' ) +
+						\' · \' + ( 1 === sesiones ? \'1 sesión\' : sesiones + \' sesiones\' );
+				}
+				if ( vacio ) {
+					vacio.hidden = franjas > 0;
+				}
+			} );
+		}
+
+		caja.addEventListener( \'click\', function ( e ) {
+			var boton = e.target.closest( \'button\' );
+			if ( ! boton ) {
+				return;
+			}
+			if ( boton.hasAttribute( \'data-evt-detalles\' ) ) {
+				var abrir = \'1\' === boton.getAttribute( \'data-evt-detalles\' );
+				caja.querySelectorAll( \'.evt-prog__info\' ).forEach( function ( info ) {
+					info.open = abrir;
+				} );
+				pulsa( \'data-evt-detalles\', abrir ? \'1\' : \'0\' );
+				return;
+			}
+			if ( boton.hasAttribute( \'data-evt-filtro\' ) ) {
+				tipo = boton.getAttribute( \'data-evt-filtro\' );
+			} else if ( boton.hasAttribute( \'data-evt-programa-todo\' ) ) {
+				tipo = \'\';
+				if ( buscar ) {
+					buscar.value = \'\';
+				}
+			} else {
+				return;
+			}
+			pulsa( \'data-evt-filtro\', tipo );
+			filtra();
+		} );
+		if ( buscar ) {
+			buscar.addEventListener( \'input\', filtra );
+		}
+		barra.hidden = false;
+	} );
+
 	document.querySelectorAll( \'[data-evt-pestanas]\' ).forEach( function ( caja, n ) {
 		var paneles = Array.prototype.slice.call( caja.querySelectorAll( \':scope > .evt-ev__dia-panel\' ) );
 		if ( paneles.length < 2 ) {

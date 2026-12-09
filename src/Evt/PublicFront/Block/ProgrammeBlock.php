@@ -13,7 +13,6 @@ use Evt\Meta\ProgrammeMetaKeys;
 use Evt\PostType\ActivityPostType;
 use Evt\PostType\EventPostType;
 use Evt\PostType\SpeakerPostType;
-use Evt\PublicFront\Assets;
 use Evt\PublicFront\ContactMap;
 use Evt\PublicFront\Programme;
 
@@ -24,7 +23,7 @@ use Evt\PublicFront\Programme;
  * aquí es el tipo de sección el que decide:
  *
  * - `ponentes`: la lista de ponentes, y la ficha de uno;
- * - `programa`: la parrilla, por día y por sede;
+ * - `programa`: la parrilla, por día y por sede, que pinta {@see ProgrammeGrid};
  * - `actividades`: las actividades con su descripción, y la ficha de una;
  * - `multimedia`: las actividades que tienen vídeo, con el vídeo;
  * - `contacto`: dónde, teléfono y correo, en tres columnas.
@@ -91,7 +90,7 @@ final class ProgrammeBlock {
 				// Incrustado, el PDF es el programa: la parrilla no sale, que
 				// sería contarlo dos veces y con dos formas distintas.
 				$visor = self::viewer( $evento );
-				return self::download( $evento ) . ( '' !== $visor ? $visor : self::grid( $evento ) );
+				return self::download( $evento ) . ( '' !== $visor ? $visor : ProgrammeGrid::html( $evento ) );
 			case 'contacto':
 				return self::contact( $pagina );
 			case 'actividades':
@@ -229,80 +228,6 @@ final class ProgrammeBlock {
 	}
 
 	/**
-	 * The parrilla: one panel per day and sede, in tabs or in an accordion.
-	 *
-	 * Como hoy: una pestaña por día y sede, o un desplegable si el evento eligió
-	 * acordeón. Sin guion las pestañas son los días uno debajo de otro, que se
-	 * leen igual; el acordeón es `<details>` y no necesita ninguno.
-	 *
-	 * Lo que no tiene fecha no sale: hoy no hay pestaña donde ponerlo.
-	 *
-	 * La clase `programa-estandar` es la que tenía la parrilla del sistema
-	 * anterior. El CSS a medida de los eventos que escribieron su programa a
-	 * mano la esconde, y tiene que seguir haciéndolo.
-	 *
-	 * @param int $evento Event.
-	 * @return string
-	 */
-	private static function grid( int $evento ): string {
-		$dias = array_filter(
-			self::published_grid( Programme::grid( $evento ) ),
-			static function ( array $dia ): bool {
-				return '' !== (string) $dia['date'];
-			}
-		);
-		if ( array() === $dias ) {
-			return '';
-		}
-		$fichas     = self::section( $evento, 'actividades' );
-		$acordeon   = EventMetaKeys::LAYOUT_ACCORDION === (string) get_post_meta( $evento, EventMetaKeys::PROGRAMME_LAYOUT, true );
-		$primero    = true;
-		$contenedor = $acordeon ? 'evt-ev__programa evt-ev__programa--acordeon' : 'evt-ev__programa';
-
-		ob_start();
-		?>
-		<div class="<?php echo esc_attr( $contenedor . ' programa-estandar' ); ?>"<?php echo $acordeon ? '' : ' data-evt-pestanas'; ?>>
-		<?php
-		foreach ( $dias as $dia ) {
-			foreach ( (array) $dia['venues'] as $sede ) {
-				$rotulo = implode( ' – ', array_filter( array( (string) $sede['venue'], DateRange::of( (string) $dia['date'], (string) $dia['date'] ) ) ) );
-				?>
-				<?php if ( $acordeon ) : ?>
-					<details class="evt-ev__dia-panel" name="evt-programa"<?php echo $primero ? ' open' : ''; ?>>
-						<summary class="evt-ev__dia"><?php echo esc_html( $rotulo ); ?></summary>
-				<?php else : ?>
-					<section class="evt-ev__dia-panel">
-						<h2 class="evt-ev__dia"><?php echo esc_html( $rotulo ); ?></h2>
-				<?php endif; ?>
-				<ol class="evt-ev__parrilla">
-					<?php foreach ( (array) $sede['rows'] as $fila ) : ?>
-						<li class="<?php echo esc_attr( 'evt-ev__hueco evt-ev__hueco--' . sanitize_html_class( (string) $fila['kind'] ) ); ?>">
-							<span class="evt-ev__tipo">
-								<?php echo esc_html( (string) $fila['kind_label'] ); ?>
-								<?php if ( '' !== (string) $fila['room'] ) : ?>
-									<span class="evt-ev__sala"><?php echo esc_html( (string) $fila['room'] ); ?></span>
-								<?php endif; ?>
-							</span>
-							<div class="evt-ev__que">
-								<h3><?php echo self::link( (string) $fila['title'], $fichas > 0 ? EventPostType::entry_url( $fichas, (int) $fila['id'] ) : '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?></h3>
-								<?php echo self::people( $evento, $fila, false ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
-							</div>
-							<span class="evt-ev__hora"><?php echo esc_html( self::hours( $fila ) ); ?></span>
-						</li>
-					<?php endforeach; ?>
-				</ol>
-				<?php echo $acordeon ? '</details>' : '</section>'; ?>
-				<?php
-				$primero = false;
-			}
-		}
-		?>
-		</div>
-		<?php
-		return (string) ob_get_clean() . ( $acordeon ? '' : self::tabs_script() );
-	}
-
-	/**
 	 * The contact details: where, phone and e-mail, each in its column.
 	 *
 	 * Tres columnas con su icono, como hoy. La que no tiene dato no sale.
@@ -413,19 +338,6 @@ final class ProgrammeBlock {
 
 		return '<object class="evt-ev__visor" data="' . esc_url( $url . '#view=FitH' ) . '" type="application/pdf" aria-label="Programa del evento, en PDF">'
 			. $dentro . '</object>';
-	}
-
-	/**
-	 * The few lines that turn the day panels into tabs.
-	 *
-	 * En línea y no encolado: el documento de la página del evento lo escribimos
-	 * nosotros entero, y la hoja ya va igual. Con un solo panel no hay pestañas.
-	 *
-	 * @return string
-	 */
-	private static function tabs_script(): string {
-		$js = Assets::contents( 'js/evt-evento.js' );
-		return '' !== $js ? '<script>' . $js . '</script>' : '';
 	}
 
 	/**
@@ -552,7 +464,7 @@ final class ProgrammeBlock {
 	 * @param string $tipo   Section type.
 	 * @return int 0 when there is none.
 	 */
-	private static function section( int $evento, string $tipo ): int {
+	public static function section( int $evento, string $tipo ): int {
 		if ( ! isset( self::$sections[ $evento ] ) ) {
 			self::$sections[ $evento ] = array();
 			$hijas                     = get_posts(
@@ -597,37 +509,6 @@ final class ProgrammeBlock {
 	}
 
 	/**
-	 * The parrilla without anything that is not published.
-	 *
-	 * @param array<int, array<string, mixed>> $dias Grid from Programme::grid().
-	 * @return array<int, array<string, mixed>>
-	 */
-	private static function published_grid( array $dias ): array {
-		$out = array();
-		foreach ( $dias as $dia ) {
-			$sedes = array();
-			foreach ( (array) $dia['venues'] as $sede ) {
-				$sede['rows'] = array_values(
-					array_filter(
-						(array) $sede['rows'],
-						static function ( array $fila ): bool {
-							return 'publish' === get_post_status( (int) $fila['id'] );
-						}
-					)
-				);
-				if ( array() !== $sede['rows'] ) {
-					$sedes[] = $sede;
-				}
-			}
-			if ( array() !== $sedes ) {
-				$dia['venues'] = $sedes;
-				$out[]         = $dia;
-			}
-		}
-		return $out;
-	}
-
-	/**
 	 * A person's photo, or a neutral silhouette when there is none.
 	 *
 	 * @param int    $id  Speaker.
@@ -649,7 +530,7 @@ final class ProgrammeBlock {
 	 * @param string $url   URL, '' for none.
 	 * @return string
 	 */
-	private static function link( string $texto, string $url ): string {
+	public static function link( string $texto, string $url ): string {
 		return '' !== $url ? '<a href="' . esc_url( $url ) . '">' . esc_html( $texto ) . '</a>' : esc_html( $texto );
 	}
 
@@ -672,7 +553,7 @@ final class ProgrammeBlock {
 	 * @param bool                 $con_cargo  Whether to add each role.
 	 * @return string
 	 */
-	private static function people( int $evento, array $fila, bool $con_cargo ): string {
+	public static function people( int $evento, array $fila, bool $con_cargo ): string {
 		$fichas = self::section( $evento, 'ponentes' );
 		$gente  = array();
 		_prime_post_caches( array_map( 'intval', array_keys( (array) $fila['speakers'] ) ), false, false );
@@ -720,7 +601,7 @@ final class ProgrammeBlock {
 	 * @param array<string, mixed> $fila Activity row.
 	 * @return string
 	 */
-	private static function hours( array $fila ): string {
+	public static function hours( array $fila ): string {
 		return implode( '–', array_filter( array( (string) $fila['start'], (string) $fila['end'] ) ) );
 	}
 
