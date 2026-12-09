@@ -465,6 +465,51 @@ class Test_Signup_Return extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Cambiar de taller desde la inscripción: lo que no cabe se dice, y con el plazo cerrado no se cambia.
+	 */
+	public function test_changing_workshops_says_why_when_it_cannot() {
+		$evento = $this->evento();
+		$uno    = $this->taller( $evento, 'Primeros auxilios', '15:00' );
+		$dos    = $this->taller( $evento, 'Primeros auxilios', '16:30' );
+		$this->acting_as( self::factory()->user->create( array( 'user_email' => 'luis@example.org' ) ) );
+		$this->enviar( $evento, $this->datos( array( 'email' => 'luis@example.org' ) ) );
+		$id = (int) Registrations::all( $evento )[0]->ID;
+
+		$this->enviar( $evento, array( SignupForm::FIELD_WORKSHOP => array( (string) $uno, (string) $dos ) ), SignupForm::OP_WORKSHOP );
+		$this->assertSame( 'error', SignupForm::notice()['level'] );
+		$this->assertStringContainsString( 'dos sesiones del mismo taller', (string) SignupForm::notice()['message'] );
+		$this->assertSame( array(), Registrations::workshops_of( $id ) );
+
+		update_post_meta( $evento, RegistrationMetaKeys::WORKSHOP_OPEN, false );
+		$this->enviar( $evento, array( SignupForm::FIELD_WORKSHOP => array( (string) $uno ) ), SignupForm::OP_WORKSHOP );
+		$this->assertSame( 'El plazo para elegir taller está cerrado.', (string) SignupForm::notice()['message'] );
+		$this->assertSame( array(), Registrations::workshops_of( $id ) );
+	}
+
+	/**
+	 * Inscribirse con un taller que se acaba de llenar: la inscripción se guarda y se avisa del taller.
+	 */
+	public function test_signing_up_for_a_workshop_that_just_filled_keeps_the_signup() {
+		$evento = $this->evento();
+		$lleno  = $this->taller( $evento, 'Música', '15:00', 1 );
+		$this->enviar( $evento, $this->datos( array( SignupForm::FIELD_WORKSHOP => array( (string) $lleno ) ) ) );
+
+		$vuelta = $this->enviar(
+			$evento,
+			$this->datos(
+				array(
+					'tax_id'                   => '87654321X',
+					'email'                    => 'otra@example.org',
+					SignupForm::FIELD_WORKSHOP => array( (string) $lleno ),
+				)
+			)
+		);
+		$this->assertCount( 2, Registrations::all( $evento ), 'la inscripción no se pierde por el taller' );
+		$this->assertNotSame( '', $this->query_arg( (string) $vuelta, SignupForm::ARG_SEAT ), 'y la vuelta dice que el taller no pudo ser' );
+		$this->assertSame( 1, Registrations::taken( $evento, $lleno ) );
+	}
+
+	/**
 	 * Lo guardado antes de poder elegir varios —un número— se sigue leyendo.
 	 */
 	public function test_a_single_stored_workshop_still_counts() {
@@ -562,6 +607,10 @@ class Test_Signup_Return extends WP_UnitTestCase {
 
 		$this->enviar( $evento, array( 'email' => 'ana@example.org' ), SignupForm::OP_RESEND );
 		$this->assertCount( 1, $this->correos, 'y no se vuelve a mandar enseguida' );
+
+		// Lo que no es un correo se dice, que eso no descubre a nadie.
+		$this->enviar( $evento, array( 'email' => 'ana arroba example' ), SignupForm::OP_RESEND );
+		$this->assertSame( 'Escriba el correo con el que se inscribió.', (string) SignupForm::notice()['message'] );
 	}
 
 	// ─── con sesión ────────────────────────────────────────────────────────

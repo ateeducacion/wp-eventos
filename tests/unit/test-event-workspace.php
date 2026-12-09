@@ -837,6 +837,61 @@ class Test_Event_Workspace extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Los logos de la portada: cada fila, su imagen y su enlace; lo vaciado, lo que no es imagen y lo que no se pudo subir se caen.
+	 */
+	public function test_the_sponsor_rows_keep_only_the_images() {
+		$admin  = $this->administrator();
+		$evento = $this->event( $admin, array( $this->area() ) );
+		$logo   = $this->adjunto( 'image/png', 'logo.png', $admin );
+		$otro   = $this->adjunto( 'image/png', 'otro.png', $admin );
+		$pdf    = $this->adjunto( 'application/pdf', 'bases.pdf', $admin );
+
+		// La cuarta fila trae un fichero que no llegó a subirse.
+		$_FILES['evt_sponsor_3_file'] = array(
+			'name'     => 'roto.png',
+			'type'     => 'image/png',
+			'tmp_name' => '/no/existe/roto.png',
+			'error'    => 0,
+			'size'     => 10,
+		);
+		$this->submit(
+			$admin,
+			EventWorkspace::PANEL_LOOK,
+			$evento,
+			0,
+			array(
+				'evt_sponsor_rows'    => '5',
+				'evt_sponsor_0_id'    => (string) $logo,
+				'evt_sponsor_url_0'   => 'https://example.org/patrocina',
+				'evt_sponsor_1_id'    => (string) $pdf,
+				'evt_sponsor_2_id'    => (string) $otro,
+				'evt_sponsor_2_clear' => '1',
+				'evt_sponsor_4_id'    => (string) $otro,
+			)
+		);
+		unset( $_FILES['evt_sponsor_3_file'] );
+
+		$this->assertSame(
+			array(
+				array(
+					'id'  => $logo,
+					'url' => 'https://example.org/patrocina',
+				),
+				array(
+					'id'  => $otro,
+					'url' => '',
+				),
+			),
+			json_decode( (string) get_post_meta( $evento, EventMetaKeys::SPONSORS, true ), true )
+		);
+		$this->assertSame( 'aviso', (string) get_transient( 'evt_ws_flash_' . $admin )['tipo'], 'el PDF no es un logo, y se dice' );
+
+		// Sin filas en el envío, los logos se quedan como estaban.
+		$this->submit( $admin, EventWorkspace::PANEL_LOOK, $evento );
+		$this->assertCount( 2, json_decode( (string) get_post_meta( $evento, EventMetaKeys::SPONSORS, true ), true ) );
+	}
+
+	/**
 	 * El banner exige 1920 píxeles y un intento inválido conserva el anterior.
 	 */
 	public function test_the_header_banner_requires_a_minimum_width_of_1920_pixels() {

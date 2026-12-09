@@ -444,11 +444,19 @@ class Test_Event_List extends WP_UnitTestCase {
 		$this->assertSame( 2, $m['pages'] );
 		$this->assertSame( 1, $m['page'] );
 		$this->assertCount( EventList::PAGE_SIZE, $m['rows'] );
+		$html = \Evt\PublicFront\View\EventListView::html( $m );
+		$this->assertStringContainsString( 'Página 1 de 2 · ' . $total . ' eventos', $html );
+		$this->assertStringContainsString( '>Siguiente</a>', $html );
+		$this->assertStringNotContainsString( '>Anterior</a>', $html, 'en la primera no hay a dónde volver' );
 
 		$_GET[ EventList::VAR_PAGE ] = '2';
 		$m                           = EventList::model();
 		$this->assertSame( 2, $m['page'] );
 		$this->assertCount( 2, $m['rows'] );
+		$html = \Evt\PublicFront\View\EventListView::html( $m );
+		$this->assertStringContainsString( 'Página 2 de 2 · ' . $total . ' eventos', $html );
+		$this->assertStringContainsString( '>Anterior</a>', $html );
+		$this->assertStringNotContainsString( '>Siguiente</a>', $html, 'ni en la última, a dónde seguir' );
 
 		// La página siete no existe: se enseña la última, no una pantalla vacía.
 		$_GET[ EventList::VAR_PAGE ] = '7';
