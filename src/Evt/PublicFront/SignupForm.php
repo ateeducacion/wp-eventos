@@ -199,7 +199,20 @@ final class SignupForm {
 
 		// Lo que la ficha ya dice manda sobre lo que llegue en el envío.
 		$raw = array_merge( $raw, Registrations::from_profile() );
-		$v   = Registrations::validate( $event_id, $raw, $respuestas );
+
+		// El evento puede admitir solo unos tipos de centro (ADR-0061). Se dice
+		// antes que nada y con sus palabras: «el centro» a secas, entre los
+		// campos por corregir, no explicaría que no hay nada que corregir.
+		$rechazo = Registrations::centre_refusal( $event_id, is_scalar( $raw['centre'] ?? null ) ? trim( (string) $raw['centre'] ) : '' );
+		if ( '' !== $rechazo ) {
+			self::$notice = array(
+				'level'   => 'error',
+				'message' => $rechazo,
+			);
+			return;
+		}
+
+		$v = Registrations::validate( $event_id, $raw, $respuestas );
 
 		// Los ficheros se comprueban **antes** de crear nada: si una pregunta
 		// obligatoria viene sin documento, o el que viene no pasa la política,

@@ -1219,4 +1219,52 @@ class Test_Centres extends WP_UnitTestCase {
 		$this->assertFalse( $val_empty_array['ok'] );
 		$this->assertContains( 'centre', $val_empty_array['errors'] );
 	}
+
+	/**
+	 * El tipo de cada centro activo sale del catálogo local, si nadie lo ha dicho antes (ADR-0061).
+	 */
+	public function test_the_catalogue_says_the_kind_of_each_active_centre(): void {
+		$centro = static function ( string $codigo, string $nombre, string $tipo, bool $activo ): array {
+			return array(
+				'code'         => $codigo,
+				'name'         => $nombre,
+				'island'       => 'Isla',
+				'municipality' => 'Mun',
+				'type'         => $tipo,
+				'active'       => $activo,
+			);
+		};
+		update_option(
+			CentreCatalogue::OPTION_CATALOGUE,
+			array(
+				'38017731' => $centro( '38017731', 'CIFP En Icod', 'CIFP', true ),
+				'35000011' => $centro( '35000011', 'CEIP José Sánchez', 'CEIP', true ),
+				'35000022' => $centro( '35000022', 'CEO Cerrado', 'CEO', false ),
+			),
+			false
+		);
+
+		$this->assertSame(
+			array(
+				'38017731' => 'CIFP',
+				'35000011' => 'CEIP',
+			),
+			CentreCatalog::provide_types( array() )
+		);
+		$this->assertSame( array( '00000001' => 'IES' ), CentreCatalog::provide_types( array( '00000001' => 'IES' ) ), 'quien contestó antes manda' );
+
+		CentreCatalog::register();
+		$this->assertSame( array( 'CEIP', 'CIFP' ), Registrations::centre_type_options(), 'solo los de los centros activos, en orden' );
+	}
+
+	/**
+	 * Los tipos admitidos se guardan como una lista limpia, venga una lista o un texto.
+	 */
+	public function test_the_kinds_admitted_are_kept_clean(): void {
+		$sanear = array( \Evt\Meta\RegistrationMetaRegistration::class, 'sanitize_centre_types' );
+
+		$this->assertSame( 'CEIP,CEO', $sanear( ' CEIP , CEO,,CEIP ' ) );
+		$this->assertSame( 'CEIP,C E O', $sanear( array( 'CEIP', array( 'x' ), 'C,E,O', '' ) ), 'la coma separa: dentro de un tipo no cabe' );
+		$this->assertSame( '', $sanear( null ) );
+	}
 }

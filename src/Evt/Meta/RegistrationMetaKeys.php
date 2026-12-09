@@ -219,6 +219,14 @@ final class RegistrationMetaKeys {
 	public const WORKSHOP_ONE_DAY = 'evt_workshop_one_day';
 
 	/**
+	 * The kinds of centre that may sign up, as the catalogue names them (ADR-0061).
+	 *
+	 * Separados por comas —«CEIP,CEO»—; vacío, cualquier centro. Los tipos
+	 * no son una lista cerrada de aquí: son los que traiga el catálogo.
+	 */
+	public const SIGNUP_CENTRE_TYPES = 'evt_signup_centre_types';
+
+	/**
 	 * The attendance checkpoints of the event, as JSON (ADR-0053).
 	 *
 	 * Una lista de `{"id","label","token","open"}`: «Entrada», «Mediodía»,
@@ -283,6 +291,7 @@ final class RegistrationMetaKeys {
 			self::WORKSHOP_WHERE,
 			self::WORKSHOP_VIEW,
 			self::WORKSHOP_ONE_DAY,
+			self::SIGNUP_CENTRE_TYPES,
 			self::ATTENDANCE_POINTS,
 			self::CONSENT_PRIVACY,
 			self::CONSENT_IMAGE,

@@ -12,6 +12,7 @@ use Evt\Domain\SignupQuestions;
 use Evt\Domain\WorkshopChoice;
 use Evt\Meta\ProgrammeMetaKeys;
 use Evt\Meta\RegistrationMetaKeys;
+use Evt\Meta\RegistrationMetaRegistration;
 use Evt\PostType\RegistrationPostType;
 
 /**
@@ -948,7 +949,7 @@ final class Registrations {
 	 * @return array{ok:bool, errors:string[], core:array<string, mixed>, answers:array<string, mixed>}
 	 */
 	public static function validate( int $event_id, array $raw, array $answers ): array {
-		$nucleo     = RegistrationInput::core( $raw, self::centres() );
+		$nucleo     = RegistrationInput::core( $raw, self::centres( $event_id ) );
 		$preguntas  = self::questions( $event_id );
 		$contestado = SignupQuestions::answers( $preguntas, $answers );
 
@@ -967,9 +968,14 @@ final class Registrations {
 	 * mediante el filtro `evt_centres`, cuyo contrato exige un mapa asociativo
 	 * de código oficial de 8 dígitos a denominación.
 	 *
+	 * Con un evento que solo admite unos tipos de centro (ADR-0061), quedan
+	 * los de esos tipos. Sin evento, el catálogo entero: es el que usa la
+	 * organización, que puede inscribir a quien haga falta.
+	 *
+	 * @param int $event_id Event whose signup form asks; 0 for the whole catalogue.
 	 * @return array<string, string> Map of 8-digit code => name.
 	 */
-	public static function centres(): array {
+	public static function centres( int $event_id = 0 ): array {
 		/**
 		 * Filter the catalogue of centres.
 		 *
@@ -990,6 +996,99 @@ final class Registrations {
 				$out[ $codigo ] = $denominacion;
 			}
 		}
+
+		$tipos = $event_id > 0 ? self::centre_types( $event_id ) : array();
+		if ( array() === $tipos ) {
+			return $out;
+		}
+		// Un centro del que nadie dice el tipo no es de ninguno de los admitidos.
+		$de_tipo = self::centre_type_map();
+		foreach ( array_keys( $out ) as $codigo ) {
+			if ( ! in_array( $de_tipo[ $codigo ] ?? '', $tipos, true ) ) {
+				unset( $out[ $codigo ] );
+			}
+		}
 		return $out;
+	}
+
+	/**
+	 * What kind of centre each one is: «CEIP», «IES»…
+	 *
+	 * Se pregunta con el filtro `evt_centre_types`, igual que el catálogo:
+	 * quien da los centros es quien sabe de qué tipo son.
+	 *
+	 * @return array<string, string> Map of centre code => kind, without the blank ones.
+	 */
+	private static function centre_type_map(): array {
+		/**
+		 * Filter the kind of each centre of the catalogue.
+		 *
+		 * @param array<string, string> $types Map of 8-digit code => kind.
+		 */
+		$tipos = apply_filters( 'evt_centre_types', array() );
+		$out   = array();
+		foreach ( is_array( $tipos ) ? $tipos : array() as $codigo => $tipo ) {
+			// Igual que se guardan en el evento: sin comas, que es lo que los separa.
+			$tipo = is_scalar( $tipo ) ? trim( str_replace( ',', ' ', sanitize_text_field( (string) $tipo ) ) ) : '';
+			if ( '' !== $tipo ) {
+				$out[ trim( (string) $codigo ) ] = $tipo;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The kinds an event can choose from: those of the centres on offer, in alphabetical order.
+	 *
+	 * @return string[]
+	 */
+	public static function centre_type_options(): array {
+		$tipos = array_values( array_unique( array_intersect_key( self::centre_type_map(), self::centres() ) ) );
+		sort( $tipos );
+		return $tipos;
+	}
+
+	/**
+	 * The kinds of centre an event admits; none means any (ADR-0061).
+	 *
+	 * @param int $event_id Event post ID.
+	 * @return string[]
+	 */
+	public static function centre_types( int $event_id ): array {
+		$tipos = RegistrationMetaRegistration::sanitize_centre_types( get_post_meta( $event_id, RegistrationMetaKeys::SIGNUP_CENTRE_TYPES, true ) );
+		return '' === $tipos ? array() : explode( ',', $tipos );
+	}
+
+	/**
+	 * «Este evento es solo para centros de tipo CEIP y CEO.», or nothing when any centre may come.
+	 *
+	 * @param int $event_id Event post ID.
+	 * @return string
+	 */
+	public static function centre_types_text( int $event_id ): string {
+		$tipos = self::centre_types( $event_id );
+		if ( array() === $tipos ) {
+			return '';
+		}
+		$ultimo = array_pop( $tipos );
+		return 'Este evento es solo para centros de tipo ' . ( array() === $tipos ? $ultimo : implode( ', ', $tipos ) . ' y ' . $ultimo ) . '.';
+	}
+
+	/**
+	 * Why a centre of the catalogue cannot sign up for this event; '' when it can.
+	 *
+	 * Solo contesta por los centros que el catálogo conoce: un código que no
+	 * es de ningún centro es otro error, y lo dice la validación de siempre.
+	 *
+	 * @param int    $event_id Event post ID.
+	 * @param string $code     Centre code.
+	 * @return string
+	 */
+	public static function centre_refusal( int $event_id, string $code ): string {
+		$todos = self::centres();
+		if ( ! isset( $todos[ $code ] ) || isset( self::centres( $event_id )[ $code ] ) ) {
+			return '';
+		}
+		return self::centre_types_text( $event_id ) . ' El centro ' . $todos[ $code ] . ' no lo es, así que no puede inscribirse.';
 	}
 }
