@@ -183,7 +183,7 @@ final class EventAppearancePanel {
 			'evt_header_bg_image',
 			'Fondo de la cabecera',
 			self::image_of( (int) ( $medios['header_bg'] ?? 0 ) ),
-			'Detrás del título en todas las páginas del evento, sobre el color de fondo.',
+			'Detrás del título en todas las páginas del evento, sobre el color de fondo. En las secciones ocupa el sitio de su imagen, que deja de salir en la cabecera.',
 			$subir
 		);
 		$logos         = self::sponsors( (array) ( $medios['sponsors'] ?? array() ), $subir );

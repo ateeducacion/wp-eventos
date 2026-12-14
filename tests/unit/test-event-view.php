@@ -513,6 +513,27 @@ class Test_Event_View extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Con fondo de cabecera, la sección no pone su ilustración encima.
+	 *
+	 * El fondo ya es el dibujo de la cabecera en todas las páginas; la imagen
+	 * de la tarjeta, a la derecha del título, quedaba suelta sobre él.
+	 */
+	public function test_a_section_header_drops_its_illustration_over_a_header_background() {
+		$area    = $this->area( 'Innovación' );
+		$evento  = $this->evento_con_aspecto( $this->administrator(), $area );
+		$seccion = $this->event_page( $evento, 'programa', array( 'post_title' => 'Programa' ) );
+		$dibujo  = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg', $seccion );
+		set_post_thumbnail( $seccion, $dibujo );
+		update_post_meta( $evento, EventMetaKeys::HEADER_BG_IMAGE_ID, $dibujo );
+
+		$this->acting_as( 0 );
+		$interna = EventChrome::cover( EventView::model( $seccion ) );
+
+		$this->assertStringNotContainsString( 'evt-ev__dibujo', $interna );
+		$this->assertStringContainsString( 'Consulta el programa oficial.', $interna, 'la entradilla se queda' );
+	}
+
+	/**
 	 * El acento y el fondo de la cabecera son tokens, como los colores.
 	 */
 	public function test_the_accent_and_the_header_background_are_tokens() {

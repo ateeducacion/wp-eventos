@@ -6,7 +6,7 @@
  * Priority: 15
  *
  * @package Evt
- * @version 0.3.1
+ * @version 0.3.2
  */
 
 // phpcs:disable
@@ -21690,7 +21690,7 @@ final class EventAppearancePanel {
 			'evt_header_bg_image',
 			'Fondo de la cabecera',
 			self::image_of( (int) ( $medios['header_bg'] ?? 0 ) ),
-			'Detrás del título en todas las páginas del evento, sobre el color de fondo.',
+			'Detrás del título en todas las páginas del evento, sobre el color de fondo. En las secciones ocupa el sitio de su imagen, que deja de salir en la cabecera.',
 			$subir
 		);
 		$logos         = self::sponsors( (array) ( $medios['sponsors'] ?? array() ), $subir );
@@ -27368,8 +27368,10 @@ final class EventView {
 			'cards'        => $is_root ? self::cards( $event_id ) : array(),
 
 
+
+
 			'intro'        => $is_root ? '' : self::section_intro( $post_id ),
-			'illustration' => $is_root ? '' : self::card_image( $post_id, (string) get_post_meta( $post_id, EventMetaKeys::SECTION_TYPE, true ), 'medium_large' ),
+			'illustration' => $is_root || '' !== (string) $look['header_bg_image'] ? '' : self::card_image( $post_id, (string) get_post_meta( $post_id, EventMetaKeys::SECTION_TYPE, true ), 'medium_large' ),
 			'content'      => $content,
 			'description'  => self::description( $post_id, $event_id ),
 			'image'        => '' !== (string) $look['poster_full'] ? (string) $look['poster_full'] : (string) get_the_post_thumbnail_url( $post_id, 'large' ),
