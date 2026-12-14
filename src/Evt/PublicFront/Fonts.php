@@ -26,7 +26,7 @@ final class Fonts {
 	/**
 	 * Pinned Fontsource version.
 	 */
-	public const VERSION = '5.3.0';
+	public const VERSION = '5.3.1';
 
 	/**
 	 * Package of each slug and the SRI of each weight it ships.
