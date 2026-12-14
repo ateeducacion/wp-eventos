@@ -504,9 +504,11 @@ final class EventView {
 			'nav'          => self::nav( $event_id, $post_id ),
 			'cards'        => $is_root ? self::cards( $event_id ) : array(),
 			// La ilustración grande a la derecha del título de una sección: la
-			// misma imagen que su tarjeta en la portada.
+			// misma imagen que su tarjeta en la portada. Con fondo de cabecera
+			// no sale: el fondo ya es el dibujo de la cabecera, y la ilustración
+			// quedaba suelta encima de él.
 			'intro'        => $is_root ? '' : self::section_intro( $post_id ),
-			'illustration' => $is_root ? '' : self::card_image( $post_id, (string) get_post_meta( $post_id, EventMetaKeys::SECTION_TYPE, true ), 'medium_large' ),
+			'illustration' => $is_root || '' !== (string) $look['header_bg_image'] ? '' : self::card_image( $post_id, (string) get_post_meta( $post_id, EventMetaKeys::SECTION_TYPE, true ), 'medium_large' ),
 			'content'      => $content,
 			'description'  => self::description( $post_id, $event_id ),
 			'image'        => '' !== (string) $look['poster_full'] ? (string) $look['poster_full'] : (string) get_the_post_thumbnail_url( $post_id, 'large' ),

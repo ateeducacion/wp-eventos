@@ -8,6 +8,12 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el subsitio `eventos` se hace después.
 
+## [0.3.2] — 2026-12-14
+
+### Corregido
+
+- **Página pública: con «Fondo de la cabecera», la cabecera de una sección deja de pintar su imagen encima.** La imagen de la tarjeta de cada sección —la que sale a la derecha del título— quedaba suelta sobre el fondo, en el ordenador y en el móvil. Con fondo de cabecera, en las secciones manda el fondo; sin él, todo sigue como estaba. La tarjeta de la portada conserva su imagen
+
 ## [0.3.1] — 2026-12-09
 
 ### Añadido
