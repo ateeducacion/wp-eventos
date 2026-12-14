@@ -7020,7 +7020,7 @@ final class Fonts {
 
 
 
-	public const VERSION = '5.3.0';
+	public const VERSION = '5.3.1';
 
 
 
