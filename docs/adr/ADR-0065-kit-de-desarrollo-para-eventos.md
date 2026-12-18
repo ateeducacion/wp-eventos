@@ -65,48 +65,27 @@ sin cargar el kit al ejecutar el snippet desplegado.
 bundle, su cabecera, los recursos, el montaje, los puertos y las comprobaciones.
 El `Makefile` incluye `make/common.mk` del kit. La sincronización comprueba
 en otra petición cuatro tipos de contenido, tres taxonomías, la función de
-roles, `Evt\App`, cinco shortcodes y el segundo guardado de los cuatro snippets.
-`evt_speaker_list` está reservado en `Shell` y aún no registra una pantalla.
-Le siguen los roles, el vocabulario, las páginas y la demo. `scripts/check-provision.mjs`
+roles, `Evt\App` y el segundo guardado de los cuatro snippets. Le siguen los
+roles, el vocabulario, las páginas y la demo. `scripts/check-provision.mjs`
 verifica el orden y qué pasos deben interrumpir el proceso.
 
 Se mantiene `EVT_BUNDLE_LOADED` tras el primer namespace. Cada declaración
 lleva ahora su propio `class_exists( …, false )`, como comprueba
 `tests/unit/test-bundle.php`. En seis consultas de `CentreCatalogueSync` y
 `Registrations` se interpola `$wpdb->options` sin llaves para que el
-empaquetador acepte las consultas. La primera comparación de la versión
-0.3.2 está en `git diff 9959245 b7a5531 -- snippets/ src/Evt/`. Al incorporar
-[la versión 0.3.3](https://github.com/ateeducacion/wp-eventos/commit/d991ca4dcdb400bff14a1a77a8384aac55f0e11a)
-se repitió la comparación con la nueva dirección del evento y el CSS de
-las tarjetas. Para reproducirla, genere el bundle con `make bundle` y examine
-`git diff d991ca4 -- snippets/ src/Evt/ assets/`.
+empaquetador acepte las consultas. Para reproducir la comparación, genere el
+bundle con `make bundle` y examine `git diff 9959245 -- snippets/ src/Evt/`.
 Se conservan ámbito, prioridad y versión. Cambian la orden de regeneración de
 la descripción, los espacios del generador y las guardas de las 75 clases.
 Los recursos se comparan byte a byte con `assets/` en PHPUnit.
 
-El borrador ensaya el [commit del kit](https://github.com/ateeducacion/wp-snippet-app-kit/commit/d31c1deb4ebed52a5e88c09f1b371421ce058470e798dbf37f274d201887682b).
-`make check-kit` verifica la referencia de Composer, la del workflow y la
-del ZIP de Playground. Con `wp-env-checks: true`, CI ejecuta `make check-wp-env`
-entre `make up` y `make coverage` en el mismo entorno. Eventos reserva el nombre
-`evt-eventos` para el plugin temporal y usa `check-plugin` del kit.
-La [primera ejecución en GitHub](https://github.com/ateeducacion/wp-eventos/actions/runs/50235693081/job/154936040515)
-agotó los 256 MiB de PHP al tokenizar el bundle con Plugin Check 2.2.0.
-Solo el proceso que realiza ese análisis dispone de 1024 MiB.
-El análisis rechaza avisos, errores e informes ilegibles. Los 31 casos del
-[guion anterior](https://github.com/ateeducacion/wp-eventos/blob/0a40554affea065fe9d0e3268027499ad8b23cf8/tests/shell/test-check-plugin-report.sh)
-dieron el mismo resultado con el veredicto compartido. El kit cubre el proceso
-y los informes en [PluginCheckTest y PluginReportTest](https://github.com/ateeducacion/wp-snippet-app-kit/tree/d31c1deb4ebed52a5e88c09f1b371421ce058470e798dbf37f274d201887682b/tests/Make).
-`summary` exige el éxito del
-workflow del kit, las comprobaciones propias con Chromium, el informe PHPMD
-y la verificación de ambos artefactos de cobertura. Cuando hay token y la
-ejecución no procede de un fork, también exige el envío de ambos informes
-a Codecov. `codecov.yml` conserva sus objetivos del 90 %.
-
-El workflow `phpmd.yml` genera SARIF y guarda el artefacto `phpmd-results`
-con permisos de lectura en cada PR, en `main` y semanalmente. Otro runner
-efímero de GitHub recibe el informe sin descargar el código del PR. El envío
-a Code Scanning sigue siendo opcional y conserva la categoría
-`.github/workflows/phpmd.yml:PHPMD` para comparar con la rama base.
+El workflow reutilizable ejecuta `make up` y después `make coverage`.
+Con la versión 1.0.0, CI antepone `check-plugin` a `coverage` en el mismo
+entorno. El análisis rechaza avisos, errores e informes ilegibles
+(`tests/shell/test-check-plugin-report.sh`). `summary` exige el éxito del
+workflow y de las comprobaciones de Eventos, incluidos ambos artefactos de
+cobertura y las pruebas de navegador. El envío a Codecov queda separado.
+`codecov.yml` conserva sus objetivos del 90 %.
 
 El workflow de capturas ejecuta el PR con permisos de lectura. El de publicación
 se ejecuta en otra máquina de GitHub, usa los scripts de la base y solo recibe
@@ -122,8 +101,8 @@ comportamiento contra un repositorio efímero.
 
 Las pruebas de sincronización compartidas cubren las decisiones de actualización,
 bloqueo, reactivación y huellas en
-[Unit/Dev](https://github.com/ateeducacion/wp-snippet-app-kit/tree/d31c1deb4ebed52a5e88c09f1b371421ce058470e798dbf37f274d201887682b/tests/Unit/Dev)
-y [WordPress](https://github.com/ateeducacion/wp-snippet-app-kit/tree/d31c1deb4ebed52a5e88c09f1b371421ce058470e798dbf37f274d201887682b/tests/WordPress).
+[Unit/Dev](https://github.com/ateeducacion/wp-snippet-app-kit/tree/v1.0.0/tests/Unit/Dev)
+y [WordPress](https://github.com/ateeducacion/wp-snippet-app-kit/tree/v1.0.0/tests/WordPress).
 Eventos conserva sus pruebas de autorización, inscripción y avisos de correo
 interceptados mediante `pre_wp_mail` en `tests/unit/test-signup-return.php`.
 
@@ -139,3 +118,62 @@ estructura de una imagen no garantiza que sus píxeles sean los esperados.
 Para esta migración se propone sustituir `lint` y `test` en la protección de
 `main` por `summary` y conservar la aprobación de otra persona. El PR no cambia
 esa regla ni publica una versión.
+
+## Adenda — 2026-12-18: comprobaciones del kit y comparación de las dos versiones
+
+Esta adenda actualiza la propuesta de `13df465` en el
+[PR de migración](https://github.com/ateeducacion/wp-eventos/pull/173).
+
+### Qué se comparó
+
+El comando de la propuesta correspondía a Eventos 0.3.2. Para aislar los
+cambios de la migración en cada versión, use las dos comparaciones siguientes.
+
+| Eventos | Comando | Bundle de partida | Bundle con el kit |
+|---|---|---:|---:|
+| [0.3.2](https://github.com/ateeducacion/wp-eventos/actions/runs/50243454536) | `git diff 9959245 b7a5531 -- snippets/ src/Evt/ assets/` | 942 232 B | 942 800 B |
+| [0.3.3](https://github.com/ateeducacion/wp-eventos/actions/runs/50294621642) | `git diff d991ca4 0a40554 -- snippets/ src/Evt/ assets/` | 944 465 B | 945 033 B |
+
+La segunda base incorpora el [cambio de las direcciones de los eventos y
+las tarjetas](https://github.com/ateeducacion/wp-eventos/pull/174). Los
+cuatro snippets de `0a40554` se conservan byte a byte con la nueva revisión
+del kit. Para comprobarlo, ejecute `make bundle` dos veces y, tras cada una,
+`git diff --exit-code 0a40554 -- snippets/`.
+
+### Qué cambia en el borrador
+
+- Se ensaya el [commit integrado del kit](https://github.com/ateeducacion/wp-snippet-app-kit/commit/d31c1deb4ebed52a5e88c09f1b371421ce058470e798dbf37f274d201887682b).
+  `make check-kit` verifica que la restricción de Composer, el lock, la
+  instalación, el workflow y el ZIP del Playground identifican el mismo
+  commit (`Makefile:4-7`, `.github/workflows/ci.yml:20-24,51`).
+  Para pasar a una versión publicada, véase la
+  [guía de actualización](../arquitectura.md#actualizar-el-kit).
+- La comprobación de la activación incluye los cinco shortcodes de las
+  páginas existentes (`snippet-app.json:67-73`). `Shell` reserva
+  `evt_speaker_list`, pero la provisión omite la pantalla mientras ese
+  shortcode no esté registrado (`src/Evt/PublicFront/Shell.php:57-63`,
+  `scripts/setup-pages.php:76-96`).
+- Con `wp-env-checks: true`, el [workflow del kit](https://github.com/ateeducacion/wp-snippet-app-kit/blob/d31c1deb4ebed52a5e88c09f1b371421ce058470e798dbf37f274d201887682b/.github/workflows/app-ci.yml#L183-L195)
+  ejecuta `make check-wp-env` entre `make up` y `make coverage`. Se retira la
+  dependencia temporal de `coverage`. Eventos reserva `evt-eventos` para
+  el plugin y delega el análisis en `check-plugin` (`Makefile:4,87`).
+  La [primera ejecución](https://github.com/ateeducacion/wp-eventos/actions/runs/50235693081/job/154936040515)
+  agotó los 256 MiB de PHP al tokenizar el bundle con Plugin Check 2.2.0.
+  El [guion compartido](https://github.com/ateeducacion/wp-snippet-app-kit/blob/d31c1deb4ebed52a5e88c09f1b371421ce058470e798dbf37f274d201887682b/make/check-plugin.sh#L80-L85)
+  concede 1024 MiB solo al analizador.
+- El [guion de pruebas anterior](https://github.com/ateeducacion/wp-eventos/blob/0a40554affea065fe9d0e3268027499ad8b23cf8/tests/shell/test-check-plugin-report.sh)
+  dio los mismos resultados en sus 31 casos al sustituir la ruta del
+  veredicto por `vendor/ateeducacion/wp-snippet-app-kit/scripts/check-plugin-report.php`.
+  Se retiran de Eventos las copias de la receta, el envoltorio, el
+  veredicto y las pruebas de Plugin Check.
+  El kit cubre el análisis y los informes en
+  [PluginCheckTest y PluginReportTest](https://github.com/ateeducacion/wp-snippet-app-kit/tree/d31c1deb4ebed52a5e88c09f1b371421ce058470e798dbf37f274d201887682b/tests/Make).
+- Se corrige la afirmación sobre Codecov. `summary` exige el éxito de
+  `ci`, `checks`, `phpmd` y `coverage`, incluidas las pruebas de Chromium,
+  la generación de SARIF y la verificación de los dos informes de cobertura.
+  Las dos subidas a Codecov son obligatorias cuando hay token y la ejecución
+  no procede de un fork (`.github/workflows/ci.yml:70-146`). La
+  [adenda de ADR-0011](ADR-0011-ci-y-politica-de-pruebas.md) detalla las
+  condiciones de publicación de los informes.
+
+`ai_assistance: { tool: "Codex", model: "GPT-6" }`

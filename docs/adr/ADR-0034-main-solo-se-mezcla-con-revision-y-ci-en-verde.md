@@ -178,3 +178,5 @@ Asistencia de IA: Codex (GPT-6).
 
 La migración propone pedir `summary` en lugar de los dos nombres antiguos. La regla de `main` y la aprobación requerida siguen intactas.
 Véase la [ADR-0065](ADR-0065-kit-de-desarrollo-para-eventos.md).
+
+`ai_assistance: { tool: "Codex", model: "GPT-6" }`

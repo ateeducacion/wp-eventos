@@ -201,3 +201,5 @@ la ADR-0035.
 
 La API y `wp eval-file` siguen siendo las vías de sincronización. El kit aporta la implementación y comprueba la activación en otra petición.
 Véase la [ADR-0065](ADR-0065-kit-de-desarrollo-para-eventos.md).
+
+`ai_assistance: { tool: "Codex", model: "GPT-6" }`
