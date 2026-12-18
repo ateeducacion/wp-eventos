@@ -110,6 +110,10 @@ Etiquetar **no despliega**: los snippets llegan al sitio de destino con
 `npm run snippets`, que lee el `.env` y exige `--yes` para cualquier escritura
 remota. Son dos pasos distintos y en ese orden.
 
+Antes del `push --yes`, `npm run backup` y comprobar que el fichero de
+`.local/backups/` existe: el `pull` guarda el código y esto, los datos
+(AGENTS.md, «Antes de desplegar»).
+
 ## 9. Avisa de que es un borrador
 
 Di qué PR entraron y en qué sección, cuáles descartaste y por qué, y recuerda

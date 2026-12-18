@@ -8,6 +8,7 @@
 namespace Evt;
 
 use Evt\Access\EventAccess;
+use Evt\Admin\Backup;
 use Evt\Admin\EventAdmin;
 use Evt\Admin\Settings;
 use Evt\Centre\CentreCatalog;
@@ -46,6 +47,14 @@ use Evt\Taxonomy\EventTaxonomies;
  * snippet se rechazaría con «code did not pass validation».
  */
 final class App {
+
+	/**
+	 * Application version.
+	 *
+	 * `make bundle` la sustituye por la del CHANGELOG; fuera del bundle se
+	 * queda en `0.0.0-dev`.
+	 */
+	public const VERSION = '0.0.0-dev';
 
 	/**
 	 * Option holding the parent page the application pages hang from.
@@ -127,6 +136,7 @@ final class App {
 		CentreCatalog::register();
 		CentreCatalogueSync::register_cron();
 		Settings::register();
+		Backup::register();
 	}
 
 	/**

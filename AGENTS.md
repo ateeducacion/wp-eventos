@@ -196,7 +196,8 @@ src/Evt/
 │
 └── Admin/                         Escritorio de WordPress
     ├── EventAdmin.php             Columnas, filtro por ámbito y acotado del listado
-    └── Settings.php               Ajustes y diagnóstico (capacidad evt_manage_app)
+    ├── Settings.php               Ajustes y diagnóstico (capacidad evt_manage_app)
+    └── Backup.php                 GET /evt/v1/backup: los datos del aplicativo, antes de desplegar
 ```
 
 Ni una capa más. Si crees que hace falta otra, escribe la ADR primero.
@@ -223,7 +224,26 @@ Ni una capa más. Si crees que hace falta otra, escribe la ADR primero.
 | Comprobar el código como lo revisaría WordPress.org | `make check-plugin` (errores **y avisos**) |
 | Ver cómo queda todo después de un cambio | `make capturas` — y en cada PR sale solo, comentado |
 | Publicar una versión | `make release` (tras cerrar el bloque del CHANGELOG) |
-| Llevar un snippet al sitio de destino | `npm run snippets -- …`, siguiendo la skill `wp-code-snippets`: `list` → `diff` → `pull` → `push --dry-run` → `push --yes` solo con aprobación expresa |
+| Llevar un snippet al sitio de destino | `npm run snippets -- …`, siguiendo la skill `wp-code-snippets`: `list` → `diff` → `pull` → `push --dry-run` → `npm run backup` → `push --yes` solo con aprobación expresa |
+| Copiar los datos del sitio de destino | `npm run backup` (ver [Antes de desplegar](#antes-de-desplegar-copia-de-los-datos)) |
+
+### Antes de desplegar: copia de los datos
+
+El `pull` del snippet guarda el **código**; los **datos** —opciones `evt_*`,
+términos de las tres taxonomías, los cuatro tipos de contenido en cualquier
+estado, papelera incluida, con sus metadatos, y las opciones de usuario
+`evt_*`— los guarda `npm run backup`. Pide `GET /evt/v1/backup`
+(`Admin/Backup`, solo `manage_options`) con las credenciales del `.env` y lo
+escribe en `.local/backups/datos-AAAAMMDD-HHMM.json`.
+
+**Antes de cualquier `push --yes`** se ejecuta `npm run backup` y se comprueba
+que el fichero existe y que los recuentos que imprime tienen sentido. Si falla,
+no se despliega. Los documentos de las inscripciones (ADR-0036) son ficheros en
+disco y no van en esa copia.
+
+Excepción única: la versión que trae el endpoint. Hasta que esté desplegada,
+`npm run backup` da 404 y ese primer despliegue se respalda, como hasta ahora,
+con el `pull` del snippet.
 
 Sitio local: <http://localhost:8798> (`admin` / `password`). Tests en el 8799.
 

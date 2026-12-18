@@ -8,6 +8,16 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el subsitio `eventos` se hace después.
 
+## [0.3.4] — 2026-12-18
+
+### Añadido
+
+- **Copia de los datos antes de cada despliegue.** `npm run backup` guarda en `.local/backups/` todo lo que el aplicativo tiene en el sitio de destino —sus opciones, las áreas, tipologías y cursos, los eventos, ponentes, actividades e inscripciones en cualquier estado, papelera incluida, con sus datos, y el ámbito de cada persona— leyéndolo de una ruta nueva, `GET /evt/v1/backup`, que solo atiende a quien administra el sitio. Se ejecuta antes de cada `push --yes`; el `pull` del snippet sigue guardando el código
+
+### Pendiente antes de desplegar
+
+- Este despliegue todavía no puede usar `npm run backup`: la ruta llega con él. Se respalda con el `pull` del snippet, como hasta ahora; desde el siguiente, la copia de los datos va siempre antes
+
 ## [0.3.3] — 2026-12-18
 
 ### Añadido
