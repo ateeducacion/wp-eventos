@@ -34,12 +34,7 @@ class Test_Bundle extends WP_UnitTestCase {
 	}
 
 	/**
-	 * La cabecera sobrevive al empaquetado, con las cuatro claves que se leen.
-	 *
-	 * No es decoración: `evt_parse_snippet_header()` saca de ahí el nombre, el
-	 * ámbito y la prioridad con los que el snippet se crea en Code Snippets, y
-	 * `make release` busca el `@version` para negarse a publicar un bundle que
-	 * no sea el de la versión del CHANGELOG.
+	 * The kit must still read the four snippet fields and release must find the version.
 	 */
 	public function test_the_snippet_header_survives() {
 		$bundle = $this->bundle();
@@ -48,7 +43,11 @@ class Test_Bundle extends WP_UnitTestCase {
 			$this->assertStringContainsString( $clave, $bundle, 'falta ' . $clave . ' en la cabecera' );
 		}
 
-		// Y va en las primeras líneas, donde el analizador de cabeceras mira.
+		$header = \SnippetAppKit\Dev\SnippetHeader::parse( $bundle );
+		$this->assertSame( 'EVT — Aplicativo de eventos (CPT)', $header['name'] );
+		$this->assertNotEmpty( $header['desc'] );
+		$this->assertSame( 'global', $header['scope'] );
+		$this->assertSame( 15, $header['priority'] );
 		$this->assertStringContainsString( 'Snippet Name:', substr( $bundle, 0, 600 ) );
 	}
 
@@ -126,35 +125,30 @@ class Test_Bundle extends WP_UnitTestCase {
 	}
 
 	/**
-	 * La guarda nombra cada clase del bundle, que es lo único que entiende el validador de Code Snippets 4 (ADR-0063).
+	 * Each class needs its own non-autoloading guard for reactivation (ADR-0063).
 	 */
 	public function test_the_guard_names_every_class_of_the_bundle() {
 		$bundle = $this->bundle();
-		$this->assertSame(
-			1,
-			preg_match( "/if \\( \\\\defined\\( 'EVT_BUNDLE_LOADED' \\) \\) \\{\n(.*?)\n\treturn;\n\\}/s", $bundle, $guarda ),
-			'la guarda no tiene la forma esperada'
-		);
+		$guard  = "if ( \\defined( 'EVT_BUNDLE_LOADED' ) ) {\n\treturn;\n}";
+		$this->assertStringContainsString( $guard, $bundle );
+		$this->assertLessThan( strpos( $bundle, "\nfinal class " ), strpos( $bundle, $guard ) );
 
-		// De dónde salen las clases aquí: de lo que hay cargado, no de cómo las
-		// busca el empaquetador. Así el test no repite su mismo error.
-		$raiz   = wp_normalize_path( dirname( __DIR__, 2 ) . '/src/Evt/' );
-		$clases = 0;
-		foreach ( get_declared_classes() as $clase ) {
-			if ( 0 !== strpos( $clase, 'Evt\\' ) ) {
+		// Derive the expected names independently from the modular sources.
+		$root  = wp_normalize_path( dirname( __DIR__, 2 ) . '/src/Evt/' );
+		$count = 0;
+		foreach ( get_declared_classes() as $name ) {
+			if ( ! str_starts_with( $name, 'Evt\\' ) ) {
 				continue;
 			}
-			$fichero = wp_normalize_path( (string) ( new \ReflectionClass( $clase ) )->getFileName() );
-			if ( 0 !== strpos( $fichero, $raiz ) ) {
+			$class = new \ReflectionClass( $name );
+			if ( ! str_starts_with( wp_normalize_path( (string) $class->getFileName() ), $root ) ) {
 				continue;
 			}
-			++$clases;
-			$this->assertStringContainsString( "\tclass_exists( '" . $clase . "', false );", $guarda[1], $clase . ' no está nombrada en la guarda' );
+			++$count;
+			$condition = "if ( ! class_exists( '" . $name . "', false ) ) {\nfinal class " . $class->getShortName() . ' ';
+			$this->assertSame( 1, substr_count( $bundle, $condition ), $name );
 		}
-		$this->assertGreaterThan( 50, $clases, 'no se han encontrado las clases del aplicativo' );
-		$this->assertSame( $clases, substr_count( $guarda[1], 'class_exists(' ), 'ni una de más' );
-		// Sin barra delante: el validador busca la palabra suelta, y con ella no la ve.
-		$this->assertStringNotContainsString( '\\class_exists', $guarda[1] );
-		$this->assertLessThan( strpos( $bundle, "\nfinal class " ), strpos( $bundle, $guarda[0] ), 'y va antes de la primera clase' );
+		$this->assertGreaterThan( 50, $count );
+		$this->assertSame( $count, substr_count( $bundle, "if ( ! class_exists( 'Evt\\" ) );
 	}
 }

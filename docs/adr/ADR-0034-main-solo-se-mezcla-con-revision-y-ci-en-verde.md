@@ -173,3 +173,10 @@ previas. La revisión humana y la regla de rama siguen vigentes.
 Referencias: `.github/workflows/ci.yml` y
 [GitHub: comprobaciones obligatorias omitidas](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/defining-the-mergeability-of-pull-requests/troubleshooting-required-status-checks#handling-skipped-but-required-checks).
 Asistencia de IA: Codex (GPT-6).
+
+## Adenda propuesta el 2026-12-18
+
+La migración propone pedir `summary` en lugar de los dos nombres antiguos. La regla de `main` y la aprobación requerida siguen intactas.
+Véase la [ADR-0065](ADR-0065-kit-de-desarrollo-para-eventos.md).
+
+`ai_assistance: { tool: "Codex", model: "GPT-6" }`

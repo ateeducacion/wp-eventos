@@ -80,10 +80,10 @@ verdad en el evento de demostración, que son las que se corrigen y se borran.
 | `src/Evt/` | Aplicativo (fuente; `make bundle`) |
 | `src/Evt/load-order.php` | Orden de carga: lista única, la usan bootstrap y el bundler |
 | `src/Evt/bootstrap.php` | Define `EVT_SRC_DIR`, recorre la lista y llama `App::boot()` |
-| `build/pack-snippet.php` | Empaquetador `src/Evt/` → bundle |
+| `snippet-app.json` | Manifiesto del kit de desarrollo para generar el bundle y verificar las activaciones |
 | `snippets/` | Snippets sueltos + bundle generado; sync a Code Snippets |
 | `scripts/` | Aprovisionamiento (`wp eval-file` / Playground) |
-| `scripts/lib/snippet-sync.php` | Librería de sincronización con Code Snippets |
+| `vendor/bin/snippet-app` | CLI del kit que instalan las dependencias de desarrollo de Composer |
 | `scripts/mu-plugins/` | mu-plugin solo de desarrollo |
 | `tests/` | PHPUnit sobre un WordPress vivo; `tests/js/`, Vitest para los guiones de `assets/js` |
 | `docs/arquitectura.md` | Cómo está hecho: qué sustituye, modelo de datos, roles, comandos y cobertura. El README remite ahí |
@@ -210,7 +210,7 @@ Ni una capa más. Si crees que hace falta otra, escribe la ADR primero.
 | Primera vez | `make install && make up` |
 | Cambio en `src/Evt/` | `make bundle && make sync-snippets` (+ `make lint` / `make test`) |
 | Cambio en un snippet suelto | `make sync-snippets` |
-| Tras `make bundle`, con wp-env arrancado | `make snippet-check` (los snippets sobreviven al guardado de Code Snippets) |
+| Tras `make bundle`, con wp-env arrancado | `make check-snippets` (los snippets sobreviven al guardado de Code Snippets) |
 | Un test concreto | `make test FILE=tests/unit/test-event-access.php` o `make test FILTER=nombre_del_metodo` |
 | Cambio en un guion de `assets/js/` | `make test-js` (Vitest y jsdom; la cobertura queda en `artifacts/coverage-js/`) |
 | Cambio en una confirmación o en `assets/js/evt-app.js` | `make test-browser` (los tres escalones: SweetAlert2, `confirm()` y sin JavaScript) |
@@ -220,8 +220,9 @@ Ni una capa más. Si crees que hace falta otra, escribe la ADR primero.
 | Empezar de cero | `make destroy && make up` |
 | Probar sin Docker | `make playground` |
 | Antes de commit/PR | `make check` |
+| Validar Composer, el workflow, Playground, el manifiesto, el bundle y las skills | `make check-kit` |
 | Comprobar el código como lo revisaría WordPress.org | `make check-plugin` (errores **y avisos**) |
-| Ver cómo queda todo después de un cambio | `make capturas` — y en cada PR sale solo, comentado |
+| Ver cómo queda todo después de un cambio | `make capturas` y el artefacto `capturas` de GitHub Actions |
 | Publicar una versión | `make release` (tras cerrar el bloque del CHANGELOG) |
 | Llevar un snippet al sitio de destino | `npm run snippets -- …`, siguiendo la skill `wp-code-snippets`: `list` → `diff` → `pull` → `push --dry-run` → `push --yes` solo con aprobación expresa |
 
@@ -263,15 +264,12 @@ de todo lo que extienda o implemente. Es la única lista; `make bundle` falla si
 un fichero de `src/Evt/` no está en ella. Sin esa guarda, el fichero
 simplemente no llegaría a producción, en silencio.
 
-**El primer fichero del load-order** tiene que abrir con `namespace`: ahí es
-donde el bundler inyecta la guarda `EVT_BUNDLE_LOADED`, que evita que el
-segundo `eval()` de Code Snippets muera con «Cannot redeclare class». Es una
-constante y no un `class_exists()` a propósito: PHP resuelve pronto las clases
-sin padre y `App` ya existiría en la primera pasada. Dentro de esa guarda el
-bundler escribe además un `class_exists( '…', false )` por cada clase del
-bundle: no es código para PHP sino para el validador de Code Snippets 4, que
-sin eso guarda el snippet **desactivado**
-([ADR-0063](docs/adr/ADR-0063-el-bundle-nombra-sus-clases-para-el-validador-de-code-snippets.md)).
+**El primer fichero del load-order** abre con `namespace`. El kit inserta
+`EVT_BUNDLE_LOADED` tras él para evitar el segundo arranque y rodea cada
+clase de su propia guarda `class_exists( …, false )`. Tras `make bundle`,
+`make sync-snippets` comprueba la activación en otra petición de WordPress
+([ADR-0065](docs/adr/ADR-0065-kit-de-desarrollo-para-eventos.md)).
+Para actualizar el kit sigue la [guía](docs/arquitectura.md#actualizar-el-kit).
 
 **El bundle sale sin comentarios**: el empaquetador se los quita con el
 analizador léxico de PHP —no con expresiones regulares— para que el snippet sea
@@ -303,9 +301,7 @@ rápida, la REST API y las acciones en bloque. La capa que protege es
 - **Prefijo:** `evt_` / `EVT_`; namespace `Evt`; snippets `EVT — …`.
 - **Estilo:** WPCS (`wp-coding-standards/wpcs`, `<rule ref="WordPress">`),
   tabuladores, Yoda conditions, escape de salida. `make lint` / `make fix`.
-  Cubre `src/`, `snippets/`, `scripts/`, `tests/` **y `build/`**; en `build/` se
-  apagan solo las reglas que exigen `WP_Filesystem`, porque esos guiones corren
-  desde la línea de órdenes y ahí no hay WordPress.
+  Cubre `src/`, `snippets/`, `scripts/` y `tests/`.
 - **`declare(strict_types=1)` está prohibido** (ver arriba).
 - **Aplicativo:** editar solo `src/Evt/`; no editar a mano
   `snippets/*.bundle.php` (regenerar con `make bundle`).
@@ -325,10 +321,9 @@ rápida, la REST API y las acciones en bloque. La capa que protege es
   lo dice GitHub.
 - **`main` está protegida** por una regla de rama de GitHub
   ([ADR-0034](docs/adr/ADR-0034-main-solo-se-mezcla-con-revision-y-ci-en-verde.md)):
-  solo se mezcla por PR con una aprobación y con los checks `lint` y `test` de
-  `ci.yml` en verde. Si esos jobs cambian de nombre, hay que cambiar también la
-  regla, o ningún PR se podrá mezclar. Por eso mismo `ci.yml` corre en todos
-  los PR, también en los de solo documentación.
+  exige otra aprobación y los checks `lint` y `test`. La migración propone
+  sustituir ambos nombres por `summary`, sin tocar la aprobación. El workflow
+  corre también en borradores y PR de documentación.
 - **Scripts de `scripts/`:** idempotentes, **sin `WP_CLI`** (corren también
   bajo Playground), raíz con `dirname( __DIR__ )`, y lanzan `RuntimeException`
   cuando algo falla, para que `make provision` se caiga en vez de seguir a
@@ -467,7 +462,7 @@ también a `scripts/check-public.mjs`: esa lista es donde vive lo aprendido.
 
 1. `make lint` sin errores.
 2. `make test` sin fallos, y `make check-plugin` sin errores de Plugin Check.
-3. `make bundle` genera un bundle que pasa `php -l`, y `make snippet-check`
+3. `make bundle` genera un bundle que pasa `php -l`, y `make check-snippets`
    pasa con el entorno arrancado.
 4. `make up` / provisión OK (<http://localhost:8798>, `admin` / `password`).
 5. Docs actualizadas si aplica; ADR/SDD con `ai_assistance` si hubo decisión.
@@ -494,14 +489,10 @@ Viven en:
   comparten esa ruta
 - `.claude/skills/` — Claude Code
 
-Las copias canónicas viven en `.agents/skills/`, y `.claude/skills/` lleva una
-**copia** de cada una. Copia y no enlace porque **en Windows los enlaces
-simbólicos no funcionan** sin habilitarlos a mano, y `gh skill` tampoco enlaza.
-Las dos carpetas se igualan con `make skills-sync`, y `make check` falla si
-difieren.
-
-**Las que hay hoy** —todas de terceros y verbatim, con su índice y su origen en
-[`.agents/skills/README.md`](.agents/skills/README.md)—:
+El kit aporta nueve skills compartidas con sus licencias. Eventos mantiene
+`changelog`, `profiler` y la copia de terceros `wp-project-triage` en
+`.agents/skills/`. `make skills-sync` sincroniza ambos destinos y `make
+check-skills` comprueba las copias. Consulta [el índice y la procedencia](.agents/skills/README.md).
 
 | Para | Skills |
 |---|---|
@@ -511,21 +502,9 @@ difieren.
 | Despliegue | `wp-code-snippets` |
 | Propias | `changelog` — el bloque de versión y `make release`; `profiler` — rendimiento con SPX |
 
-Skills propias: créalas en `.agents/skills/<nombre>/` y ejecuta
-`make skills-sync`. Las de terceros, instálalas solo para Copilot y sincroniza
-igual:
-
-```bash
-gh skill add WordPress/agent-skills wp-performance --agent github-copilot
-gh skill update --all
-make skills-sync
-```
-
-`gh skill` mete la procedencia en el frontmatter del `SKILL.md`. No instales
-`--agent claude-code` ni `--agent grok` en este repo: escribirían en
-`.claude/skills/` por su cuenta y la canónica dejaría de ser la de `.agents/`. Las de terceros van
-**verbatim**: no las reformatees, divergir de upstream complica
-`gh skill update`.
+Crea las skills propias en `.agents/skills/<nombre>/` y ejecuta
+`make skills-sync`. Para las compartidas, actualiza el kit. Conserva el
+contenido y la licencia originales de cada skill de terceros.
 
 ### Compatibilidad de skills
 

@@ -1,14 +1,7 @@
 #!/usr/bin/env node
 /*
- * Comprueba la propagación de errores de `make provision` sin tocar WordPress.
- *
- * `provision` encadena siete pasos y cada uno puede fallar. Lo que se comprueba
- * aquí es que **un fallo para la cadena** en vez de seguir a medias, y que el
- * único paso opcional —el idioma— avisa y continúa. Se hace con un ejecutable
- * de mentira en lugar de `wp-env`, así que no hace falta Docker ni un sitio.
- *
- * Node y sin dependencias: el stack de este repositorio es PHP y JavaScript, y
- * un tercer lenguaje es un requisito más que instalar en cada máquina y en CI.
+ * Exercise the real Make dependency graph without Docker. Replace the two
+ * external commands so that any mandatory step can fail independently.
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -83,15 +76,12 @@ function expect( ok, message, detail = '' ) {
 	process.exit( 1 );
 }
 
-/*
- * Paso a paso, el target `provision` del Makefile. Si allí cambia el orden o el
- * número de pasos, esta lista tiene que cambiar con él: es justo lo que hace
- * que la comprobación sirva de algo.
- */
+// Keep the expected order independent of the manifest.
 const STEPS = [
 	'language core',
 	'bundle',
 	'sync-snippets',
+	'check-snippets',
 	'provision-roles.php',
 	'setup-vocabulary.php',
 	'setup-pages.php',
@@ -176,8 +166,7 @@ try {
 	const stub = join( workdir, 'command' );
 	const trace = join( workdir, 'trace' );
 
-	// El doble de `wp-env` y de `make`: apunta lo que le piden y falla solo
-	// cuando se le dice qué paso tiene que romper.
+	// The stub records the full invocation and can fail a single step.
 	writeFileSync(
 		stub,
 		'#!/bin/sh\n' +
@@ -191,14 +180,14 @@ try {
 	for ( const failing of [ '', ...STEPS ] ) {
 		writeFileSync( trace, '' );
 
-		const run = spawnSync( 'make', [ 'provision', `WP_ENV=${ stub }`, `MAKE=${ stub }` ], {
+		const run = spawnSync( 'make', [ 'provision', `WP_ENV=${ stub }`, `SNIPPET_APP=${ stub }` ], {
 			cwd: ROOT,
 			encoding: 'utf8',
 			env: { ...process.env, EVT_FAIL_STEP: failing, EVT_PROVISION_TRACE: trace },
 		} );
 
 		const calls = readFileSync( trace, 'utf8' ).split( '\n' ).filter( Boolean );
-		// El idioma es el único paso opcional: si falla, avisa y sigue.
+		// Only language installation is allowed to fail.
 		const optional = '' === failing || 'language core' === failing;
 		const output = ( run.stdout || '' ) + ( run.stderr || '' );
 
@@ -225,7 +214,20 @@ try {
 		}
 	}
 
-	console.log( 'Provisión: éxito y fallos de los siete pasos comprobados; solo el idioma es opcional.' );
+	console.log( 'La provisión propaga los fallos de los siete pasos obligatorios y avisa si falla el idioma.' );
+
+	// In Playground each runPHP is a separate WordPress request too.
+	for ( const file of [ 'blueprint.json', 'blueprint-local.json' ] ) {
+		const blueprint = JSON.parse( readFileSync( join( ROOT, file ), 'utf8' ) );
+		const requests = blueprint.steps.filter( ( step ) => 'runPHP' === step.step );
+		const expected = [ 'Sync::run(', 'Check::run(', ...STEPS.slice( 4 ) ];
+		expect(
+			requests.length === expected.length &&
+				expected.every( ( step, index ) => requests[ index ].code.includes( step ) ),
+			`${ file } no sincroniza, comprueba y provisiona en el orden esperado`
+		);
+	}
+	console.log( 'Los dos blueprints respetan el orden de provisión.' );
 
 	/*
 	 * El workflow de PHPMD no ejecuta phpmd a mano: llama a `make phpmd`
