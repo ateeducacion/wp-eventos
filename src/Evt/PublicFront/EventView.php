@@ -511,7 +511,7 @@ final class EventView {
 			'illustration' => $is_root || '' !== (string) $look['header_bg_image'] ? '' : self::card_image( $post_id, (string) get_post_meta( $post_id, EventMetaKeys::SECTION_TYPE, true ), 'medium_large' ),
 			'content'      => $content,
 			'description'  => self::description( $post_id, $event_id ),
-			'image'        => '' !== (string) $look['poster_full'] ? (string) $look['poster_full'] : (string) get_the_post_thumbnail_url( $post_id, 'large' ),
+			'image'        => '' !== (string) $look['poster'] ? (string) $look['poster'] : (string) get_the_post_thumbnail_url( $event_id, 'large' ),
 			'manage_url'   => self::manage_url( $event_id ),
 		);
 

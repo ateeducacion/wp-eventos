@@ -50,13 +50,19 @@ class Test_Timeline extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Abre en el mes actual, con el anterior y el siguiente aunque estén vacíos.
+	 * Solo hay navegación cuando hay eventos.
 	 */
-	public function test_it_always_shows_the_months_around_today() {
+	public function test_empty_timeline() {
+		$m = Timeline::model( '2026-09-27' );
+		$this->assertSame( array(), $m['months'] );
+		$this->assertStringNotContainsString( '<button', TimelineView::html( $m ) );
+	}
+
+	public function test_current_month_with_events() {
+		$this->en( '2026-08-03' );
+		$this->en( '2026-09-03' );
 		$m     = Timeline::model( '2026-09-27' );
 		$meses = $this->meses( $m );
-
-		$this->assertSame( array( '2026-08', '2026-09', '2026-10' ), array_keys( $meses ) );
 		$this->assertTrue( $meses['2026-09']['current'] );
 		$this->assertSame( 1, $m['current'] );
 		$this->assertTrue( $meses['2026-08']['past'] );
@@ -64,9 +70,9 @@ class Test_Timeline extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Todos los eventos, también los pasados y los históricos, sin saltos.
+	 * Todos los eventos, también los pasados y los históricos, sin meses vacíos.
 	 */
-	public function test_it_lists_every_event_without_gaps_between_months() {
+	public function test_it_lists_every_event_without_empty_months() {
 		$viejo     = $this->en( '2025-11-12', array( EventMetaKeys::ARCHIVED => '1' ) );
 		$siguiente = $this->en( '2027-03-04' );
 
@@ -74,8 +80,9 @@ class Test_Timeline extends WP_UnitTestCase {
 
 		$this->assertArrayHasKey( '2025-11', $meses );
 		$this->assertArrayHasKey( '2027-03', $meses );
-		$this->assertCount( 17, $meses, 'de noviembre de 2025 a marzo de 2027, uno a uno' );
-		$this->assertSame( array(), $meses['2026-01']['events'], 'un mes vacío también sale' );
+		$this->assertCount( 2, $meses );
+		$this->assertSame( 1, Timeline::model( '2026-09-27' )['current'] );
+		$this->assertSame( 1, Timeline::model( '2028-01-01' )['current'] );
 
 		$this->assertSame( $viejo, $meses['2025-11']['events'][0]['id'] );
 		$this->assertSame( 'Histórico', $meses['2025-11']['events'][0]['state_label'] );
@@ -108,14 +115,14 @@ class Test_Timeline extends WP_UnitTestCase {
 		$html = TimelineView::html( Timeline::model( '2026-09-27' ) );
 
 		$this->assertStringContainsString( 'class="evt-linea"', $html );
-		$this->assertStringContainsString( 'data-actual="1"', $html );
+		$this->assertStringContainsString( 'data-actual="0"', $html );
 		$this->assertStringContainsString( 'data-evt-linea="hoy"', $html );
 		$this->assertSame( 2, substr_count( $html, 'class="evt-linea__flecha' ), 'las dos flechas grandes, a los lados' );
 		$this->assertStringContainsString( 'evt-linea__flecha--atras" type="button" data-evt-linea="atras"', $html );
 		$this->assertStringContainsString( 'evt-linea__flecha--adelante" type="button" data-evt-linea="adelante"', $html );
 		$this->assertStringContainsString( 'Encuentro de coordinación', $html );
 		$this->assertStringContainsString( esc_url( get_permalink( $evento ) ), $html );
-		$this->assertStringContainsString( 'Sin eventos este mes.', $html );
+		$this->assertStringNotContainsString( 'Sin eventos este mes.', $html );
 	}
 
 	/**

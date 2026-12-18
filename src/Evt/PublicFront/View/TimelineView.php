@@ -127,6 +127,9 @@ final class TimelineView {
 	 * @return string
 	 */
 	public static function html( array $m ): string {
+		if ( array() === $m['months'] ) {
+			return '<div class="evt-linea"><p class="evt-linea__vacio">No hay eventos que mostrar.</p></div>';
+		}
 		ob_start();
 		?>
 		<div class="evt-linea" data-actual="<?php echo esc_attr( (string) (int) $m['current'] ); ?>">
@@ -191,15 +194,11 @@ final class TimelineView {
 				<?php endif; ?>
 			</h2>
 			<span class="evt-linea__marca" aria-hidden="true"><span class="evt-linea__punto"></span><span class="evt-linea__trazo"></span></span>
-			<?php if ( array() === $eventos ) : ?>
-				<p class="evt-linea__vacio">Sin eventos este mes.</p>
-			<?php else : ?>
-				<ul class="evt-linea__eventos">
-					<?php foreach ( $eventos as $ev ) : ?>
-						<?php echo self::event( (array) $ev ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
-					<?php endforeach; ?>
-				</ul>
-			<?php endif; ?>
+			<ul class="evt-linea__eventos">
+				<?php foreach ( $eventos as $ev ) : ?>
+					<?php echo self::event( (array) $ev ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- construido escapado. ?>
+				<?php endforeach; ?>
+			</ul>
 		</li>
 		<?php
 		return (string) ob_get_clean();
