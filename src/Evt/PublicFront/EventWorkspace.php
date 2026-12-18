@@ -200,6 +200,11 @@ final class EventWorkspace {
 	public const FIELD_TITLE = 'evt_title';
 
 	/**
+	 * Field carrying the event address (its slug) in the data panel.
+	 */
+	public const FIELD_SLUG = 'evt_event_slug';
+
+	/**
 	 * Field carrying the área term in the data panel.
 	 */
 	public const FIELD_AREA = 'evt_area_term';
@@ -1364,6 +1369,7 @@ final class EventWorkspace {
 			array(
 				'post_type'   => EventPostType::POST_TYPE,
 				'post_title'  => $revisado['data']['title'],
+				'post_name'   => self::address_for( 0, $valores[ self::FIELD_SLUG ], $revisado['data']['title'] ),
 				'post_status' => 'draft',
 				'post_parent' => 0,
 			),
@@ -1430,6 +1436,7 @@ final class EventWorkspace {
 
 		return array(
 			self::FIELD_TITLE         => (string) $crudo['title'],
+			self::FIELD_SLUG          => self::field( self::FIELD_SLUG ),
 			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- handle() verified the form nonce.
 			self::FIELD_AREA          => implode( ',', array_map( 'sanitize_text_field', (array) wp_unslash( $_POST[ self::FIELD_AREA ] ?? array() ) ) ),
 			self::FIELD_TYPE          => (string) (int) self::field( self::FIELD_TYPE ),
@@ -1483,6 +1490,7 @@ final class EventWorkspace {
 			array(
 				'ID'         => $event_id,
 				'post_title' => $revisado['data']['title'],
+				'post_name'  => self::address_for( $event_id, $valores[ self::FIELD_SLUG ], $revisado['data']['title'] ),
 			)
 		);
 		self::save_meta( $event_id, $valores, $revisado['data'] );
@@ -1494,6 +1502,43 @@ final class EventWorkspace {
 		}
 		self::set_flash( 'ok', 'Datos del evento guardados.' );
 		Shell::leave( $destino );
+	}
+
+	/**
+	 * The address the event will have: the one typed, or its title's.
+	 *
+	 * WordPress no numera el slug de un borrador: lo hace al publicarlo, y la
+	 * dirección que ya se anunció dejaría de ser la buena. Aquí se numera como
+	 * si se publicara, y al publicar ya no cambia.
+	 *
+	 * @param int    $event_id Event post ID, 0 when new.
+	 * @param string $typed    What «Dirección» carried.
+	 * @param string $title    Event title.
+	 * @return string
+	 */
+	private static function address_for( int $event_id, string $typed, string $title ): string {
+		$slug = sanitize_title( '' !== $typed ? $typed : $title );
+		return wp_unique_post_slug( $slug, $event_id, 'publish', EventPostType::POST_TYPE, 0 );
+	}
+
+	/**
+	 * The pretty URL the event has, or will have once published.
+	 *
+	 * Un borrador se enlaza por `?p=N`; para saber la dirección que tendrá se
+	 * pide el enlace de una copia ya publicada, como hace «Enlace permanente»
+	 * en el escritorio.
+	 *
+	 * @param int $event_id Event post ID.
+	 * @return string Empty while the event has no address.
+	 */
+	private static function future_url( int $event_id ): string {
+		$post = get_post( $event_id );
+		if ( ! $post instanceof \WP_Post || '' === $post->post_name ) {
+			return '';
+		}
+		$copia              = clone $post;
+		$copia->post_status = 'publish';
+		return (string) get_permalink( $copia );
 	}
 
 	/**
@@ -2481,6 +2526,7 @@ final class EventWorkspace {
 			'js'  => $js_ok ? self::meta( $event_id, EventMetaKeys::CUSTOM_JS ) : '',
 		);
 		$m['view_url']        = (string) get_permalink( $evento );
+		$m['future_url']      = self::future_url( (int) $evento->ID );
 		$m['status']          = (string) $evento->post_status;
 		$m['status_label']    = self::status_label( (string) $evento->post_status );
 		$m['state']           = EventState::of(
@@ -2749,6 +2795,7 @@ final class EventWorkspace {
 			// pantalla es la página «Evento» del aplicativo— y el alta abriría
 			// con el título ya escrito. Al crear, el título está vacío.
 			self::FIELD_TITLE               => $event_id > 0 ? (string) get_the_title( $event_id ) : '',
+			self::FIELD_SLUG                => $event_id > 0 ? (string) get_post_field( 'post_name', $event_id ) : '',
 			self::FIELD_AREA                => implode( ',', EventAccess::post_areas( $event_id ) ),
 			self::FIELD_TYPE                => (string) self::first_term( $event_id, EventTaxonomies::TYPE ),
 			self::FIELD_COURSE              => (string) self::first_term( $event_id, EventTaxonomies::COURSE ),
