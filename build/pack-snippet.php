@@ -152,6 +152,14 @@ $exceptions = array();
 foreach ( $declared as $class ) {
 	$exceptions[] = "\tclass_exists( '{$class}', false );";
 }
+// La versión del CHANGELOG también la lee el aplicativo (`App::VERSION`), y
+// la copia de seguridad de antes de desplegar la deja escrita.
+$body = str_replace( "const VERSION = '0.0.0-dev';", "const VERSION = '{$evt_version[1]}';", $body, $n );
+if ( 1 !== $n ) {
+	fwrite( STDERR, "App::VERSION placeholder not found.\n" );
+	exit( 1 );
+}
+
 $body = str_replace( EVT_DECLARED_MARK, implode( "\n", $exceptions ), $body, $n );
 if ( 1 !== $n || array() === $exceptions ) {
 	fwrite( STDERR, "The double-eval guard did not get its list of classes.\n" );

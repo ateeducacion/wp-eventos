@@ -90,5 +90,6 @@ return array(
 	'PublicFront/Timeline.php',
 	'Admin/EventAdmin.php',
 	'Admin/Settings.php',
+	'Admin/Backup.php',
 	'App.php',
 );

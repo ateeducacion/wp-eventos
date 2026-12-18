@@ -53,6 +53,16 @@ class Test_Bundle extends WP_UnitTestCase {
 	}
 
 	/**
+	 * `App::VERSION` lleva en el bundle la versión del CHANGELOG, la de la cabecera.
+	 */
+	public function test_the_app_version_is_the_changelog_one() {
+		$bundle = $this->bundle();
+
+		$this->assertSame( 1, preg_match( '/@version (\d+\.\d+\.\d+)/', $bundle, $cabecera ) );
+		$this->assertStringContainsString( "const VERSION = '{$cabecera[1]}';", $bundle );
+	}
+
+	/**
 	 * El cuerpo va sin comentarios: es lo que hace el snippet manejable.
 	 *
 	 * Se cuenta sobre el código, no sobre el fichero entero: la cabecera es un

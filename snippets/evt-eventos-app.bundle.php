@@ -6,7 +6,7 @@
  * Priority: 15
  *
  * @package Evt
- * @version 0.3.3
+ * @version 0.3.4
  */
 
 // phpcs:disable
@@ -104,6 +104,7 @@ if ( \defined( 'EVT_BUNDLE_LOADED' ) ) {
 	class_exists( 'Evt\PublicFront\Timeline', false );
 	class_exists( 'Evt\Admin\EventAdmin', false );
 	class_exists( 'Evt\Admin\Settings', false );
+	class_exists( 'Evt\Admin\Backup', false );
 	class_exists( 'Evt\App', false );
 	return;
 }
@@ -30531,9 +30532,171 @@ final class Settings {
 
 
 
+namespace Evt\Admin;
+
+use Evt\App;
+use Evt\PostType\ActivityPostType;
+use Evt\PostType\EventPostType;
+use Evt\PostType\RegistrationPostType;
+use Evt\PostType\SpeakerPostType;
+use Evt\Taxonomy\EventTaxonomies;
+
+defined( 'ABSPATH' ) || exit;
+
+
+
+
+
+
+
+
+
+final class Backup {
+
+
+
+
+	public const REST_NAMESPACE = 'evt/v1';
+
+
+
+
+	public const REST_ROUTE = '/backup';
+
+
+
+
+
+
+	public static function register(): void {
+		add_action( 'rest_api_init', array( self::class, 'register_route' ) );
+	}
+
+
+
+
+
+
+	public static function register_route(): void {
+		register_rest_route(
+			self::REST_NAMESPACE,
+			self::REST_ROUTE,
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( self::class, 'rest_backup' ),
+
+				'permission_callback' => static function (): bool {
+					return current_user_can( 'manage_options' );
+				},
+			)
+		);
+	}
+
+
+
+
+
+
+	public static function rest_backup(): \WP_REST_Response {
+		$respuesta = new \WP_REST_Response( self::data() );
+		$respuesta->header( 'Cache-Control', 'no-store, max-age=0' );
+		return $respuesta;
+	}
+
+
+
+
+
+
+	public static function data(): array {
+		global $wpdb;
+		$prefijo = $wpdb->esc_like( 'evt_' ) . '%';
+
+
+
+
+
+		$options = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT option_name, option_value, autoload FROM {$wpdb->options} WHERE option_name LIKE %s AND option_name NOT LIKE %s ORDER BY option_name",
+				$prefijo,
+				'%' . $wpdb->esc_like( '_lock' ) . '%'
+			),
+			ARRAY_A
+		);
+
+
+
+
+		$user_meta = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT user_id, meta_key, meta_value FROM {$wpdb->usermeta} WHERE meta_key LIKE %s OR meta_key LIKE %s ORDER BY user_id, meta_key",
+				$prefijo,
+				$wpdb->esc_like( $wpdb->get_blog_prefix() . 'evt_' ) . '%'
+			),
+			ARRAY_A
+		);
+
+		$taxonomies = array( EventTaxonomies::AREA, EventTaxonomies::TYPE, EventTaxonomies::COURSE );
+		$terms      = array();
+		foreach ( get_terms(
+			array(
+				'taxonomy'   => $taxonomies,
+				'hide_empty' => false,
+			)
+		) as $term ) {
+			$terms[] = get_object_vars( $term ) + array( 'meta' => get_term_meta( $term->term_id ) );
+		}
+
+		$posts = get_posts(
+			array(
+				'post_type'        => array( EventPostType::POST_TYPE, SpeakerPostType::POST_TYPE, ActivityPostType::POST_TYPE, RegistrationPostType::POST_TYPE ),
+				'post_status'      => array_values( get_post_stati() ),
+				'numberposts'      => -1,
+				'orderby'          => 'ID',
+				'order'            => 'ASC',
+				'suppress_filters' => true,
+			)
+		);
+		$ids    = wp_list_pluck( $posts, 'ID' );
+		$by_obj = array();
+		if ( $ids ) {
+			update_meta_cache( 'post', $ids );
+			foreach ( wp_get_object_terms( $ids, $taxonomies, array( 'fields' => 'all_with_object_id' ) ) as $term ) {
+				$by_obj[ $term->object_id ][] = $term->term_id;
+			}
+		}
+		$items = array();
+		foreach ( $posts as $post ) {
+			$items[] = get_object_vars( $post ) + array(
+				'meta'  => get_post_meta( $post->ID ),
+				'terms' => $by_obj[ $post->ID ] ?? array(),
+			);
+		}
+
+		return array(
+			'version'   => App::VERSION,
+			'generated' => gmdate( 'c' ),
+			'site'      => home_url( '/' ),
+			'options'   => $options,
+			'user_meta' => $user_meta,
+			'terms'     => $terms,
+			'posts'     => $items,
+		);
+	}
+}
+
+
+
+
+
+
+
+
 namespace Evt;
 
 use Evt\Access\EventAccess;
+use Evt\Admin\Backup;
 use Evt\Admin\EventAdmin;
 use Evt\Admin\Settings;
 use Evt\Centre\CentreCatalog;
@@ -30572,6 +30735,14 @@ use Evt\Taxonomy\EventTaxonomies;
 
 
 final class App {
+
+
+
+
+
+
+
+	public const VERSION = '0.3.4';
 
 
 
@@ -30653,6 +30824,7 @@ final class App {
 		CentreCatalog::register();
 		CentreCatalogueSync::register_cron();
 		Settings::register();
+		Backup::register();
 	}
 
 

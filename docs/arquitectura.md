@@ -220,6 +220,7 @@ de los habituales para que convivan con otros entornos.
 | `make playground` | WordPress Playground local, sin Docker |
 | `make release` | Etiqueta la versión del CHANGELOG y publica la release |
 | `npm run snippets -- …` | Lleva un snippet al sitio de destino con las credenciales del `.env`; sin `--yes` no escribe |
+| `npm run backup` | Copia los datos del sitio de destino (`GET /evt/v1/backup`) en `.local/backups/`; va antes de cada `push --yes` |
 
 ## Cobertura
 
