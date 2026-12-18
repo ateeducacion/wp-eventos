@@ -1,7 +1,8 @@
 # Use the local wp-env pinned in package-lock.json and keep EVT_URL working.
 WP_ENV = npx @wordpress/env
 APP_URL ?= $(EVT_URL)
-SNIPPET_APP_CHECK = check-public check-provision test-js test-plugin-check test-gallery
+PLUGIN_CHECK_SLUG = evt-eventos
+SNIPPET_APP_CHECK = check-kit check-public check-provision test-js test-gallery
 
 include vendor/ateeducacion/wp-snippet-app-kit/make/common.mk
 
@@ -83,40 +84,11 @@ check-provision: ## Comprueba que la provisión propaga los fallos obligatorios
 test-gallery: ## Comprueba la galería y su limpieza en un repositorio efímero
 	node --test tests/scripts/gallery.test.cjs
 
-test-plugin-check: ## Prueba el veredicto de Plugin Check sin arrancar wp-env
-	sh tests/shell/test-check-plugin-report.sh
-
-# The v1.0.0 reusable workflow runs coverage immediately after provisioning.
-# Attach Plugin Check to that environment until the kit provides this step.
-ifeq ($(GITHUB_ACTIONS),true)
-coverage: check-plugin
-endif
-
-# Keep the plugin wrapper local until the kit owns Plugin Check.
-PLUGIN_CHECK_SLUG = evt-eventos
-PLUGIN_CHECK_DIR = .evt-plugin-check
-
-# Tokenizing the complete app exceeds the CLI container's 256 MiB budget.
-# Raise the limit only for the WP-CLI process running Plugin Check.
-check-plugin: start-if-not-running bundle ## Pasa WordPress Plugin Check sobre el código de los snippets
-	@$(WP_ENV) run cli wp plugin is-installed plugin-check || $(WP_ENV) run cli wp plugin install plugin-check
-	@$(WP_ENV) run cli wp plugin is-active plugin-check || $(WP_ENV) run cli wp plugin activate plugin-check
-	@set -e; \
-	report=$$(mktemp); \
-	trap 'rm -f "$$report"; rm -rf "$(PLUGIN_CHECK_DIR)"' EXIT; \
-	mkdir -p "$(PLUGIN_CHECK_DIR)/$(PLUGIN_CHECK_SLUG)"; \
-	cp snippets/*.php "$(PLUGIN_CHECK_DIR)/$(PLUGIN_CHECK_SLUG)/"; \
-	php build/plugin-check-wrapper.php "$(PLUGIN_CHECK_DIR)/$(PLUGIN_CHECK_SLUG)/$(PLUGIN_CHECK_SLUG).php"; \
-	$(WP_ENV) run cli sh -ec 'test ! -e wp-content/plugins/$(PLUGIN_CHECK_SLUG) && cp -R "$(APP_MOUNT)/$(PLUGIN_CHECK_DIR)/$(PLUGIN_CHECK_SLUG)" wp-content/plugins/'; \
-	trap 'rm -f "$$report"; rm -rf "$(PLUGIN_CHECK_DIR)"; $(WP_ENV) run cli rm -rf wp-content/plugins/$(PLUGIN_CHECK_SLUG)' EXIT; \
-	status=0; \
-	$(WP_ENV) run cli sh -ec 'exec php -d memory_limit=1024M "$$(command -v wp)" "$$@"' wp \
-		plugin check $(PLUGIN_CHECK_SLUG) --exclude-checks=plugin_readme,offloading_files --format=ctrf > "$$report" || status=$$?; \
-	php scripts/check-plugin-report.php "$$status" "$$report"
+check-wp-env: check-plugin ## Ejecuta Plugin Check en el WordPress de desarrollo ya provisionado
 
 capturas: start-if-not-running ## Captura las pantallas en capturas/informe.html
 	@npx playwright install chromium > /dev/null
 	@ONLY="$(ONLY)" node scripts/capturas.mjs
 	@echo "Informe: capturas/informe.html"
 
-.PHONY: clean destroy logs shell seed-demo snippet-check release test-js test-browser profile profile-compare check-public check-provision test-plugin-check test-gallery check-plugin capturas
+.PHONY: clean destroy logs shell seed-demo snippet-check release test-js test-browser profile profile-compare check-public check-provision test-gallery check-wp-env capturas

@@ -220,6 +220,7 @@ Ni una capa más. Si crees que hace falta otra, escribe la ADR primero.
 | Empezar de cero | `make destroy && make up` |
 | Probar sin Docker | `make playground` |
 | Antes de commit/PR | `make check` |
+| Validar Composer, el workflow, Playground, el manifiesto, el bundle y las skills | `make check-kit` |
 | Comprobar el código como lo revisaría WordPress.org | `make check-plugin` (errores **y avisos**) |
 | Ver cómo queda todo después de un cambio | `make capturas` y el artefacto `capturas` de GitHub Actions |
 | Publicar una versión | `make release` (tras cerrar el bloque del CHANGELOG) |
@@ -300,9 +301,7 @@ rápida, la REST API y las acciones en bloque. La capa que protege es
 - **Prefijo:** `evt_` / `EVT_`; namespace `Evt`; snippets `EVT — …`.
 - **Estilo:** WPCS (`wp-coding-standards/wpcs`, `<rule ref="WordPress">`),
   tabuladores, Yoda conditions, escape de salida. `make lint` / `make fix`.
-  Cubre `src/`, `snippets/`, `scripts/`, `tests/` **y `build/`**; en `build/` se
-  apagan solo las reglas que exigen `WP_Filesystem`, porque esos guiones corren
-  desde la línea de órdenes y ahí no hay WordPress.
+  Cubre `src/`, `snippets/`, `scripts/` y `tests/`.
 - **`declare(strict_types=1)` está prohibido** (ver arriba).
 - **Aplicativo:** editar solo `src/Evt/`; no editar a mano
   `snippets/*.bundle.php` (regenerar con `make bundle`).

@@ -63,6 +63,13 @@
 			"evt_area",
 			"evt_type",
 			"evt_course"
+		],
+		"shortcodes": [
+			"evt_home",
+			"evt_event_list",
+			"evt_event_workspace",
+			"evt_page_form",
+			"evt_timeline"
 		]
 	}
 }

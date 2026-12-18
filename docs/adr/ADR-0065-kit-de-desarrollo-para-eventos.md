@@ -65,8 +65,9 @@ sin cargar el kit al ejecutar el snippet desplegado.
 bundle, su cabecera, los recursos, el montaje, los puertos y las comprobaciones.
 El `Makefile` incluye `make/common.mk` del kit. La sincronización comprueba
 en otra petición cuatro tipos de contenido, tres taxonomías, la función de
-roles, `Evt\App` y el segundo guardado de los cuatro snippets. Le siguen los
-roles, el vocabulario, las páginas y la demo. `scripts/check-provision.mjs`
+roles, `Evt\App`, cinco shortcodes y el segundo guardado de los cuatro snippets.
+`evt_speaker_list` está reservado en `Shell` y aún no registra una pantalla.
+Le siguen los roles, el vocabulario, las páginas y la demo. `scripts/check-provision.mjs`
 verifica el orden y qué pasos deben interrumpir el proceso.
 
 Se mantiene `EVT_BUNDLE_LOADED` tras el primer namespace. Cada declaración
@@ -83,13 +84,19 @@ Se conservan ámbito, prioridad y versión. Cambian la orden de regeneración de
 la descripción, los espacios del generador y las guardas de las 75 clases.
 Los recursos se comparan byte a byte con `assets/` en PHPUnit.
 
-El workflow reutilizable ejecuta `make up` y después `make coverage`.
-Con la versión 1.0.0, CI antepone `check-plugin` a `coverage` en el mismo
-entorno. La [primera ejecución en GitHub](https://github.com/ateeducacion/wp-eventos/actions/runs/50235693081/job/154936040515)
+El borrador ensaya el [commit del kit](https://github.com/ateeducacion/wp-snippet-app-kit/commit/d31c1deb4ebed52a5e88c09f1b371421ce058470e798dbf37f274d201887682b).
+`make check-kit` verifica la referencia de Composer, la del workflow y la
+del ZIP de Playground. Con `wp-env-checks: true`, CI ejecuta `make check-wp-env`
+entre `make up` y `make coverage` en el mismo entorno. Eventos reserva el nombre
+`evt-eventos` para el plugin temporal y usa `check-plugin` del kit.
+La [primera ejecución en GitHub](https://github.com/ateeducacion/wp-eventos/actions/runs/50235693081/job/154936040515)
 agotó los 256 MiB de PHP al tokenizar el bundle con Plugin Check 2.2.0.
 Solo el proceso que realiza ese análisis dispone de 1024 MiB.
-El análisis rechaza avisos, errores e informes ilegibles
-(`tests/shell/test-check-plugin-report.sh`). `summary` exige el éxito del
+El análisis rechaza avisos, errores e informes ilegibles. Los 31 casos del
+[guion anterior](https://github.com/ateeducacion/wp-eventos/blob/0a40554affea065fe9d0e3268027499ad8b23cf8/tests/shell/test-check-plugin-report.sh)
+dieron el mismo resultado con el veredicto compartido. El kit cubre el proceso
+y los informes en [PluginCheckTest y PluginReportTest](https://github.com/ateeducacion/wp-snippet-app-kit/tree/d31c1deb4ebed52a5e88c09f1b371421ce058470e798dbf37f274d201887682b/tests/Make).
+`summary` exige el éxito del
 workflow del kit, las comprobaciones propias con Chromium, el informe PHPMD
 y la verificación de ambos artefactos de cobertura. Cuando hay token y la
 ejecución no procede de un fork, también exige el envío de ambos informes
@@ -115,8 +122,8 @@ comportamiento contra un repositorio efímero.
 
 Las pruebas de sincronización compartidas cubren las decisiones de actualización,
 bloqueo, reactivación y huellas en
-[Unit/Dev](https://github.com/ateeducacion/wp-snippet-app-kit/tree/v1.0.0/tests/Unit/Dev)
-y [WordPress](https://github.com/ateeducacion/wp-snippet-app-kit/tree/v1.0.0/tests/WordPress).
+[Unit/Dev](https://github.com/ateeducacion/wp-snippet-app-kit/tree/d31c1deb4ebed52a5e88c09f1b371421ce058470e798dbf37f274d201887682b/tests/Unit/Dev)
+y [WordPress](https://github.com/ateeducacion/wp-snippet-app-kit/tree/d31c1deb4ebed52a5e88c09f1b371421ce058470e798dbf37f274d201887682b/tests/WordPress).
 Eventos conserva sus pruebas de autorización, inscripción y avisos de correo
 interceptados mediante `pre_wp_mail` en `tests/unit/test-signup-return.php`.
 

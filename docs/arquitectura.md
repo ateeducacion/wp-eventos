@@ -209,9 +209,10 @@ de los habituales para que convivan con otros entornos.
 | `make test-js` | Tests unitarios de `assets/js` con Vitest; cobertura en `artifacts/coverage-js/` |
 | `make test-browser` | Los tres escalones de una confirmación en un navegador real |
 | `make lint` / `make fix` | PHPCS / PHPCBF |
-| `make check` | Estilo, PHPMD, manifiesto, bundle, skills, provisión, publicación, veredicto de Plugin Check, galería, Vitest y PHPUnit |
+| `make check` | Estilo, PHPMD, `make check-kit`, provisión, publicación, galería, Vitest y PHPUnit |
+| `make check-kit` | Referencias del kit en Composer, el workflow y Playground, manifiesto, bundle, wp-env y skills |
 | `make check-public` | Que no se versiona nada de nadie (ADR-0030); solo necesita node |
-| `make check-plugin` | WordPress Plugin Check sobre el código de los snippets |
+| `make check-wp-env` | Ejecuta `make check-plugin` sobre los cuatro snippets y falla con errores o avisos |
 | `make check-snippets` | Verifica que cargan y sobreviven al guardado. `make sync-snippets` ya incluye esta comprobación |
 | `make capturas` | Recorre las pantallas y deja `capturas/informe.html` |
 | `make coverage` | Cobertura de `src/Evt` (reinicia wp-env con Xdebug) |
@@ -228,19 +229,26 @@ El kit solo se instala para desarrollo. `make install` usa el lock de Composer
 y `npm ci`. En una actualización, revisa el rango de `composer.json`,
 ejecuta `composer update ateeducacion/wp-snippet-app-kit --minimal-changes`
 y comprueba la versión instalada con `composer show ateeducacion/wp-snippet-app-kit`.
-Usa esa versión publicada en `.github/workflows/ci.yml` y en el archivo ZIP
-de `blueprint.json`. El Playground local lee `vendor/`.
+En un borrador se puede ensayar un commit ya integrado con `dev-main#SHA`
+en Composer, `app-ci.yml@SHA` en `.github/workflows/ci.yml` y
+`/archive/SHA.zip` en `blueprint.json`. Sustituye `SHA` por los 64 caracteres
+del mismo commit en los tres sitios. Antes de integrar la migración usa una
+versión publicada que incluya esos cambios. En Composer vuelve a un rango
+compatible, actualiza el lock y emplea la etiqueta instalada en el workflow
+y en `/archive/refs/tags/vX.Y.Z.zip`. El Playground local lee `vendor/`.
 
 Ejecuta `make skills-sync bundle` y revisa las licencias, la cabecera, la
 versión y el diff de los cuatro snippets. Repite `make bundle` y ejecuta
-`make check-bundles`. Con un entorno de desarrollo reservado, ejecuta
-`make up`, `make check`, `make check-plugin` y `make test-browser`. Comprueba
+`make check-kit`. Con un entorno de desarrollo reservado, ejecuta
+`make up`, `make check`, `make check-wp-env` y `make test-browser`. Comprueba
 que repetir `make provision` deja los cuatro snippets activos y sin cambios.
 
 ## Integración continua
 
-`summary` reúne los controles obligatorios del kit y de Eventos. Los PR desde
-forks, Chromium y las capturas usan máquinas efímeras de GitHub. Si se configura
+`summary` reúne los controles obligatorios del kit y de Eventos. El job de
+pruebas ejecuta `make check-wp-env` después de `make up` y antes de
+`make coverage`. Los PR desde forks, Chromium y las capturas usan máquinas
+efímeras de GitHub. Si se configura
 `EVT_RUNNER` con `self-hosted`, los trabajos del kit con wp-env se serializan
 por repositorio. Dedica esos puertos y contenedores a ese repositorio. El
 grupo de concurrencia no coordina otras instalaciones.

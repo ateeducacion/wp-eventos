@@ -17,10 +17,11 @@ jobs:
     concurrency:
       group: ${{ !github.event.pull_request.head.repo.fork && contains(vars.EVT_RUNNER || '', 'self-hosted') && format('wp-env-{0}', github.repository) || format('wp-env-{0}-{1}', github.repository, github.run_id) }}
       cancel-in-progress: false
-    uses: ateeducacion/wp-snippet-app-kit/.github/workflows/app-ci.yml@v1.0.0
+    uses: ateeducacion/wp-snippet-app-kit/.github/workflows/app-ci.yml@d31c1deb4ebed52a5e88c09f1b371421ce058470e798dbf37f274d201887682b
     permissions:
       contents: read
     with:
+      wp-env-checks: true
       runner: ${{ (github.event.pull_request.head.repo.fork && 'ubuntu-latest') || vars.EVT_RUNNER || 'ubuntu-latest' }}
 
   checks:
@@ -46,10 +47,10 @@ jobs:
           COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
         run: composer install --prefer-dist --no-progress --no-interaction
       - run: npm ci
-      - name: Validar el manifiesto, el bundle, wp-env y las skills
-        run: make check-bundles
-      - name: Comprobar la provisión, la publicación y el veredicto de Plugin Check
-        run: make check-provision check-public test-plugin-check test-gallery
+      - name: Comprobar el kit, el manifiesto, el bundle, wp-env y las skills
+        run: make check-kit
+      - name: Comprobar la provisión, la publicación y la galería
+        run: make check-provision check-public test-gallery
       - name: Validar los JSON versionados
         run: |
           set -euo pipefail
