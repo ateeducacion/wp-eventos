@@ -33,6 +33,6 @@ tests/                    export-ignore
 vendor/                   export-ignore
 vitest.config.mjs         export-ignore
 
-# Shared licenses must keep upstream bytes, including Playwright's CRLF.
-.agents/skills/*/LICENSE  -text whitespace=cr-at-eol
-.claude/skills/*/LICENSE  -text whitespace=cr-at-eol
+# Keep the original Playwright license bytes, including mixed LF and CRLF.
+.agents/skills/playwright-cli/LICENSE -text whitespace=cr-at-eol
+.claude/skills/playwright-cli/LICENSE -text whitespace=cr-at-eol
