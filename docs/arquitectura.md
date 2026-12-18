@@ -252,7 +252,8 @@ imágenes validadas en la rama `capturas`. El cierre del PR retira la galería.
 ## Cobertura
 
 Los artefactos de cobertura de PHP y JavaScript son obligatorios en CI.
-La entrega a Codecov se hace por separado cuando hay token. El objetivo del
+CI exige las dos subidas a Codecov cuando hay token y la ejecución no
+procede de un fork. El objetivo del
 **90 %** del parche y del proyecto se configura en [`codecov.yml`](../codecov.yml), y la decisión, en la
 [ADR-0011](adr/ADR-0011-ci-y-politica-de-pruebas.md).
 

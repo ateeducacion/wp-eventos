@@ -86,9 +86,16 @@ agotó los 256 MiB de PHP al tokenizar el bundle con Plugin Check 2.2.0.
 Solo el proceso que realiza ese análisis dispone de 1024 MiB.
 El análisis rechaza avisos, errores e informes ilegibles
 (`tests/shell/test-check-plugin-report.sh`). `summary` exige el éxito del
-workflow y de las comprobaciones de Eventos, incluidos ambos artefactos de
-cobertura y las pruebas de navegador. El envío a Codecov queda separado.
-`codecov.yml` conserva sus objetivos del 90 %.
+workflow del kit, las comprobaciones propias con Chromium, el informe PHPMD
+y la verificación de ambos artefactos de cobertura. Cuando hay token y la
+ejecución no procede de un fork, también exige el envío de ambos informes
+a Codecov. `codecov.yml` conserva sus objetivos del 90 %.
+
+El workflow `phpmd.yml` genera SARIF y guarda el artefacto `phpmd-results`
+con permisos de lectura en cada PR, en `main` y semanalmente. Otro runner
+efímero de GitHub recibe el informe sin descargar el código del PR. El envío
+a Code Scanning sigue siendo opcional y conserva la categoría
+`.github/workflows/phpmd.yml:PHPMD` para comparar con la rama base.
 
 El workflow de capturas ejecuta el PR con permisos de lectura. El de publicación
 se ejecuta en otra máquina de GitHub, usa los scripts de la base y solo recibe

@@ -391,5 +391,12 @@ también como artefacto.
 
 ## Adenda propuesta el 2026-12-18
 
-El análisis obligatorio de PHPMD pasa al workflow reutilizable. El informe SARIF se genera en `main` y semanalmente. La cobertura de PHP y JavaScript se guarda en dos artefactos obligatorios. El envío a Codecov queda separado y se mantienen las metas del 90 %.
+El kit ejecuta PHPMD en cada PR y en `main`. El workflow de Eventos vuelve
+a ejecutar las mismas reglas para generar y conservar el informe SARIF en ambos
+casos y cada semana. Solo el envío a Code Scanning es opcional.
+
+CI comprueba que los artefactos de cobertura de PHP y JavaScript se pueden
+descargar y contienen ambos informes. Como en `9959245`, las dos subidas a
+Codecov son obligatorias cuando hay token y la ejecución no procede de un
+fork. Se conservan las metas del 90 %.
 Véase la [ADR-0065](ADR-0065-kit-de-desarrollo-para-eventos.md).

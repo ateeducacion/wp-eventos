@@ -71,27 +71,17 @@ jobs:
           npx playwright install --with-deps chromium
           make test-browser
 
-  summary:
-    name: summary
-    needs: [ci, checks]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Exigir el éxito de todas las comprobaciones obligatorias
-        env:
-          KIT: ${{ needs.ci.result }}
-          EVENTOS: ${{ needs.checks.result }}
-        run: |
-          echo "Kit y WordPress = $KIT. Eventos = $EVENTOS."
-          test "$KIT" = success && test "$EVENTOS" = success
+  phpmd:
+    # GitHub resolves this workflow from the caller commit before any checkout.
+    # actionlint 1.7.12 rejects the $/ spelling recommended by zizmor.
+    uses: ./.github/workflows/phpmd.yml # zizmor: ignore[self-repository]
+    permissions:
+      contents: read
+      security-events: write
 
-  # Coverage generation and both artifacts are required above. Codecov has
-  # its own project and patch targets in codecov.yml.
-  codecov:
-    name: Envío a Codecov
+  coverage:
+    name: Informes de cobertura
     needs: [ci, checks]
-    if: ${{ !github.event.pull_request.head.repo.fork }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -102,9 +92,18 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: coverage*
-          path: reports
+          name: coverage
+          path: reports/coverage
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-js
+          path: reports/coverage-js
+      - name: Verificar los dos artefactos
+        run: |
+          test -s reports/coverage/coverage.xml
+          test -s reports/coverage-js/lcov.info
       - name: Comprobar si está configurado Codecov
+        if: ${{ !github.event.pull_request.head.repo.fork }}
         id: token
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
@@ -115,16 +114,32 @@ jobs:
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
+          slug: ateeducacion/wp-eventos
           files: ./reports/coverage/coverage.xml
           flags: php
           disable_search: true
-          fail_ci_if_error: false
+          fail_ci_if_error: true
       - name: Enviar el informe de JavaScript
         if: steps.token.outputs.available == 'true'
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
+          slug: ateeducacion/wp-eventos
           files: ./reports/coverage-js/lcov.info
           flags: js
           disable_search: true
-          fail_ci_if_error: false
+          fail_ci_if_error: true
+
+  summary:
+    name: summary
+    needs: [ci, checks, phpmd, coverage]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Exigir el éxito de todas las comprobaciones obligatorias
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key) = \(.value.result)"' <<< "$RESULTS"
+          jq -e 'length == 4 and all(.[]; .result == "success")' <<< "$RESULTS"
