@@ -6,7 +6,7 @@
  * Priority: 15
  *
  * @package Evt
- * @version 0.3.2
+ * @version 0.3.3
  */
 
 // phpcs:disable
@@ -15379,6 +15379,11 @@ final class EventWorkspace {
 
 
 
+	public const FIELD_SLUG = 'evt_event_slug';
+
+
+
+
 	public const FIELD_AREA = 'evt_area_term';
 
 
@@ -16541,6 +16546,7 @@ final class EventWorkspace {
 			array(
 				'post_type'   => EventPostType::POST_TYPE,
 				'post_title'  => $revisado['data']['title'],
+				'post_name'   => self::address_for( 0, $valores[ self::FIELD_SLUG ], $revisado['data']['title'] ),
 				'post_status' => 'draft',
 				'post_parent' => 0,
 			),
@@ -16607,6 +16613,7 @@ final class EventWorkspace {
 
 		return array(
 			self::FIELD_TITLE         => (string) $crudo['title'],
+			self::FIELD_SLUG          => self::field( self::FIELD_SLUG ),
 
 			self::FIELD_AREA          => implode( ',', array_map( 'sanitize_text_field', (array) wp_unslash( $_POST[ self::FIELD_AREA ] ?? array() ) ) ),
 			self::FIELD_TYPE          => (string) (int) self::field( self::FIELD_TYPE ),
@@ -16660,6 +16667,7 @@ final class EventWorkspace {
 			array(
 				'ID'         => $event_id,
 				'post_title' => $revisado['data']['title'],
+				'post_name'  => self::address_for( $event_id, $valores[ self::FIELD_SLUG ], $revisado['data']['title'] ),
 			)
 		);
 		self::save_meta( $event_id, $valores, $revisado['data'] );
@@ -16671,6 +16679,43 @@ final class EventWorkspace {
 		}
 		self::set_flash( 'ok', 'Datos del evento guardados.' );
 		Shell::leave( $destino );
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+	private static function address_for( int $event_id, string $typed, string $title ): string {
+		$slug = sanitize_title( '' !== $typed ? $typed : $title );
+		return wp_unique_post_slug( $slug, $event_id, 'publish', EventPostType::POST_TYPE, 0 );
+	}
+
+
+
+
+
+
+
+
+
+
+
+	private static function future_url( int $event_id ): string {
+		$post = get_post( $event_id );
+		if ( ! $post instanceof \WP_Post || '' === $post->post_name ) {
+			return '';
+		}
+		$copia              = clone $post;
+		$copia->post_status = 'publish';
+		return (string) get_permalink( $copia );
 	}
 
 
@@ -17658,6 +17703,7 @@ final class EventWorkspace {
 			'js'  => $js_ok ? self::meta( $event_id, EventMetaKeys::CUSTOM_JS ) : '',
 		);
 		$m['view_url']        = (string) get_permalink( $evento );
+		$m['future_url']      = self::future_url( (int) $evento->ID );
 		$m['status']          = (string) $evento->post_status;
 		$m['status_label']    = self::status_label( (string) $evento->post_status );
 		$m['state']           = EventState::of(
@@ -17926,6 +17972,7 @@ final class EventWorkspace {
 
 
 			self::FIELD_TITLE               => $event_id > 0 ? (string) get_the_title( $event_id ) : '',
+			self::FIELD_SLUG                => $event_id > 0 ? (string) get_post_field( 'post_name', $event_id ) : '',
 			self::FIELD_AREA                => implode( ',', EventAccess::post_areas( $event_id ) ),
 			self::FIELD_TYPE                => (string) self::first_term( $event_id, EventTaxonomies::TYPE ),
 			self::FIELD_COURSE              => (string) self::first_term( $event_id, EventTaxonomies::COURSE ),
@@ -21272,9 +21319,23 @@ final class EventDataPanel {
 
 				<div class="evt-form-campo">
 					<label for="evt-title">Título del evento</label>
-					<input type="text" id="evt-title" name="<?php echo esc_attr( EventWorkspace::FIELD_TITLE ); ?>"
+					<input type="text" id="evt-title" name="<?php echo esc_attr( EventWorkspace::FIELD_TITLE ); ?>" data-evt-slug-source
 						required value="<?php echo esc_attr( (string) $v[ EventWorkspace::FIELD_TITLE ] ); ?>" />
 					<small>El nombre completo, tal y como se anuncia. Es el que sale en grande en la cabecera.</small>
+				</div>
+
+				<div class="evt-form-campo">
+					<label for="evt-event-slug">Dirección del evento</label>
+					<input type="text" id="evt-event-slug" name="<?php echo esc_attr( EventWorkspace::FIELD_SLUG ); ?>" data-evt-slug-target
+						value="<?php echo esc_attr( (string) $v[ EventWorkspace::FIELD_SLUG ] ); ?>" />
+					<small>
+						El final de la dirección del evento. Se propone a partir del título mientras no la escriba usted,
+						y se puede fijar en borrador para anunciarla antes de publicar. Cambiar la de un evento ya
+						publicado rompe los enlaces que apuntan a él.
+						<?php if ( '' !== (string) ( $m['future_url'] ?? '' ) ) : ?>
+							<br />Dirección: <code><?php echo esc_html( (string) $m['future_url'] ); ?></code>
+						<?php endif; ?>
+					</small>
 				</div>
 
 				<div class="evt-form-fila evt-form-fila--ancha">

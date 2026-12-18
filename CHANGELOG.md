@@ -8,6 +8,12 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el subsitio `eventos` se hace después.
 
+## [0.3.3] — 2026-12-18
+
+### Añadido
+
+- **«Datos del evento»: el campo «Dirección del evento».** Se propone a partir del título mientras no se escriba otra, y se puede fijar con el evento todavía en borrador: debajo sale la dirección completa que tendrá al publicarlo. Si otro evento ya la tiene, se numera al guardar —`jornadas-2`— y no al publicar, para que la que se anuncia sea la buena
+
 ## [0.3.2] — 2026-12-14
 
 ### Corregido
