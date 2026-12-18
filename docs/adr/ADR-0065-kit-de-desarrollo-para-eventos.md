@@ -81,7 +81,10 @@ Los recursos se comparan byte a byte con `assets/` en PHPUnit.
 
 El workflow reutilizable ejecuta `make up` y después `make coverage`.
 Con la versión 1.0.0, CI antepone `check-plugin` a `coverage` en el mismo
-entorno. El análisis rechaza avisos, errores e informes ilegibles
+entorno. La [primera ejecución en GitHub](https://github.com/ateeducacion/wp-eventos/actions/runs/50235693081/job/154936040515)
+agotó los 256 MiB de PHP al tokenizar el bundle con Plugin Check 2.2.0.
+Solo el proceso que realiza ese análisis dispone de 1024 MiB.
+El análisis rechaza avisos, errores e informes ilegibles
 (`tests/shell/test-check-plugin-report.sh`). `summary` exige el éxito del
 workflow y de las comprobaciones de Eventos, incluidos ambos artefactos de
 cobertura y las pruebas de navegador. El envío a Codecov queda separado.

@@ -96,6 +96,8 @@ endif
 PLUGIN_CHECK_SLUG = evt-eventos
 PLUGIN_CHECK_DIR = .evt-plugin-check
 
+# Tokenizing the complete app exceeds the CLI container's 256 MiB budget.
+# Raise the limit only for the WP-CLI process running Plugin Check.
 check-plugin: start-if-not-running bundle ## Pasa WordPress Plugin Check sobre el código de los snippets
 	@$(WP_ENV) run cli wp plugin is-installed plugin-check || $(WP_ENV) run cli wp plugin install plugin-check
 	@$(WP_ENV) run cli wp plugin is-active plugin-check || $(WP_ENV) run cli wp plugin activate plugin-check
@@ -108,7 +110,8 @@ check-plugin: start-if-not-running bundle ## Pasa WordPress Plugin Check sobre e
 	$(WP_ENV) run cli sh -ec 'test ! -e wp-content/plugins/$(PLUGIN_CHECK_SLUG) && cp -R "$(APP_MOUNT)/$(PLUGIN_CHECK_DIR)/$(PLUGIN_CHECK_SLUG)" wp-content/plugins/'; \
 	trap 'rm -f "$$report"; rm -rf "$(PLUGIN_CHECK_DIR)"; $(WP_ENV) run cli rm -rf wp-content/plugins/$(PLUGIN_CHECK_SLUG)' EXIT; \
 	status=0; \
-	$(WP_ENV) run cli wp plugin check $(PLUGIN_CHECK_SLUG) --exclude-checks=plugin_readme,offloading_files --format=ctrf > "$$report" || status=$$?; \
+	$(WP_ENV) run cli sh -ec 'exec php -d memory_limit=1024M "$$(command -v wp)" "$$@"' wp \
+		plugin check $(PLUGIN_CHECK_SLUG) --exclude-checks=plugin_readme,offloading_files --format=ctrf > "$$report" || status=$$?; \
 	php scripts/check-plugin-report.php "$$status" "$$report"
 
 capturas: start-if-not-running ## Captura las pantallas en capturas/informe.html
