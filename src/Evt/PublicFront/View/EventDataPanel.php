@@ -83,9 +83,23 @@ final class EventDataPanel {
 
 				<div class="evt-form-campo">
 					<label for="evt-title">Título del evento</label>
-					<input type="text" id="evt-title" name="<?php echo esc_attr( EventWorkspace::FIELD_TITLE ); ?>"
+					<input type="text" id="evt-title" name="<?php echo esc_attr( EventWorkspace::FIELD_TITLE ); ?>" data-evt-slug-source
 						required value="<?php echo esc_attr( (string) $v[ EventWorkspace::FIELD_TITLE ] ); ?>" />
 					<small>El nombre completo, tal y como se anuncia. Es el que sale en grande en la cabecera.</small>
+				</div>
+
+				<div class="evt-form-campo">
+					<label for="evt-event-slug">Dirección del evento</label>
+					<input type="text" id="evt-event-slug" name="<?php echo esc_attr( EventWorkspace::FIELD_SLUG ); ?>" data-evt-slug-target
+						value="<?php echo esc_attr( (string) $v[ EventWorkspace::FIELD_SLUG ] ); ?>" />
+					<small>
+						El final de la dirección del evento. Se propone a partir del título mientras no la escriba usted,
+						y se puede fijar en borrador para anunciarla antes de publicar. Cambiar la de un evento ya
+						publicado rompe los enlaces que apuntan a él.
+						<?php if ( '' !== (string) ( $m['future_url'] ?? '' ) ) : ?>
+							<br />Dirección: <code><?php echo esc_html( (string) $m['future_url'] ); ?></code>
+						<?php endif; ?>
+					</small>
 				</div>
 
 				<div class="evt-form-fila evt-form-fila--ancha">

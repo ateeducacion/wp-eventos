@@ -1573,4 +1573,103 @@ class Test_Event_Workspace extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'evt-peligro', $html );
 		$this->assertGreaterThan( strpos( $html, 'data-evt-guardar' ), strpos( $html, 'Dar el evento por terminado' ), 'después de guardar los datos, no antes' );
 	}
+
+	// ─── la dirección del evento ───────────────────────────────────────────
+
+	/**
+	 * Los campos de «Datos» de un evento, con la dirección que se pida.
+	 *
+	 * @param int    $area Área term ID.
+	 * @param string $slug What is typed in «Dirección».
+	 * @param string $title Event title.
+	 * @return array<string, string>
+	 */
+	private function data_with_slug( int $area, string $slug, string $title = 'Jornadas de Pensamiento Computacional' ): array {
+		return array(
+			EventWorkspace::FIELD_TITLE => $title,
+			EventWorkspace::FIELD_SLUG  => $slug,
+			EventWorkspace::FIELD_AREA  => (string) $area,
+			EventMetaKeys::START_DATE   => '2027-02-26',
+			EventMetaKeys::END_DATE     => '2027-02-27',
+		);
+	}
+
+	/**
+	 * En borrador se puede fijar ya la dirección que tendrá el evento.
+	 */
+	public function test_a_draft_event_keeps_the_address_typed_in_data() {
+		$area   = $this->area( 'Tecnología' );
+		$uid    = $this->administrator();
+		$evento = $this->event( $uid, array( $area ), array(), array( 'post_status' => 'draft' ) );
+
+		$this->submit( $uid, EventWorkspace::PANEL_SETTINGS, $evento, 0, $this->data_with_slug( $area, 'Jornadas PCyP 2027' ) );
+
+		$this->assertSame( 'jornadas-pcyp-2027', get_post_field( 'post_name', $evento ) );
+		$this->assertSame( 'draft', get_post_status( $evento ), 'fijar la dirección no lo publica' );
+
+		wp_publish_post( $evento );
+		$this->assertSame( 'jornadas-pcyp-2027', get_post_field( 'post_name', $evento ), 'al publicar no cambia' );
+	}
+
+	/**
+	 * Sin dirección escrita, la del título: el borrador ya sabe cuál será.
+	 */
+	public function test_an_empty_address_takes_the_title() {
+		$area   = $this->area( 'Tecnología' );
+		$uid    = $this->administrator();
+		$evento = $this->event( $uid, array( $area ), array(), array( 'post_status' => 'draft' ) );
+
+		$this->submit( $uid, EventWorkspace::PANEL_SETTINGS, $evento, 0, $this->data_with_slug( $area, '' ) );
+
+		$this->assertSame( 'jornadas-de-pensamiento-computacional', get_post_field( 'post_name', $evento ) );
+	}
+
+	/**
+	 * Una dirección que ya tiene otro evento se numera al guardar, no al publicar.
+	 *
+	 * WordPress no comprueba que el slug de un borrador sea único: lo numera al
+	 * publicarlo, y la dirección que se anunció dejaría de ser la buena.
+	 */
+	public function test_an_address_already_taken_is_numbered_while_still_a_draft() {
+		$area = $this->area( 'Tecnología' );
+		$uid  = $this->administrator();
+		$this->event( $uid, array( $area ), array(), array( 'post_name' => 'jornadas' ) );
+		$evento = $this->event( $uid, array( $area ), array(), array( 'post_status' => 'draft' ) );
+
+		$this->submit( $uid, EventWorkspace::PANEL_SETTINGS, $evento, 0, $this->data_with_slug( $area, 'jornadas' ) );
+
+		$this->assertSame( 'jornadas-2', get_post_field( 'post_name', $evento ) );
+		wp_publish_post( $evento );
+		$this->assertSame( 'jornadas-2', get_post_field( 'post_name', $evento ) );
+	}
+
+	/**
+	 * «Datos» enseña la dirección que tendrá el evento, también en borrador.
+	 */
+	public function test_the_data_panel_shows_the_future_address_of_a_draft() {
+		$this->set_permalink_structure( '/%postname%/' );
+		$area   = $this->area( 'Tecnología' );
+		$uid    = $this->administrator();
+		$evento = $this->event(
+			$uid,
+			array( $area ),
+			array(),
+			array(
+				'post_status' => 'draft',
+				'post_name'   => 'jornadas-pcyp',
+			)
+		);
+		$this->acting_as( $uid );
+		$_GET = array(
+			EventWorkspace::ARG_EVENT => (string) $evento,
+			EventWorkspace::ARG_PANEL => EventWorkspace::PANEL_SETTINGS,
+		);
+
+		$m = EventWorkspace::model();
+
+		$this->assertSame( 'jornadas-pcyp', $m['values'][ EventWorkspace::FIELD_SLUG ] );
+		$this->assertStringEndsWith( '/jornadas-pcyp/', $m['future_url'] );
+		$this->assertStringNotContainsString( '?', $m['future_url'], 'la bonita, no la de previsualizar' );
+		$this->assertStringContainsString( 'jornadas-pcyp', \Evt\PublicFront\View\EventDataPanel::html( $m ) );
+	}
 }
