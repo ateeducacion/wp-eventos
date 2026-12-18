@@ -1,0 +1,68 @@
+{
+	"$schema": "vendor/ateeducacion/wp-snippet-app-kit/schema/snippet-app.schema.json",
+	"name": "Aplicativo de eventos",
+	"slug": "eventos",
+	"prefix": "evt",
+	"namespace": "Evt",
+	"php": "8.3",
+	"source": "src/Evt",
+	"changelog": "CHANGELOG.md",
+	"snippets": {
+		"dir": "snippets",
+		"tag": "evt"
+	},
+	"bundles": [
+		{
+			"type": "src",
+			"output": "snippets/evt-eventos-app.bundle.php",
+			"header": {
+				"name": "EVT — Aplicativo de eventos (CPT)",
+				"description": "CPT evt_event jerárquico (el evento y sus páginas satélite), evt_speaker y evt_activity, taxonomías evt_area / evt_type / evt_course, el acotado por área y las pantallas propias del aplicativo (portada, listado, taller del evento, formulario de sección y vista pública). Código generado desde src/Evt — no editar a mano; ejecutar make bundle.",
+				"scope": "global",
+				"priority": 15
+			},
+			"boot": "Evt\\App::boot",
+			"ignore": [
+				"bootstrap.php",
+				"load-order.php"
+			],
+			"assets": {
+				"dirs": [
+					"css",
+					"js"
+				],
+				"setter": "Evt\\PublicFront\\Assets::set_inline"
+			}
+		}
+	],
+	"wp_env": {
+		"mount": "wp-content/evt-dev",
+		"port": 8798,
+		"tests_port": 8799
+	},
+	"provision": [
+		"scripts/provision-roles.php",
+		"scripts/setup-vocabulary.php",
+		"scripts/setup-pages.php",
+		"scripts/seed-demo.php"
+	],
+	"check": {
+		"classes": [
+			"Evt\\App"
+		],
+		"functions": [
+			"evt_register_roles"
+		],
+		"post_types": [
+			"evt_event",
+			"evt_speaker",
+			"evt_activity",
+			"evt_registration"
+		],
+		"taxonomies": [
+			"evt_area",
+			"evt_type",
+			"evt_course"
+		]
+	}
+}

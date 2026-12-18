@@ -388,3 +388,8 @@ los separa por flag. El de JavaScript **se añade** al de PHP, no lo sustituye.
 Las dos subidas llevan `disable_search: true`, para que cada una mande solo su
 fichero y ninguna línea se cuente dos veces. El informe sigue guardándose
 también como artefacto.
+
+## Adenda propuesta el 2026-12-18
+
+El análisis obligatorio de PHPMD pasa al workflow reutilizable. El informe SARIF se genera en `main` y semanalmente. La cobertura de PHP y JavaScript se guarda en dos artefactos obligatorios. El envío a Codecov queda separado y se mantienen las metas del 90 %.
+Véase la [ADR-0065](ADR-0065-kit-de-desarrollo-para-eventos.md).

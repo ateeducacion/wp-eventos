@@ -173,3 +173,8 @@ cada clase que declara el bundle, dentro del `if` de la constante, antes de su
   `validate()`.
 - [ADR-0002](ADR-0002-sincronizacion-snippets-eval-file.md),
   [ADR-0035](ADR-0035-sincronizacion-de-snippets-por-contenido.md).
+
+## Adenda propuesta el 2026-12-18
+
+El kit conserva la guarda temprana `EVT_BUNDLE_LOADED` y coloca cada `class_exists` junto a la declaración correspondiente. El test del bundle comprueba los nombres a partir de las clases que carga `src/Evt/`.
+Véase la [ADR-0065](ADR-0065-kit-de-desarrollo-para-eventos.md).

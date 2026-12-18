@@ -57,7 +57,7 @@ pegar código en Code Snippets, así que el artefacto es un único fichero PHP:
 |------|-----------|
 | `src/Evt/` | El aplicativo, por módulos: **se edita aquí** |
 | `src/Evt/load-order.php` | Orden de carga: lista única, la usan el arranque y el empaquetador |
-| `build/pack-snippet.php` | Empaquetador: `src/Evt/` → un solo snippet |
+| `snippet-app.json` | Manifiesto del kit de desarrollo para generar el bundle y provisionar WordPress |
 | `snippets/` | El bundle generado (`make bundle`) y los snippets sueltos, como los roles |
 | `assets/` | Hojas y guiones; viajan dentro del bundle |
 | `scripts/` | Provisión idempotente (`wp eval-file` y Playground) |
@@ -209,10 +209,10 @@ de los habituales para que convivan con otros entornos.
 | `make test-js` | Tests unitarios de `assets/js` con Vitest; cobertura en `artifacts/coverage-js/` |
 | `make test-browser` | Los tres escalones de una confirmación en un navegador real |
 | `make lint` / `make fix` | PHPCS / PHPCBF |
-| `make check` | `lint`, `phpmd`, `check-public`, `check-provision`, `check-skills`, `test-js` y `test`; **antes de cada PR** |
+| `make check` | Estilo, PHPMD, manifiesto, bundle, skills, provisión, publicación, veredicto de Plugin Check, galería, Vitest y PHPUnit |
 | `make check-public` | Que no se versiona nada de nadie (ADR-0030); solo necesita node |
 | `make check-plugin` | WordPress Plugin Check sobre el código de los snippets |
-| `make snippet-check` | Los snippets sobreviven al guardado de Code Snippets |
+| `make check-snippets` | Verifica que cargan y sobreviven al guardado. `make sync-snippets` ya incluye esta comprobación |
 | `make capturas` | Recorre las pantallas y deja `capturas/informe.html` |
 | `make coverage` | Cobertura de `src/Evt` (reinicia wp-env con Xdebug) |
 | `make profile` / `make profile-compare` | Perfil de rendimiento con SPX y comparación entre dos ramas |
@@ -221,11 +221,39 @@ de los habituales para que convivan con otros entornos.
 | `make release` | Etiqueta la versión del CHANGELOG y publica la release |
 | `npm run snippets -- …` | Lleva un snippet al sitio de destino con las credenciales del `.env`; sin `--yes` no escribe |
 
+## Actualizar el kit
+
+Consulta la [ADR-0065](adr/ADR-0065-kit-de-desarrollo-para-eventos.md).
+El kit solo se instala para desarrollo. `make install` usa el lock de Composer
+y `npm ci`. En una actualización, revisa el rango de `composer.json`,
+ejecuta `composer update ateeducacion/wp-snippet-app-kit --minimal-changes`
+y comprueba la versión instalada con `composer show ateeducacion/wp-snippet-app-kit`.
+Usa esa versión publicada en `.github/workflows/ci.yml` y en el archivo ZIP
+de `blueprint.json`. El Playground local lee `vendor/`.
+
+Ejecuta `make skills-sync bundle` y revisa las licencias, la cabecera, la
+versión y el diff de los cuatro snippets. Repite `make bundle` y ejecuta
+`make check-bundles`. Con un entorno de desarrollo reservado, ejecuta
+`make up`, `make check`, `make check-plugin` y `make test-browser`. Comprueba
+que repetir `make provision` deja los cuatro snippets activos y sin cambios.
+
+## Integración continua
+
+`summary` reúne los controles obligatorios del kit y de Eventos. Los PR desde
+forks, Chromium y las capturas usan máquinas efímeras de GitHub. Si se configura
+`EVT_RUNNER` con `self-hosted`, los trabajos del kit con wp-env se serializan
+por repositorio. Dedica esos puertos y contenedores a ese repositorio. El
+grupo de concurrencia no coordina otras instalaciones.
+
+El artefacto `capturas` contiene el informe HTML. Cuando el workflow de
+publicación esté en `main`, otra máquina procesará su índice y publicará las
+imágenes validadas en la rama `capturas`. El cierre del PR retira la galería.
+
 ## Cobertura
 
-El suelo es el **90 %** y bloquea en los dos ejes: el del parche —lo que se
-toca en un PR va con sus tests— y el del proyecto —no se compensa tocando
-poco—. Está en [`codecov.yml`](../codecov.yml), y la decisión, en la
+Los artefactos de cobertura de PHP y JavaScript son obligatorios en CI.
+La entrega a Codecov se hace por separado cuando hay token. El objetivo del
+**90 %** del parche y del proyecto se configura en [`codecov.yml`](../codecov.yml), y la decisión, en la
 [ADR-0011](adr/ADR-0011-ci-y-politica-de-pruebas.md).
 
 Los guiones de `assets/js` se miden con Vitest (`make test-js`) y su informe

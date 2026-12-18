@@ -1,0 +1,6 @@
+# The kit uses SHA-256. Pin only its reusable workflow by its release tag.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        ateeducacion/wp-snippet-app-kit/.github/workflows/app-ci.yml: ref-pin
