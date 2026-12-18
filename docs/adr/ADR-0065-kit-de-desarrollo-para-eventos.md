@@ -73,8 +73,12 @@ Se mantiene `EVT_BUNDLE_LOADED` tras el primer namespace. Cada declaración
 lleva ahora su propio `class_exists( …, false )`, como comprueba
 `tests/unit/test-bundle.php`. En seis consultas de `CentreCatalogueSync` y
 `Registrations` se interpola `$wpdb->options` sin llaves para que el
-empaquetador acepte las consultas. Para reproducir la comparación, genere el
-bundle con `make bundle` y examine `git diff 9959245 -- snippets/ src/Evt/`.
+empaquetador acepte las consultas. La primera comparación de la versión
+0.3.2 está en `git diff 9959245 b7a5531 -- snippets/ src/Evt/`. Al incorporar
+[la versión 0.3.3](https://github.com/ateeducacion/wp-eventos/commit/d991ca4dcdb400bff14a1a77a8384aac55f0e11a)
+se repitió la comparación con la nueva dirección del evento y el CSS de
+las tarjetas. Para reproducirla, genere el bundle con `make bundle` y examine
+`git diff d991ca4 -- snippets/ src/Evt/ assets/`.
 Se conservan ámbito, prioridad y versión. Cambian la orden de regeneración de
 la descripción, los espacios del generador y las guardas de las 75 clases.
 Los recursos se comparan byte a byte con `assets/` en PHPUnit.
