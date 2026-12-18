@@ -177,3 +177,15 @@ del kit. Para comprobarlo, ejecute `make bundle` dos veces y, tras cada una,
   condiciones de publicación de los informes.
 
 `ai_assistance: { tool: "Codex", model: "GPT-6" }`
+
+## Adenda — 2026-12-18 (2): identificadores cortos en Plugin Check
+
+El borrador fija [la corrección del kit #85](https://github.com/ateeducacion/wp-snippet-app-kit/pull/85)
+en Composer, el workflow y el ZIP de Playground. La
+[prueba del commit `d0bbc6b0`](https://github.com/ateeducacion/wp-snippet-app-kit/actions/runs/50324613159)
+completó las tres comprobaciones. El kit añade «Snippets - » al nombre
+visible del envoltorio temporal para cumplir el mínimo de Plugin Check.
+Eventos conserva el identificador `evt-eventos` y la política de avisos
+(`Makefile:4,87`).
+
+`ai_assistance: { tool: "Codex", model: "GPT-6" }`
