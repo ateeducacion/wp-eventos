@@ -32940,6 +32940,7 @@ body .swal2-container { z-index: 100010; }
 }
 
 .evt-ev__tarjeta {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	height: 100%;
@@ -32982,6 +32983,19 @@ body .swal2-container { z-index: 100010; }
 .evt-ev__tarjeta h3 a {
 	color: inherit;
 	text-decoration: none;
+}
+
+/* El enlace del título cubre la tarjeta entera: se pulsa también en la imagen
+   o en el icono, y sigue siendo un solo enlace para el lector de pantalla. */
+.evt-ev__tarjeta h3 a::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+
+.evt-ev__tarjeta:focus-within {
+	outline: 2px solid var(--evt-acento);
+	outline-offset: 2px;
 }
 
 .evt-ev__tarjeta p {

@@ -14,6 +14,10 @@ en el subsitio `eventos` se hace después.
 
 - **«Datos del evento»: el campo «Dirección del evento».** Se propone a partir del título mientras no se escriba otra, y se puede fijar con el evento todavía en borrador: debajo sale la dirección completa que tendrá al publicarlo. Si otro evento ya la tiene, se numera al guardar —`jornadas-2`— y no al publicar, para que la que se anuncia sea la buena
 
+### Cambiado
+
+- Página pública: las tarjetas de las secciones de la portada se pulsan enteras, también en su imagen o en su icono, y no solo en el título
+
 ## [0.3.2] — 2026-12-14
 
 ### Corregido
