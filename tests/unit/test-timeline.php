@@ -58,6 +58,9 @@ class Test_Timeline extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( '<button', TimelineView::html( $m ) );
 	}
 
+	/**
+	 * El mes actual se marca cuando tiene eventos.
+	 */
 	public function test_current_month_with_events() {
 		$this->en( '2026-08-03' );
 		$this->en( '2026-09-03' );
