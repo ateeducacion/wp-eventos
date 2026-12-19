@@ -21,13 +21,7 @@ use Evt\PublicFront\View\TimelineView;
  *
  * Es la puerta pública: no pide sesión. La página que la lleva se pinta
  * entera, como la de un evento: con su barra —el logo, «Acceder» o quién ha
- * entrado— y su pie, sin nada del tema. Abre en el mes actual, con el anterior y el
- * siguiente a los lados; hacia atrás quedan los pasados —también los
- * marcados como históricos— y hacia delante los que vienen. Sin JavaScript
- * es una tira que se desplaza como cualquier otra.
- *
- * Los meses vacíos también salen: si la línea saltara de octubre a marzo,
- * no se leería como tiempo.
+ * entrado— y su pie, sin nada del tema. Solo se muestran meses con eventos, incluidos los históricos.
  */
 final class Timeline {
 
@@ -182,8 +176,7 @@ final class Timeline {
 	/**
 	 * Everything the timeline paints.
 	 *
-	 * Con un filtro puesto, la línea abre en el mes con resultados más cercano
-	 * a hoy: abrir en un mes vacío escondería justo lo que se ha buscado.
+	 * Abre en el mes actual o el siguiente con eventos. Si solo quedan pasados, en el último.
 	 *
 	 * @param string                             $today   Reference day, Y-m-d ('' = today in the site's zone).
 	 * @param array{search?: string, area?: int} $filters What to search and in which scope.
@@ -198,13 +191,13 @@ final class Timeline {
 		$eventos = self::events( $today, $filters );
 
 		$actual = substr( $today, 0, 7 );
-		$claves = array_merge( array( self::shift( $actual, -1 ), self::shift( $actual, 1 ) ), array_keys( $eventos ) );
-		sort( $claves );
-		$desde = (string) reset( $claves );
-		$hasta = (string) end( $claves );
-
-		$meses = array();
-		for ( $mes = $desde; $mes <= $hasta; $mes = self::shift( $mes, 1 ) ) {
+		ksort( $eventos );
+		$meses  = array();
+		$indice = null;
+		foreach ( $eventos as $mes => $filas ) {
+			if ( null === $indice && $mes >= $actual ) {
+				$indice = count( $meses );
+			}
 			$meses[] = array(
 				'key'     => $mes,
 				'name'    => self::month_name( (int) substr( $mes, 5, 2 ) ),
@@ -214,35 +207,15 @@ final class Timeline {
 				// El curso escolar empieza en septiembre: ahí se rotula, para no
 				// perderse al arrastrar por varios.
 				'course'  => '09' === substr( $mes, 5, 2 ) ? substr( $mes, 0, 4 ) . '-' . ( (int) substr( $mes, 0, 4 ) + 1 ) : '',
-				'events'  => $eventos[ $mes ] ?? array(),
+				'events'  => $filas,
 			);
-		}
-
-		$indice = 0;
-		foreach ( $meses as $i => $mes ) {
-			if ( $mes['current'] ) {
-				$indice = $i;
-			}
-		}
-
-		$filtrado = '' !== $filters['search'] || $filters['area'] > 0;
-		if ( $filtrado && array() === $meses[ $indice ]['events'] ) {
-			$cerca   = PHP_INT_MAX;
-			$elegido = $indice;
-			foreach ( $meses as $i => $mes ) {
-				if ( array() !== $mes['events'] && abs( $i - $indice ) < $cerca ) {
-					$cerca   = abs( $i - $indice );
-					$elegido = $i;
-				}
-			}
-			$indice = $elegido;
 		}
 
 		return array(
 			'months'   => $meses,
-			'current'  => $indice,
+			'current'  => $indice ?? max( 0, count( $meses ) - 1 ),
 			'filters'  => $filters,
-			'filtered' => $filtrado,
+			'filtered' => '' !== $filters['search'] || $filters['area'] > 0,
 			'count'    => array_sum( array_map( 'count', $eventos ) ),
 			'areas'    => EventTaxonomies::area_tree(),
 		);
@@ -416,18 +389,6 @@ final class Timeline {
 		$fondo = is_string( $fondo ) && '' !== $fondo ? $fondo : '#12395b';
 		$tinta = sanitize_hex_color( (string) get_post_meta( $event_id, EventMetaKeys::HEADER_TEXT, true ) );
 		return array( $fondo, EventChrome::readable_ink( $fondo, is_string( $tinta ) ? $tinta : '' ) );
-	}
-
-	/**
-	 * A Y-m key moved some months.
-	 *
-	 * @param string $ym    Year and month, Y-m.
-	 * @param int    $delta Months to move.
-	 * @return string
-	 */
-	private static function shift( string $ym, int $delta ): string {
-		$total = (int) substr( $ym, 0, 4 ) * 12 + (int) substr( $ym, 5, 2 ) - 1 + $delta;
-		return sprintf( '%04d-%02d', intdiv( $total, 12 ), $total % 12 + 1 );
 	}
 
 	/**
