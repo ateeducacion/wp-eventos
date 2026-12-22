@@ -30609,7 +30609,7 @@ final class Backup {
 			$terms[] = get_object_vars( $term ) + array( 'meta' => get_term_meta( $term->term_id ) );
 		}
 
-		$posts = get_posts(
+		$posts  = get_posts(
 			array(
 				'post_type'        => array( EventPostType::POST_TYPE, SpeakerPostType::POST_TYPE, ActivityPostType::POST_TYPE, RegistrationPostType::POST_TYPE ),
 				'post_status'      => array_values( get_post_stati() ),
