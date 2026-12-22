@@ -8,6 +8,17 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el subsitio `eventos` se hace después.
 
+## [0.3.4] — 2026-12-22
+
+### Cambiado
+
+- Línea del tiempo: los meses sin eventos dejan de salir, y «Hoy» lleva al mes actual si tiene eventos, al siguiente que los tenga o, si ya han pasado todos, al último
+
+### Corregido
+
+- Página pública: al compartir el enlace de un evento, la vista previa lleva el cartel en tamaño grande o, si no hay cartel, la imagen destacada del evento
+- Línea del tiempo: «Inscribirse» conserva el texto blanco sobre el fondo azul aunque el tema tenga su propio color para los enlaces
+
 ## [0.3.3] — 2026-12-18
 
 ### Añadido

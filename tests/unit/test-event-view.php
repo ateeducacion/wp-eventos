@@ -776,6 +776,7 @@ class Test_Event_View extends WP_UnitTestCase {
 
 		$look = EventView::model( $evento )['appearance'];
 		$this->assertNotSame( '', $look['poster'], 'la portada tiene que traer el cartel' );
+		$this->assertSame( $look['poster'], EventView::model( $evento )['image'] );
 		$this->assertNotSame( '', $look['poster_full'], 'y el original, que es el que se descarga' );
 
 		$portada = PosterBlock::html( EventView::model( $evento ) );

@@ -314,18 +314,18 @@
 	color: #fff;
 }
 
-.evt-linea__inscribirse {
+.evt-linea a.evt-linea__inscribirse {
 	padding: 4px 12px;
 	border-radius: 999px;
 	background: var(--evt-linea-azul);
-	color: #fff;
+	color: #fff !important;
 	font-size: .8rem;
 	font-weight: 600;
 	text-decoration: none;
 }
 
-.evt-linea__inscribirse:hover,
-.evt-linea__inscribirse:focus-visible {
+.evt-linea a.evt-linea__inscribirse:hover,
+.evt-linea a.evt-linea__inscribirse:focus-visible {
 	background: #143a66;
 	color: #fff;
 }
