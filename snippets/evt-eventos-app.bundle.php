@@ -26842,6 +26842,7 @@ final class EventLayout {
 			array( 'property', 'og:description', (string) $m['description'] ),
 			array( 'property', 'og:url', (string) $m['page_url'] ),
 			array( 'property', 'og:image', (string) $m['image'] ),
+			array( 'property', 'og:image:alt', '' !== (string) $m['image'] ? (string) $m['appearance']['poster_alt'] : '' ),
 			array( 'name', 'twitter:card', '' !== (string) $m['image'] ? 'summary_large_image' : 'summary' ),
 		);
 
@@ -27436,7 +27437,7 @@ final class EventView {
 			'illustration' => $is_root || '' !== (string) $look['header_bg_image'] ? '' : self::card_image( $post_id, (string) get_post_meta( $post_id, EventMetaKeys::SECTION_TYPE, true ), 'medium_large' ),
 			'content'      => $content,
 			'description'  => self::description( $post_id, $event_id ),
-			'image'        => '' !== (string) $look['poster_full'] ? (string) $look['poster_full'] : (string) get_the_post_thumbnail_url( $post_id, 'large' ),
+			'image'        => '' !== (string) $look['poster'] ? (string) $look['poster'] : (string) get_the_post_thumbnail_url( $event_id, 'large' ),
 			'manage_url'   => self::manage_url( $event_id ),
 		);
 
@@ -29108,6 +29109,9 @@ final class TimelineView {
 
 
 	public static function html( array $m ): string {
+		if ( array() === $m['months'] ) {
+			return '<div class="evt-linea"><p class="evt-linea__vacio">No hay eventos que mostrar.</p></div>';
+		}
 		ob_start();
 		?>
 		<div class="evt-linea" data-actual="<?php echo esc_attr( (string) (int) $m['current'] ); ?>">
@@ -29172,15 +29176,11 @@ final class TimelineView {
 				<?php endif; ?>
 			</h2>
 			<span class="evt-linea__marca" aria-hidden="true"><span class="evt-linea__punto"></span><span class="evt-linea__trazo"></span></span>
-			<?php if ( array() === $eventos ) : ?>
-				<p class="evt-linea__vacio">Sin eventos este mes.</p>
-			<?php else : ?>
-				<ul class="evt-linea__eventos">
-					<?php foreach ( $eventos as $ev ) : ?>
-						<?php echo self::event( (array) $ev ); ?>
-					<?php endforeach; ?>
-				</ul>
-			<?php endif; ?>
+			<ul class="evt-linea__eventos">
+				<?php foreach ( $eventos as $ev ) : ?>
+					<?php echo self::event( (array) $ev ); ?>
+				<?php endforeach; ?>
+			</ul>
 		</li>
 		<?php
 		return (string) ob_get_clean();
@@ -29241,12 +29241,6 @@ use Evt\PostType\EventPostType;
 use Evt\Taxonomy\EventTaxonomies;
 use Evt\PublicFront\View\EventChrome;
 use Evt\PublicFront\View\TimelineView;
-
-
-
-
-
-
 
 
 
@@ -29414,7 +29408,6 @@ final class Timeline {
 
 
 
-
 	public static function model( string $today = '', array $filters = array() ): array {
 		$today   = '' !== $today ? $today : current_time( 'Y-m-d' );
 		$filters = array(
@@ -29424,13 +29417,13 @@ final class Timeline {
 		$eventos = self::events( $today, $filters );
 
 		$actual = substr( $today, 0, 7 );
-		$claves = array_merge( array( self::shift( $actual, -1 ), self::shift( $actual, 1 ) ), array_keys( $eventos ) );
-		sort( $claves );
-		$desde = (string) reset( $claves );
-		$hasta = (string) end( $claves );
-
-		$meses = array();
-		for ( $mes = $desde; $mes <= $hasta; $mes = self::shift( $mes, 1 ) ) {
+		ksort( $eventos );
+		$meses  = array();
+		$indice = null;
+		foreach ( $eventos as $mes => $filas ) {
+			if ( null === $indice && $mes >= $actual ) {
+				$indice = count( $meses );
+			}
 			$meses[] = array(
 				'key'     => $mes,
 				'name'    => self::month_name( (int) substr( $mes, 5, 2 ) ),
@@ -29440,35 +29433,15 @@ final class Timeline {
 
 
 				'course'  => '09' === substr( $mes, 5, 2 ) ? substr( $mes, 0, 4 ) . '-' . ( (int) substr( $mes, 0, 4 ) + 1 ) : '',
-				'events'  => $eventos[ $mes ] ?? array(),
+				'events'  => $filas,
 			);
-		}
-
-		$indice = 0;
-		foreach ( $meses as $i => $mes ) {
-			if ( $mes['current'] ) {
-				$indice = $i;
-			}
-		}
-
-		$filtrado = '' !== $filters['search'] || $filters['area'] > 0;
-		if ( $filtrado && array() === $meses[ $indice ]['events'] ) {
-			$cerca   = PHP_INT_MAX;
-			$elegido = $indice;
-			foreach ( $meses as $i => $mes ) {
-				if ( array() !== $mes['events'] && abs( $i - $indice ) < $cerca ) {
-					$cerca   = abs( $i - $indice );
-					$elegido = $i;
-				}
-			}
-			$indice = $elegido;
 		}
 
 		return array(
 			'months'   => $meses,
-			'current'  => $indice,
+			'current'  => $indice ?? max( 0, count( $meses ) - 1 ),
 			'filters'  => $filters,
-			'filtered' => $filtrado,
+			'filtered' => '' !== $filters['search'] || $filters['area'] > 0,
 			'count'    => array_sum( array_map( 'count', $eventos ) ),
 			'areas'    => EventTaxonomies::area_tree(),
 		);
@@ -29642,18 +29615,6 @@ final class Timeline {
 		$fondo = is_string( $fondo ) && '' !== $fondo ? $fondo : '#12395b';
 		$tinta = sanitize_hex_color( (string) get_post_meta( $event_id, EventMetaKeys::HEADER_TEXT, true ) );
 		return array( $fondo, EventChrome::readable_ink( $fondo, is_string( $tinta ) ? $tinta : '' ) );
-	}
-
-
-
-
-
-
-
-
-	private static function shift( string $ym, int $delta ): string {
-		$total = (int) substr( $ym, 0, 4 ) * 12 + (int) substr( $ym, 5, 2 ) - 1 + $delta;
-		return sprintf( '%04d-%02d', intdiv( $total, 12 ), $total % 12 + 1 );
 	}
 
 
@@ -34752,18 +34713,18 @@ body .swal2-container { z-index: 100010; }
 	color: #fff;
 }
 
-.evt-linea__inscribirse {
+.evt-linea a.evt-linea__inscribirse {
 	padding: 4px 12px;
 	border-radius: 999px;
 	background: var(--evt-linea-azul);
-	color: #fff;
+	color: #fff !important;
 	font-size: .8rem;
 	font-weight: 600;
 	text-decoration: none;
 }
 
-.evt-linea__inscribirse:hover,
-.evt-linea__inscribirse:focus-visible {
+.evt-linea a.evt-linea__inscribirse:hover,
+.evt-linea a.evt-linea__inscribirse:focus-visible {
 	background: #143a66;
 	color: #fff;
 }

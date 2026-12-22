@@ -252,6 +252,7 @@ final class EventLayout {
 			array( 'property', 'og:description', (string) $m['description'] ),
 			array( 'property', 'og:url', (string) $m['page_url'] ),
 			array( 'property', 'og:image', (string) $m['image'] ),
+			array( 'property', 'og:image:alt', '' !== (string) $m['image'] ? (string) $m['appearance']['poster_alt'] : '' ),
 			array( 'name', 'twitter:card', '' !== (string) $m['image'] ? 'summary_large_image' : 'summary' ),
 		);
 
