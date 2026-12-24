@@ -91,6 +91,8 @@ empareja WordPress.
   hay ninguna. Si aparece, se le hace una ruta propia con lo justo.
 - La regla es por tipo de trabajo y no por ámbito: quien gestiona eventos
   sigue leyendo por aquí lo publicado de otros ámbitos, como hasta ahora.
+- `OPTIONS` sigue respondiendo sin sesión en estas rutas: WordPress la contesta
+  antes. Da los nombres de los campos y ningún contenido.
 - Quedan rutas de WordPress que no son del aplicativo y siguen abiertas sin
   sesión: `/wp/v2/users` da el nombre y el identificador de quien tiene algo
   publicado; `/oembed/1.0/embed`, el título y quien firma un evento o una
