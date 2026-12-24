@@ -128,6 +128,7 @@ src/Evt/
 │   └── WorkshopChoice.php         Cuántos talleres, sin repetir taller ni solaparse (ADR-0050); por franjas y un solo día (ADR-0060); obligatorio mientras se pueda (ADR-0062)
 │
 ├── Access/EventAccess.php         Único guardián: quién abre y edita qué, acotado por ámbito (map_meta_cap)
+├── Access/SiteRest.php            Lo del aplicativo que no cuentan las rutas REST del sitio: cuentas, oEmbed y búsqueda (ADR-0066)
 │
 ├── PostType/                      Los cuatro tipos de contenido
 │   ├── EventPostType.php          evt_event jerárquico + reparto de capacidades
@@ -268,7 +269,7 @@ simplemente no llegaría a producción, en silencio.
 `EVT_BUNDLE_LOADED` tras él para evitar el segundo arranque y rodea cada
 clase de su propia guarda `class_exists( …, false )`. Tras `make bundle`,
 `make sync-snippets` comprueba la activación en otra petición de WordPress
-([ADR-0065](docs/adr/ADR-0065-kit-de-desarrollo-para-eventos.md)).
+([ADR-0067](docs/adr/ADR-0067-kit-de-desarrollo-para-eventos.md)).
 Para actualizar el kit sigue la [guía](docs/arquitectura.md#actualizar-el-kit).
 
 **El bundle sale sin comentarios**: el empaquetador se los quita con el

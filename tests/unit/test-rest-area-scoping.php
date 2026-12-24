@@ -4,9 +4,9 @@
  *
  * Los tipos del aplicativo salen por `wp/v2/…` porque el editor de bloques los
  * necesita, así que la REST es una puerta más a la que le vale el guardián y no
- * un caso aparte. Lo que se comprueba aquí es que un evento —o un ponente, o
- * una actividad— que todavía no es público solo lo lee su área, y que eso no se
- * lleva por delante ni lo publicado ni lo que ya funcionaba.
+ * un caso aparte. Lo que se comprueba aquí es que solo entra quien gestiona
+ * eventos (ADR-0065), que lo que todavía no es público solo lo lee su área, y
+ * que eso no se lleva por delante ni la web ni lo que ya funcionaba.
  *
  * @package Evt
  */
@@ -473,38 +473,128 @@ class Test_Evt_Rest_Area_Scoping extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Lo publicado se sigue leyendo sin entrar: no se cierra de más.
+	 * Lo público lo enseña la web, no la REST: sin sesión no sale nada, tampoco
+	 * lo publicado. Un ponente está siempre publicado, aunque su evento siga en
+	 * borrador, y por aquí se leía antes de tiempo (ADR-0065).
 	 */
-	public function test_a_published_event_stays_public() {
-		$event = $this->event(
-			$this->owner,
-			array( $this->area_owner ),
-			array(),
-			array( 'post_title' => 'Jornada anunciada' )
+	public function test_published_content_needs_a_session_and_the_capability() {
+		$borrador = $this->event( $this->owner, array( $this->area_owner ), array(), array( 'post_status' => 'draft' ) );
+		$fichas   = array(
+			'evt_event'    => $this->scoped_post( EventPostType::POST_TYPE, 'publish', 'Ficha anunciada' ),
+			'evt_speaker'  => $this->scoped_post( SpeakerPostType::POST_TYPE, 'publish', 'Ficha anunciada' ),
+			'evt_activity' => $this->scoped_post( ActivityPostType::POST_TYPE, 'publish', 'Ficha anunciada' ),
 		);
-		$this->acting_as( 0 );
+		wp_update_post(
+			array(
+				'ID'          => $fichas['evt_speaker'],
+				'post_parent' => $borrador,
+			)
+		);
+		$curioso = (int) self::factory()->user->create( array( 'role' => 'subscriber' ) );
 
-		$item       = $this->rest( 'GET', '/wp/v2/evt_event/' . $event );
-		$collection = $this->rest( 'GET', '/wp/v2/evt_event' );
+		foreach ( $fichas as $base => $id ) {
+			foreach ( array( '/wp/v2/' . $base, '/wp/v2/' . $base . '/' . $id, '/WP/V2/' . strtoupper( $base ) . '/' . $id ) as $ruta ) {
+				foreach ( array(
+					0        => 401,
+					$curioso => 403,
+				) as $quien => $estado ) {
+					$this->acting_as( $quien );
+					$response = $this->rest( 'GET', $ruta );
+					$this->assertSame( $estado, $response->get_status(), $ruta );
+					$this->assertStringNotContainsString( 'Ficha anunciada', wp_json_encode( $response->get_data() ), $ruta );
+				}
+			}
 
-		$this->assertSame( 200, $item->get_status() );
-		$this->assertSame( 'Jornada anunciada', $item->get_data()['title']['rendered'] );
-		$this->assertContains( 'Jornada anunciada', $this->titles( $collection ) );
+			// El editor de bloques de quien gestiona eventos sigue leyéndolo.
+			$this->acting_as( $this->owner );
+			$response = $this->rest( 'GET', '/wp/v2/' . $base . '/' . $id );
+			$this->assertSame( 200, $response->get_status(), $base );
+			$this->assertSame( 'Ficha anunciada', $response->get_data()['title']['rendered'], $base );
+			$this->assertContains( 'Ficha anunciada', $this->titles( $this->rest( 'GET', '/wp/v2/' . $base ) ), $base );
+		}
 	}
 
 	/**
-	 * Un ponente publicado se enseña dentro de la página del evento, así que
-	 * sigue saliendo por la REST: la lectura acotada es la de lo que no es
-	 * público todavía, no la de todo.
+	 * Las secciones, los ponentes y las actividades de un evento en borrador
+	 * están publicados: pedidos por su número, solo los lee quien abre el evento.
 	 */
-	public function test_a_published_speaker_stays_public() {
-		$speaker = $this->scoped_post( SpeakerPostType::POST_TYPE, 'publish', 'Ficha anunciada' );
+	public function test_the_pieces_of_a_draft_event_are_only_for_its_area() {
+		$borrador = $this->event( $this->owner, array( $this->area_owner ), array(), array( 'post_status' => 'draft' ) );
+		foreach ( array( EventPostType::POST_TYPE, SpeakerPostType::POST_TYPE, ActivityPostType::POST_TYPE ) as $tipo ) {
+			$id = $this->scoped_post( $tipo, 'publish', 'Sin anunciar' );
+			wp_update_post(
+				array(
+					'ID'          => $id,
+					'post_parent' => $borrador,
+				)
+			);
+
+			$this->acting_as( $this->outsider );
+			$response = $this->rest( 'GET', '/wp/v2/' . $tipo . '/' . $id );
+			$this->assertSame( 403, $response->get_status(), $tipo );
+			$this->assertStringNotContainsString( 'Sin anunciar', wp_json_encode( $response->get_data() ), $tipo );
+
+			$this->acting_as( $this->owner );
+			$this->assertSame( 200, $this->rest( 'GET', '/wp/v2/' . $tipo . '/' . $id )->get_status(), $tipo );
+		}
+	}
+
+	/**
+	 * Cada tipo pide su capacidad, no la de los eventos: un perfil hecho a mano
+	 * con solo los ponentes trabaja con ellos, y quien lleva el aplicativo, con
+	 * las taxonomías.
+	 */
+	public function test_each_type_asks_for_its_own_capability() {
+		$ponente = $this->scoped_post( SpeakerPostType::POST_TYPE, 'publish', 'Ficha anunciada' );
+		$perfil  = (int) self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		get_userdata( $perfil )->add_cap( 'edit_evt_speakers' );
+		$this->acting_as( $perfil );
+		$this->assertSame( 200, $this->rest( 'GET', '/wp/v2/evt_speaker/' . $ponente )->get_status() );
+		$this->assertSame( 403, $this->rest( 'GET', '/wp/v2/evt_event' )->get_status() );
+
+		$gestion = (int) self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		get_userdata( $gestion )->add_cap( EventAccess::CAP_MANAGE );
+		$this->acting_as( $gestion );
+		$this->assertSame( 200, $this->rest( 'GET', '/wp/v2/' . EventTaxonomies::AREA )->get_status() );
+	}
+
+	/**
+	 * Lo que cierra las rutas es el enganche de `register()`: sin él, WordPress
+	 * vuelve a darlas a cualquiera.
+	 */
+	public function test_registering_the_guard_is_what_closes_the_routes() {
+		$this->acting_as( 0 );
+		remove_filter( 'rest_request_before_callbacks', array( EventAccess::class, 'guard_rest_routes' ) );
+		$this->assertSame( 200, $this->rest( 'GET', '/wp/v2/evt_event' )->get_status() );
+
+		EventAccess::register();
+		$this->assertSame( 401, $this->rest( 'GET', '/wp/v2/evt_event' )->get_status() );
+	}
+
+	/**
+	 * Las áreas, las tipologías y los cursos van con lo que clasifican.
+	 */
+	public function test_the_taxonomies_need_a_session_and_the_capability() {
+		foreach ( array( EventTaxonomies::AREA, EventTaxonomies::TYPE, EventTaxonomies::COURSE ) as $taxonomia ) {
+			$this->acting_as( 0 );
+			$this->assertSame( 401, $this->rest( 'GET', '/wp/v2/' . $taxonomia )->get_status(), $taxonomia );
+			$this->acting_as( $this->owner );
+			$this->assertSame( 200, $this->rest( 'GET', '/wp/v2/' . $taxonomia )->get_status(), $taxonomia );
+		}
+	}
+
+	/**
+	 * Cerrar la REST no cierra la web: la página del evento se ve sin entrar, y
+	 * el resto de la REST del sitio sigue como estaba.
+	 */
+	public function test_the_public_page_and_the_rest_of_the_site_stay_open() {
+		$event = $this->scoped_post( EventPostType::POST_TYPE, 'publish', 'Jornada anunciada' );
 		$this->acting_as( 0 );
 
-		$response = $this->rest( 'GET', '/wp/v2/evt_speaker/' . $speaker );
-
-		$this->assertSame( 200, $response->get_status() );
-		$this->assertSame( 'Ficha anunciada', $response->get_data()['title']['rendered'] );
+		$this->go_to( get_permalink( $event ) );
+		$this->assertTrue( is_singular( EventPostType::POST_TYPE ) );
+		$this->assertSame( $event, get_queried_object_id() );
+		$this->assertSame( 200, $this->rest( 'GET', '/wp/v2/posts' )->get_status() );
 	}
 
 	/**

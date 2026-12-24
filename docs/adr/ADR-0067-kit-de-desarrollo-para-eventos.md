@@ -1,5 +1,5 @@
 ---
-id: ADR-0065
+id: ADR-0067
 title: "El kit de desarrollo empaqueta y sincroniza Eventos"
 status: Propuesta
 date: 2026-12-18
@@ -15,7 +15,7 @@ ai_assistance:
   model: "GPT-6"
 ---
 
-# ADR-0065. El kit de desarrollo empaqueta y sincroniza Eventos
+# ADR-0067. El kit de desarrollo empaqueta y sincroniza Eventos
 
 ## Estado
 

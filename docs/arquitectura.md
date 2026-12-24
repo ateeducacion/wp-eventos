@@ -224,7 +224,7 @@ de los habituales para que convivan con otros entornos.
 
 ## Actualizar el kit
 
-Consulta la [ADR-0065](adr/ADR-0065-kit-de-desarrollo-para-eventos.md).
+Consulta la [ADR-0067](adr/ADR-0067-kit-de-desarrollo-para-eventos.md).
 El kit solo se instala para desarrollo. `make install` usa el lock de Composer
 y `npm ci`. En una actualización, revisa el rango de `composer.json`,
 ejecuta `composer update ateeducacion/wp-snippet-app-kit --minimal-changes`

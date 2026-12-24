@@ -29,6 +29,7 @@ return array(
 	'Domain/EventInput.php',
 	'Domain/EventState.php',
 	'Access/EventAccess.php',
+	'Access/SiteRest.php',
 	'PostType/EventPostType.php',
 	'PostType/SpeakerPostType.php',
 	'PostType/ActivityPostType.php',

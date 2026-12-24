@@ -8,6 +8,18 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el subsitio `eventos` se hace después.
 
+## [0.3.6] — 2026-12-24
+
+### Seguridad
+
+- **Las rutas de WordPress ya no dicen sin sesión quién ha publicado un evento.** Quien solo publica eventos deja de salir en la lista de cuentas de la REST, la tarjeta que se incrusta en otras webs la firma el sitio, y la búsqueda de la REST no da las áreas. Tampoco hay tarjeta para la sección de un evento en borrador
+
+## [0.3.5] — 2026-12-24
+
+### Seguridad
+
+- **Los eventos, los ponentes y las actividades ya no se leen por la REST de WordPress sin sesión.** Hace falta una cuenta que gestione eventos; antes salía cualquier ficha publicada. Y las de un evento en borrador —sus secciones, sus ponentes y sus actividades— solo las lee quien puede abrirlo, no otra área. Las páginas públicas se ven igual que siempre, y el captcha de la inscripción sigue abierto
+
 ## [0.3.4] — 2026-12-22
 
 ### Cambiado

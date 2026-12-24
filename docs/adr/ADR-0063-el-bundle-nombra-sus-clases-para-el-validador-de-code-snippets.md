@@ -177,6 +177,6 @@ cada clase que declara el bundle, dentro del `if` de la constante, antes de su
 ## Adenda propuesta el 2026-12-18
 
 El kit conserva la guarda temprana `EVT_BUNDLE_LOADED` y coloca cada `class_exists` junto a la declaración correspondiente. El test del bundle comprueba los nombres a partir de las clases que carga `src/Evt/`.
-Véase la [ADR-0065](ADR-0065-kit-de-desarrollo-para-eventos.md).
+Véase la [ADR-0067](ADR-0067-kit-de-desarrollo-para-eventos.md).
 
 `ai_assistance: { tool: "Codex", model: "GPT-6" }`

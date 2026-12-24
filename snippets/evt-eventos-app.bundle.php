@@ -6,7 +6,7 @@
  * Priority: 15
  *
  * @package Evt
- * @version 0.3.4
+ * @version 0.3.6
  */
 
 // phpcs:disable
@@ -3515,6 +3515,7 @@ final class EventAccess {
 
 	public static function register(): void {
 		add_filter( 'map_meta_cap', array( self::class, 'map_meta_cap' ), 10, 4 );
+		add_filter( 'rest_request_before_callbacks', array( self::class, 'guard_rest_routes' ), 10, 3 );
 		add_filter( 'rest_pre_insert_evt_event', array( self::class, 'validate_rest_areas' ), 10, 2 );
 		add_action( 'admin_init', array( self::class, 'validate_admin_areas' ) );
 		add_filter( 'wp_insert_post_data', array( self::class, 'guard_parent' ), 10, 2 );
@@ -3731,6 +3732,36 @@ final class EventAccess {
 		}
 		$cache[ $key ] = self::clean_ids( $areas );
 		return $cache[ $key ];
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	public static function guard_rest_routes( $response, $handler, $request ) {
+		unset( $handler );
+		if ( is_wp_error( $response ) || ! preg_match( '#^/wp/v2/(evt_[^/]+)#i', $request->get_route(), $ruta ) ) {
+			return $response;
+		}
+		$tipo  = strtolower( $ruta[1] );
+		$tipos = self::scoped_types();
+		$id    = isset( $tipos[ $tipo ] ) ? absint( $request->get_url_params()['id'] ?? 0 ) : 0;
+		$abre  = current_user_can( $tipos[ $tipo ] ?? 'edit_evt_events' ) || self::is_manager();
+		if ( $abre && ( 0 === $id || array() !== EventPostType::hide_unpublished_sections( array( get_post( $id ) ) ) ) ) {
+			return $response;
+		}
+		return new \WP_Error( 'evt_rest_forbidden', 'Entre con una cuenta que gestione eventos.', array( 'status' => rest_authorization_required_code() ) );
 	}
 
 
@@ -4350,6 +4381,148 @@ final class EventAccess {
 			}
 		}
 		return array_values( array_unique( $out ) );
+	}
+}
+}
+
+
+
+
+
+
+
+
+namespace Evt\Access;
+
+use Evt\PostType\EventPostType;
+
+
+
+
+
+
+
+
+if ( ! class_exists( 'Evt\Access\SiteRest', false ) ) {
+final class SiteRest {
+
+
+
+
+
+
+	public static function register(): void {
+		add_filter( 'rest_user_query', array( self::class, 'users' ) );
+		add_filter( 'rest_request_before_callbacks', array( self::class, 'user' ), 10, 3 );
+		add_filter( 'rest_term_search_query', array( self::class, 'terms' ) );
+		add_filter( 'oembed_request_post_id', array( self::class, 'oembed_post' ) );
+		add_filter( 'oembed_response_data', array( self::class, 'oembed_author' ), 10, 2 );
+	}
+
+
+
+
+
+
+
+	public static function users( $args ) {
+		if ( empty( $args['has_published_posts'] ) || ! is_array( $args['has_published_posts'] ) || self::sees_all() ) {
+			return $args;
+		}
+		$args['has_published_posts'] = self::not_ours( $args['has_published_posts'] );
+		if ( array() === $args['has_published_posts'] ) {
+
+			$args['include'] = array( 0 );
+		}
+		return $args;
+	}
+
+
+
+
+
+
+
+
+
+	public static function user( $response, $handler, $request ) {
+		unset( $handler );
+		if ( is_wp_error( $response ) || ! preg_match( '#^/wp/v2/users/(\d+)$#i', $request->get_route(), $ruta ) ) {
+			return $response;
+		}
+		$user_id = (int) $ruta[1];
+		if ( get_current_user_id() === $user_id || self::sees_all() || current_user_can( 'edit_user', $user_id ) ) {
+			return $response;
+		}
+		$types = self::not_ours( get_post_types( array( 'show_in_rest' => true ) ) );
+		if ( count_user_posts( $user_id, $types ) > 0 ) {
+			return $response;
+		}
+		return new \WP_Error( 'evt_rest_user_forbidden', 'No puede ver esta cuenta.', array( 'status' => rest_authorization_required_code() ) );
+	}
+
+
+
+
+
+
+
+	public static function terms( $args ) {
+		if ( ! self::sees_all() ) {
+			$args['taxonomy'] = self::not_ours( (array) ( $args['taxonomy'] ?? array() ) );
+			if ( array() === $args['taxonomy'] ) {
+				$args['include'] = array( 0 );
+			}
+		}
+		return $args;
+	}
+
+
+
+
+
+
+
+
+
+
+	public static function oembed_post( $post_id ) {
+		$post = $post_id > 0 ? get_post( $post_id ) : null;
+		return null === $post || array() !== EventPostType::hide_unpublished_sections( array( $post ) ) ? $post_id : 0;
+	}
+
+
+
+
+
+
+
+
+	public static function oembed_author( $data, $post ) {
+		if ( array() === self::not_ours( array( $post->post_type ) ) ) {
+			$data['author_name'] = get_bloginfo( 'name' );
+			$data['author_url']  = get_home_url();
+		}
+		return $data;
+	}
+
+
+
+
+
+
+	private static function sees_all(): bool {
+		return array() !== array_filter( EventAccess::scoped_types(), 'current_user_can' ) || EventAccess::is_manager() || current_user_can( 'list_users' );
+	}
+
+
+
+
+
+
+
+	private static function not_ours( array $names ): array {
+		return array_values( (array) preg_grep( '/^evt_/', $names, PREG_GREP_INVERT ) );
 	}
 }
 }
@@ -30568,6 +30741,7 @@ final class Settings {
 namespace Evt;
 
 use Evt\Access\EventAccess;
+use Evt\Access\SiteRest;
 use Evt\Admin\EventAdmin;
 use Evt\Admin\Settings;
 use Evt\Centre\CentreCatalog;
@@ -30640,6 +30814,7 @@ final class App {
 		ProgrammeMetaRegistration::register();
 		RegistrationMetaRegistration::register();
 		EventAccess::register();
+		SiteRest::register();
 
 
 
