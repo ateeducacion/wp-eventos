@@ -6,7 +6,7 @@
  * Priority: 15
  *
  * @package Evt
- * @version 0.3.4
+ * @version 0.3.5
  */
 
 // phpcs:disable
@@ -3565,6 +3565,7 @@ final class EventAccess {
 
 	public static function register(): void {
 		add_filter( 'map_meta_cap', array( self::class, 'map_meta_cap' ), 10, 4 );
+		add_filter( 'rest_request_before_callbacks', array( self::class, 'guard_rest_routes' ), 10, 3 );
 		add_filter( 'rest_pre_insert_evt_event', array( self::class, 'validate_rest_areas' ), 10, 2 );
 		add_action( 'admin_init', array( self::class, 'validate_admin_areas' ) );
 		add_filter( 'wp_insert_post_data', array( self::class, 'guard_parent' ), 10, 2 );
@@ -3781,6 +3782,26 @@ final class EventAccess {
 		}
 		$cache[ $key ] = self::clean_ids( $areas );
 		return $cache[ $key ];
+	}
+
+
+
+
+
+
+
+
+
+
+
+
+
+	public static function guard_rest_routes( $response, $handler, $request ) {
+		unset( $handler );
+		if ( is_wp_error( $response ) || ! preg_match( '#^/wp/v2/evt_#i', $request->get_route() ) || current_user_can( 'edit_evt_events' ) ) {
+			return $response;
+		}
+		return new \WP_Error( 'evt_rest_forbidden', 'Entre con una cuenta que gestione eventos.', array( 'status' => rest_authorization_required_code() ) );
 	}
 
 

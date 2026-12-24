@@ -8,6 +8,12 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el subsitio `eventos` se hace después.
 
+## [0.3.5] — 2026-12-24
+
+### Seguridad
+
+- **Los eventos, los ponentes y las actividades ya no se leen por la REST de WordPress sin sesión.** Hace falta una cuenta que gestione eventos; antes salía cualquier ficha publicada, también la de los ponentes de un evento en borrador. Las páginas públicas se ven igual que siempre, y el captcha de la inscripción sigue abierto
+
 ## [0.3.4] — 2026-12-22
 
 ### Cambiado
