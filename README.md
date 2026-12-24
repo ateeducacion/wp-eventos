@@ -47,7 +47,7 @@ la fuente de verdad de esta tabla.
 
 - **Docker** (wp-env)
 - **Node.js 22** (ver `.nvmrc`)
-- **PHP 8.1+** y **Composer**, para el lint y los tests en tu equipo
+- **PHP 8.3** y **Composer 2** para generar el bundle y ejecutar los controles de desarrollo
 
 [![Mapa de cobertura](https://codecov.io/gh/ateeducacion/wp-eventos/graphs/tree.svg?token=oYuGLf1luI)](https://codecov.io/gh/ateeducacion/wp-eventos)
 
@@ -66,6 +66,12 @@ make up
 Sitio en <http://localhost:8798> (`admin` / `password`). Tras cambiar algo en
 `src/Evt/`: `make bundle && make sync-snippets`. Antes de proponer un cambio:
 `make check`.
+
+El [kit de desarrollo](https://github.com/ateeducacion/wp-snippet-app-kit)
+se instala con `make install`. `snippet-app.json` indica cómo generar y
+comprobar el bundle. Producción sigue recibiendo los cuatro snippets de
+`snippets/`. Para probar las confirmaciones, instala Chromium con
+`npx playwright install chromium` y ejecuta `make test-browser`.
 
 > **¿No vienes de desarrollo?** Empieza por
 > [Empezar a trabajar en este proyecto](docs/desarrollo-para-empezar.md): qué

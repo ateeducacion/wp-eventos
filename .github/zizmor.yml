@@ -1,0 +1,7 @@
+# zizmor expects 40 hex digits. make check-kit verifies this workflow's
+# 64-digit commit during the draft and its release tag after publication.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        ateeducacion/wp-snippet-app-kit/.github/workflows/app-ci.yml: ref-pin

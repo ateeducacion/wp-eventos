@@ -1,7 +1,7 @@
 <?php
 /**
  * Snippet Name: EVT — Aplicativo de eventos (CPT)
- * Description: CPT evt_event jerárquico (el evento y sus páginas satélite), evt_speaker y evt_activity, taxonomías evt_area / evt_type / evt_course, el acotado por área y las pantallas propias del aplicativo (portada, listado, taller del evento, formulario de sección y vista pública). Código generado desde src/Evt — no editar a mano; ejecutar php build/pack-snippet.php.
+ * Description: CPT evt_event jerárquico (el evento y sus páginas satélite), evt_speaker y evt_activity, taxonomías evt_area / evt_type / evt_course, el acotado por área y las pantallas propias del aplicativo (portada, listado, taller del evento, formulario de sección y vista pública). Código generado desde src/Evt — no editar a mano; ejecutar make bundle.
  * Scope: global
  * Priority: 15
  *
@@ -30,82 +30,6 @@ defined( 'ABSPATH' ) || exit;
 
 
 if ( \defined( 'EVT_BUNDLE_LOADED' ) ) {
-	class_exists( 'Evt\Meta\EventMetaKeys', false );
-	class_exists( 'Evt\Meta\EventMetaRegistration', false );
-	class_exists( 'Evt\Meta\ProgrammeMetaKeys', false );
-	class_exists( 'Evt\Meta\ProgrammeMetaRegistration', false );
-	class_exists( 'Evt\Meta\RegistrationMetaKeys', false );
-	class_exists( 'Evt\Domain\DateRange', false );
-	class_exists( 'Evt\Domain\ActivityInput', false );
-	class_exists( 'Evt\Domain\SignupQuestions', false );
-	class_exists( 'Evt\Domain\RegistrationInput', false );
-	class_exists( 'Evt\Domain\WorkshopChoice', false );
-	class_exists( 'Evt\Domain\EventInput', false );
-	class_exists( 'Evt\Domain\EventState', false );
-	class_exists( 'Evt\Access\EventAccess', false );
-	class_exists( 'Evt\Access\SiteRest', false );
-	class_exists( 'Evt\PostType\EventPostType', false );
-	class_exists( 'Evt\PostType\SpeakerPostType', false );
-	class_exists( 'Evt\PostType\ActivityPostType', false );
-	class_exists( 'Evt\PostType\RegistrationPostType', false );
-	class_exists( 'Evt\PublicFront\ExitSignal', false );
-	class_exists( 'Evt\Centre\CentreCatalogue', false );
-	class_exists( 'Evt\Centre\CentreCatalogueSync', false );
-	class_exists( 'Evt\Centre\CentreCatalog', false );
-	class_exists( 'Evt\Meta\RegistrationMetaRegistration', false );
-	class_exists( 'Evt\Taxonomy\EventTaxonomies', false );
-	class_exists( 'Evt\PublicFront\Assets', false );
-	class_exists( 'Evt\PublicFront\Fonts', false );
-	class_exists( 'Evt\PublicFront\Shell', false );
-	class_exists( 'Evt\PublicFront\SectionIcons', false );
-	class_exists( 'Evt\PublicFront\EditLock', false );
-	class_exists( 'Evt\PublicFront\CodeEditor', false );
-	class_exists( 'Evt\PublicFront\CustomCode', false );
-	class_exists( 'Evt\PublicFront\EventList', false );
-	class_exists( 'Evt\PublicFront\View\EventListView', false );
-	class_exists( 'Evt\PublicFront\Programme', false );
-	class_exists( 'Evt\PublicFront\Participants', false );
-	class_exists( 'Evt\PublicFront\Registrations', false );
-	class_exists( 'Evt\PublicFront\CentreTypes', false );
-	class_exists( 'Evt\PublicFront\RegistrationFiles', false );
-	class_exists( 'Evt\PublicFront\Captcha', false );
-	class_exists( 'Evt\PublicFront\WorkshopRule', false );
-	class_exists( 'Evt\PublicFront\SignupForm', false );
-	class_exists( 'Evt\PublicFront\SignupMail', false );
-	class_exists( 'Evt\PublicFront\Attendance', false );
-	class_exists( 'Evt\PublicFront\EventWorkspace', false );
-	class_exists( 'Evt\PublicFront\View\PanelParts', false );
-	class_exists( 'Evt\PublicFront\View\EventSpeakersPanel', false );
-	class_exists( 'Evt\PublicFront\View\EventProgrammePanel', false );
-	class_exists( 'Evt\PublicFront\View\EventParticipantsPanel', false );
-	class_exists( 'Evt\PublicFront\View\EventSignupPanel', false );
-	class_exists( 'Evt\PublicFront\View\EventAttendancePanel', false );
-	class_exists( 'Evt\PublicFront\View\EventSectionsPanel', false );
-	class_exists( 'Evt\PublicFront\View\EventDataPanel', false );
-	class_exists( 'Evt\PublicFront\View\EventAppearancePanel', false );
-	class_exists( 'Evt\PublicFront\View\EventCodePanel', false );
-	class_exists( 'Evt\PublicFront\View\EventWorkspaceView', false );
-	class_exists( 'Evt\PublicFront\PageForm', false );
-	class_exists( 'Evt\PublicFront\View\PageFormView', false );
-	class_exists( 'Evt\PublicFront\Block\ContentBlock', false );
-	class_exists( 'Evt\PublicFront\Block\PosterBlock', false );
-	class_exists( 'Evt\PublicFront\Block\ProgrammeBlock', false );
-	class_exists( 'Evt\PublicFront\Block\ProgrammeGrid', false );
-	class_exists( 'Evt\PublicFront\Block\SectionsBlock', false );
-	class_exists( 'Evt\PublicFront\Block\SignupBlock', false );
-	class_exists( 'Evt\PublicFront\Block\SponsorsBlock', false );
-	class_exists( 'Evt\PublicFront\Block\WorkshopTimetable', false );
-	class_exists( 'Evt\PublicFront\EventLayout', false );
-	class_exists( 'Evt\PublicFront\EventView', false );
-	class_exists( 'Evt\PublicFront\DraftNotice', false );
-	class_exists( 'Evt\PublicFront\ContactMap', false );
-	class_exists( 'Evt\PublicFront\View\EventChrome', false );
-	class_exists( 'Evt\PublicFront\Home', false );
-	class_exists( 'Evt\PublicFront\View\TimelineView', false );
-	class_exists( 'Evt\PublicFront\Timeline', false );
-	class_exists( 'Evt\Admin\EventAdmin', false );
-	class_exists( 'Evt\Admin\Settings', false );
-	class_exists( 'Evt\App', false );
 	return;
 }
 \define( 'EVT_BUNDLE_LOADED', true );
@@ -126,6 +50,7 @@ if ( \defined( 'EVT_BUNDLE_LOADED' ) ) {
 
 
 
+if ( ! class_exists( 'Evt\Meta\EventMetaKeys', false ) ) {
 final class EventMetaKeys {
 
 
@@ -680,6 +605,7 @@ final class EventMetaKeys {
 		return isset( $allowed[ $value ] ) ? $value : $fallback;
 	}
 }
+}
 
 
 
@@ -701,6 +627,7 @@ use Evt\PostType\EventPostType;
 
 
 
+if ( ! class_exists( 'Evt\Meta\EventMetaRegistration', false ) ) {
 final class EventMetaRegistration {
 
 
@@ -1197,6 +1124,7 @@ final class EventMetaRegistration {
 		return EventMetaKeys::in_list( $value, EventMetaKeys::programme_layouts(), '' );
 	}
 }
+}
 
 
 
@@ -1219,6 +1147,7 @@ namespace Evt\Meta;
 
 
 
+if ( ! class_exists( 'Evt\Meta\ProgrammeMetaKeys', false ) ) {
 final class ProgrammeMetaKeys {
 
 
@@ -1360,6 +1289,7 @@ final class ProgrammeMetaKeys {
 		return $lista[ $kind ] ?? $lista['otra'];
 	}
 }
+}
 
 
 
@@ -1383,6 +1313,7 @@ use Evt\PostType\SpeakerPostType;
 
 
 
+if ( ! class_exists( 'Evt\Meta\ProgrammeMetaRegistration', false ) ) {
 final class ProgrammeMetaRegistration {
 
 
@@ -1558,6 +1489,7 @@ final class ProgrammeMetaRegistration {
 		return implode( ',', $ids );
 	}
 }
+}
 
 
 
@@ -1583,6 +1515,7 @@ namespace Evt\Meta;
 
 
 
+if ( ! class_exists( 'Evt\Meta\RegistrationMetaKeys', false ) ) {
 final class RegistrationMetaKeys {
 
 
@@ -1902,6 +1835,7 @@ final class RegistrationMetaKeys {
 		return 'one' === $type || 'many' === $type;
 	}
 }
+}
 
 
 
@@ -1933,6 +1867,7 @@ namespace Evt\Domain;
 
 
 
+if ( ! class_exists( 'Evt\Domain\DateRange', false ) ) {
 final class DateRange {
 
 
@@ -2174,6 +2109,7 @@ final class DateRange {
 		return mb_strtolower( (string) $wp_locale->get_month( $month ), 'UTF-8' );
 	}
 }
+}
 
 
 
@@ -2192,6 +2128,7 @@ use Evt\Meta\ProgrammeMetaKeys;
 
 
 
+if ( ! class_exists( 'Evt\Domain\ActivityInput', false ) ) {
 final class ActivityInput {
 
 
@@ -2395,6 +2332,7 @@ final class ActivityInput {
 		return true;
 	}
 }
+}
 
 
 
@@ -2425,6 +2363,7 @@ use Evt\Meta\RegistrationMetaKeys;
 
 
 
+if ( ! class_exists( 'Evt\Domain\SignupQuestions', false ) ) {
 final class SignupQuestions {
 
 
@@ -2711,6 +2650,7 @@ final class SignupQuestions {
 		return is_scalar( $respuesta ) ? (string) $respuesta : '';
 	}
 }
+}
 
 
 
@@ -2732,6 +2672,7 @@ namespace Evt\Domain;
 
 
 
+if ( ! class_exists( 'Evt\Domain\RegistrationInput', false ) ) {
 final class RegistrationInput {
 
 
@@ -2941,6 +2882,7 @@ final class RegistrationInput {
 		return is_scalar( $value ) ? trim( (string) $value ) : '';
 	}
 }
+}
 
 
 
@@ -2983,6 +2925,7 @@ namespace Evt\Domain;
 
 
 
+if ( ! class_exists( 'Evt\Domain\WorkshopChoice', false ) ) {
 final class WorkshopChoice {
 
 
@@ -3322,6 +3265,7 @@ final class WorkshopChoice {
 		return (int) $m[1] * 60 + (int) $m[2];
 	}
 }
+}
 
 
 
@@ -3339,6 +3283,7 @@ use Evt\Meta\EventMetaKeys;
 
 
 
+if ( ! class_exists( 'Evt\Domain\EventInput', false ) ) {
 final class EventInput {
 
 
@@ -3429,6 +3374,7 @@ final class EventInput {
 		return checkdate( $parts[1], $parts[2], $parts[0] );
 	}
 }
+}
 
 
 
@@ -3452,6 +3398,7 @@ use Evt\Meta\EventMetaKeys;
 
 
 
+if ( ! class_exists( 'Evt\Domain\EventState', false ) ) {
 final class EventState {
 
 
@@ -3494,6 +3441,7 @@ final class EventState {
 		return (string) ( EventMetaKeys::states()[ $state ] ?? '' );
 	}
 }
+}
 
 
 
@@ -3518,6 +3466,7 @@ use Evt\Taxonomy\EventTaxonomies;
 
 
 
+if ( ! class_exists( 'Evt\Access\EventAccess', false ) ) {
 final class EventAccess {
 
 
@@ -4434,6 +4383,7 @@ final class EventAccess {
 		return array_values( array_unique( $out ) );
 	}
 }
+}
 
 
 
@@ -4453,6 +4403,7 @@ use Evt\PostType\EventPostType;
 
 
 
+if ( ! class_exists( 'Evt\Access\SiteRest', false ) ) {
 final class SiteRest {
 
 
@@ -4577,6 +4528,7 @@ final class SiteRest {
 		return array_values( (array) preg_grep( '/^evt_/', $names, PREG_GREP_INVERT ) );
 	}
 }
+}
 
 
 
@@ -4596,6 +4548,7 @@ use Evt\Access\EventAccess;
 
 
 
+if ( ! class_exists( 'Evt\PostType\EventPostType', false ) ) {
 final class EventPostType {
 
 	public const POST_TYPE = 'evt_event';
@@ -5260,6 +5213,7 @@ final class EventPostType {
 			&& 0 === (int) get_post_field( 'post_parent', $post_id );
 	}
 }
+}
 
 
 
@@ -5279,6 +5233,7 @@ use Evt\Taxonomy\EventTaxonomies;
 
 
 
+if ( ! class_exists( 'Evt\PostType\SpeakerPostType', false ) ) {
 final class SpeakerPostType {
 
 	public const POST_TYPE = 'evt_speaker';
@@ -5335,6 +5290,7 @@ final class SpeakerPostType {
 		return EventPostType::cap_map( 'evt_speaker', 'evt_speakers' );
 	}
 }
+}
 
 
 
@@ -5354,6 +5310,7 @@ use Evt\Taxonomy\EventTaxonomies;
 
 
 
+if ( ! class_exists( 'Evt\PostType\ActivityPostType', false ) ) {
 final class ActivityPostType {
 
 	public const POST_TYPE = 'evt_activity';
@@ -5409,6 +5366,7 @@ final class ActivityPostType {
 		return EventPostType::cap_map( 'evt_activity', 'evt_activities' );
 	}
 }
+}
 
 
 
@@ -5437,6 +5395,7 @@ namespace Evt\PostType;
 
 
 
+if ( ! class_exists( 'Evt\PostType\RegistrationPostType', false ) ) {
 final class RegistrationPostType {
 
 	public const POST_TYPE = 'evt_registration';
@@ -5484,6 +5443,7 @@ final class RegistrationPostType {
 		return EventPostType::cap_map( 'evt_registration', 'evt_registrations' );
 	}
 }
+}
 
 
 
@@ -5499,6 +5459,7 @@ namespace Evt\PublicFront;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\ExitSignal', false ) ) {
 final class ExitSignal extends \RuntimeException {
 
 
@@ -5518,6 +5479,7 @@ final class ExitSignal extends \RuntimeException {
 		$this->url = $url;
 	}
 }
+}
 
 
 
@@ -5535,6 +5497,7 @@ namespace Evt\Centre;
 
 
 
+if ( ! class_exists( 'Evt\Centre\CentreCatalogue', false ) ) {
 final class CentreCatalogue {
 
 	public const OPTION_CATALOGUE = 'evt_centres_catalogue';
@@ -5661,6 +5624,7 @@ final class CentreCatalogue {
 		return count( self::all_active() );
 	}
 }
+}
 
 
 
@@ -5680,6 +5644,7 @@ use RuntimeException;
 
 
 
+if ( ! class_exists( 'Evt\Centre\CentreCatalogueSync', false ) ) {
 final class CentreCatalogueSync {
 
 	public const OPTION_MANIFEST_URL = 'evt_centres_manifest_url';
@@ -5820,7 +5785,7 @@ final class CentreCatalogueSync {
 
 				$deleted = $wpdb->query(
 					$wpdb->prepare(
-						"DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s",
+						"DELETE FROM $wpdb->options WHERE option_name = %s AND option_value = %s",
 						self::OPTION_LOCK,
 						maybe_serialize( $current )
 					)
@@ -5854,7 +5819,7 @@ final class CentreCatalogueSync {
 
 			$deleted = $wpdb->query(
 				$wpdb->prepare(
-					"DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s",
+					"DELETE FROM $wpdb->options WHERE option_name = %s AND option_value = %s",
 					self::OPTION_LOCK,
 					maybe_serialize( $current )
 				)
@@ -6077,6 +6042,7 @@ final class CentreCatalogueSync {
 		}
 	}
 }
+}
 
 
 
@@ -6095,6 +6061,7 @@ namespace Evt\Centre;
 
 
 
+if ( ! class_exists( 'Evt\Centre\CentreCatalog', false ) ) {
 final class CentreCatalog {
 
 
@@ -6140,6 +6107,7 @@ final class CentreCatalog {
 		);
 	}
 }
+}
 
 
 
@@ -6166,6 +6134,7 @@ use Evt\PostType\EventPostType;
 
 
 
+if ( ! class_exists( 'Evt\Meta\RegistrationMetaRegistration', false ) ) {
 final class RegistrationMetaRegistration {
 
 
@@ -6575,6 +6544,7 @@ final class RegistrationMetaRegistration {
 		return implode( ',', array_values( array_unique( array_filter( $tipos, 'strlen' ) ) ) );
 	}
 }
+}
 
 
 
@@ -6601,6 +6571,7 @@ use Evt\PostType\EventPostType;
 
 
 
+if ( ! class_exists( 'Evt\Taxonomy\EventTaxonomies', false ) ) {
 final class EventTaxonomies {
 
 
@@ -6961,6 +6932,7 @@ final class EventTaxonomies {
 		);
 	}
 }
+}
 
 
 
@@ -6979,6 +6951,7 @@ namespace Evt\PublicFront;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Assets', false ) ) {
 final class Assets {
 
 
@@ -7166,6 +7139,7 @@ final class Assets {
 		return (string) file_get_contents( $path );
 	}
 }
+}
 
 
 
@@ -7190,6 +7164,7 @@ use Evt\Meta\EventMetaKeys;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Fonts', false ) ) {
 final class Fonts {
 
 
@@ -7354,6 +7329,7 @@ final class Fonts {
 		return (string) preg_replace( '~<link ~', '<link integrity="' . esc_attr( $sri ) . '" crossorigin="anonymous" ', $tag, 1 );
 	}
 }
+}
 
 
 
@@ -7381,6 +7357,7 @@ use Evt\Taxonomy\EventTaxonomies;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Shell', false ) ) {
 final class Shell {
 
 
@@ -7523,13 +7500,13 @@ final class Shell {
 <body <?php body_class(); ?>>
 		<?php
 		wp_body_open();
-		echo apply_filters( 'the_content', $post->post_content ); 
+		echo apply_filters( 'the_content', $post->post_content );
 		wp_footer();
 		?>
 </body>
 </html>
 		<?php
-		echo ob_get_clean(); 
+		echo ob_get_clean();
 		self::leave();
 	}
 
@@ -7989,7 +7966,7 @@ final class Shell {
 			<?php if ( '' !== $subtitle ) : ?>
 				<p class="evt-sub"><?php echo esc_html( $subtitle ); ?></p>
 			<?php endif; ?>
-			<?php echo $body; ?>
+			<?php echo $body;?>
 		</div>
 		<?php
 		return self::top() . self::tabs() . (string) ob_get_clean() . self::bottom();
@@ -8019,11 +7996,11 @@ final class Shell {
 				<?php endif; ?>
 				<?php if ( '' !== $rotulo ) : ?>
 					<span class="evt-marca">
-						<small><?php echo implode( '<br />', array_map( 'esc_html', self::lines( $rotulo ) ) ); ?></small>
+						<small><?php echo implode( '<br />', array_map( 'esc_html', self::lines( $rotulo ) ) );?></small>
 					</span>
 				<?php endif; ?>
 				<a class="evt-marca-app" href="<?php echo esc_url( $inicio ); ?>">Eventos</a>
-				<?php echo self::account( $inicio ); ?>
+				<?php echo self::account( $inicio );?>
 			</div>
 		</div>
 		<?php
@@ -8202,7 +8179,7 @@ final class Shell {
 		?>
 		<section class="evt-solo-admin">
 			<p class="evt-solo-admin-marca">
-				<?php echo self::ADMIN_SHIELD; ?>
+				<?php echo self::ADMIN_SHIELD;?>
 				Solo administración
 			</p>
 			<?php if ( '' !== $titulo ) : ?>
@@ -8210,7 +8187,7 @@ final class Shell {
 			<?php endif; ?>
 			<p class="evt-solo-admin-porque"><?php echo esc_html( $porque ); ?></p>
 			<div class="evt-solo-admin-cuerpo">
-				<?php echo $cuerpo; ?>
+				<?php echo $cuerpo;?>
 			</div>
 		</section>
 		<?php
@@ -8266,7 +8243,7 @@ final class Shell {
 
 	public static function leave( string $url = '' ): void {
 		if ( apply_filters( 'evt_exit_throws', false, $url ) ) {
-			throw new ExitSignal( $url ); 
+			throw new ExitSignal( $url );
 		}
 		if ( '' !== $url ) {
 			wp_safe_redirect( $url );
@@ -8331,6 +8308,7 @@ final class Shell {
 			. '</svg>';
 	}
 }
+}
 
 
 
@@ -8353,6 +8331,7 @@ use Evt\Meta\EventMetaKeys;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\SectionIcons', false ) ) {
 final class SectionIcons {
 
 
@@ -8437,6 +8416,7 @@ final class SectionIcons {
 			. '<path fill="currentColor" fill-rule="evenodd" d="' . self::PATHS[ $slug ] . '"/></svg>';
 	}
 }
+}
 
 
 
@@ -8475,6 +8455,7 @@ use Evt\Access\EventAccess;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\EditLock', false ) ) {
 final class EditLock {
 
 
@@ -8778,6 +8759,7 @@ final class EditLock {
 		return (string) $user->display_name;
 	}
 }
+}
 
 
 
@@ -8806,6 +8788,7 @@ namespace Evt\PublicFront;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\CodeEditor', false ) ) {
 final class CodeEditor {
 
 
@@ -8927,6 +8910,7 @@ final class CodeEditor {
 		return is_array( $ajustes ) ? $ajustes : array();
 	}
 }
+}
 
 
 
@@ -8981,6 +8965,7 @@ use Evt\PostType\EventPostType;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\CustomCode', false ) ) {
 final class CustomCode {
 
 
@@ -9113,6 +9098,7 @@ final class CustomCode {
 		return (int) get_queried_object_id();
 	}
 }
+}
 
 
 
@@ -9145,6 +9131,7 @@ use Evt\Taxonomy\EventTaxonomies;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\EventList', false ) ) {
 final class EventList {
 
 
@@ -9899,7 +9886,7 @@ final class EventList {
 			array_merge(
 				$base,
 				array(
-					'tax_query' => array( 
+					'tax_query' => array(
 						array(
 							'taxonomy'         => EventTaxonomies::AREA,
 							'field'            => 'term_id',
@@ -10143,7 +10130,7 @@ final class EventList {
 				'post_type'           => EventPostType::POST_TYPE,
 				'post_parent__in'     => $ids,
 				'post_status'         => self::STATUSES,
-				'posts_per_page'      => 500, 
+				'posts_per_page'      => 500,
 				'fields'              => 'id=>parent',
 				'no_found_rows'       => true,
 				'ignore_sticky_posts' => true,
@@ -10252,6 +10239,7 @@ final class EventList {
 		return mb_strtolower( remove_accents( $text ), 'UTF-8' );
 	}
 }
+}
 
 
 
@@ -10271,6 +10259,7 @@ use Evt\PublicFront\Shell;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\View\EventListView', false ) ) {
 final class EventListView {
 
 
@@ -10286,7 +10275,7 @@ final class EventListView {
 
 		ob_start();
 		?>
-		<?php echo Shell::notice( (string) $m['notice']['type'], (string) $m['notice']['text'] ); ?>
+		<?php echo Shell::notice( (string) $m['notice']['type'], (string) $m['notice']['text'] );?>
 		<?php self::toolbar( $m ); ?>
 		<?php self::states( $m ); ?>
 		<?php self::trash_bar( $m ); ?>
@@ -10495,9 +10484,9 @@ final class EventListView {
 					<?php if ( '' !== $marca ) : ?>
 						<span class="evt-ficha__banda"><?php echo esc_html( $rotulo ); ?></span>
 					<?php endif; ?>
-					<?php echo self::poster( (array) $row, 'evt-ficha__cartel' ); ?>
+					<?php echo self::poster( (array) $row, 'evt-ficha__cartel' );?>
 					<div class="evt-ficha__cuerpo">
-						<div class="evt-ficha__chapas"><?php echo self::badges( (array) $row, false ); ?></div>
+						<div class="evt-ficha__chapas"><?php echo self::badges( (array) $row, false );?></div>
 						<h2 class="evt-ficha__titulo">
 							<?php if ( '' !== (string) $row['url'] ) : ?>
 								<a class="evt-ficha__enlace" href="<?php echo esc_url( (string) $row['url'] ); ?>"><?php echo esc_html( (string) $row['title'] ); ?></a>
@@ -10508,15 +10497,15 @@ final class EventListView {
 						<p class="evt-ficha__dato"><?php echo esc_html( self::dates( $row ) ); ?></p>
 						<p class="evt-ficha__dato"><?php echo esc_html( self::names( $row['areas'] ) ); ?></p>
 						<?php if ( $dentro ) : ?>
-							<?php echo self::restore_form( (int) $row['id'] ); ?>
+							<?php echo self::restore_form( (int) $row['id'] );?>
 						<?php else : ?>
 							<div class="evt-ficha__pie">
 								<?php if ( true === $row['can_pub'] ) : ?>
-									<?php echo self::publish_switch( (array) $row ); ?>
+									<?php echo self::publish_switch( (array) $row );?>
 								<?php else : ?>
 									<span class="<?php echo esc_attr( Assets::state_class( (string) $row['status'] ) ); ?>"><?php echo esc_html( EventList::status_labels()[ $row['status'] ] ?? (string) $row['status'] ); ?></span>
 								<?php endif; ?>
-								<?php echo self::row_icons( (array) $row ); ?>
+								<?php echo self::row_icons( (array) $row );?>
 							</div>
 						<?php endif; ?>
 					</div>
@@ -10583,14 +10572,14 @@ final class EventListView {
 					<?php foreach ( $m['rows'] as $row ) : ?>
 						<?php list( $marca ) = self::mark( (array) $row ); ?>
 						<tr<?php echo '' !== $marca ? ' class="evt-fila--' . esc_attr( $marca ) . '"' : ''; ?> data-evt-buscar="<?php echo esc_attr( (string) $row['search'] ); ?>">
-							<td class="evt-tabla__cartel"><?php echo self::poster( (array) $row, 'evt-mini-cartel' ); ?></td>
+							<td class="evt-tabla__cartel"><?php echo self::poster( (array) $row, 'evt-mini-cartel' );?></td>
 							<td data-rotulo="Evento">
 								<?php if ( '' !== (string) $row['url'] ) : ?>
 									<a class="evt-tabla__titulo" href="<?php echo esc_url( (string) $row['url'] ); ?>"><?php echo esc_html( (string) $row['title'] ); ?></a>
 								<?php else : ?>
 									<span class="evt-tabla__titulo"><?php echo esc_html( (string) $row['title'] ); ?></span>
 								<?php endif; ?>
-								<div class="evt-ficha__chapas"><?php echo self::badges( (array) $row ); ?></div>
+								<div class="evt-ficha__chapas"><?php echo self::badges( (array) $row );?></div>
 							</td>
 							<td data-rotulo="Fechas"><?php echo esc_html( self::dates( $row ) ); ?></td>
 							<td data-rotulo="Ámbito"><?php echo esc_html( self::names( $row['areas'] ) ); ?></td>
@@ -10600,15 +10589,15 @@ final class EventListView {
 										<?php echo esc_html( $publica[ $row['status'] ] ?? (string) $row['status'] ); ?>
 									</span>
 								<?php else : ?>
-									<?php echo self::publish_switch( (array) $row ); ?>
+									<?php echo self::publish_switch( (array) $row );?>
 								<?php endif; ?>
 							</td>
 							<td class="evt-num" data-rotulo="Páginas"><?php echo esc_html( (string) $row['sections'] ); ?></td>
 							<td data-rotulo="Acciones">
 								<?php if ( $dentro ) : ?>
-									<?php echo self::restore_form( (int) $row['id'] ); ?>
+									<?php echo self::restore_form( (int) $row['id'] );?>
 								<?php else : ?>
-									<?php echo self::row_icons( (array) $row ); ?>
+									<?php echo self::row_icons( (array) $row );?>
 								<?php endif; ?>
 							</td>
 						</tr>
@@ -10741,6 +10730,7 @@ final class EventListView {
 		return '' !== $texto ? $texto : 'Sin fechas';
 	}
 }
+}
 
 
 
@@ -10769,6 +10759,7 @@ use Evt\PostType\SpeakerPostType;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Programme', false ) ) {
 final class Programme {
 
 
@@ -11272,6 +11263,7 @@ final class Programme {
 		return $out;
 	}
 }
+}
 
 
 
@@ -11301,6 +11293,7 @@ namespace Evt\PublicFront;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Participants', false ) ) {
 final class Participants {
 
 
@@ -11628,6 +11621,7 @@ final class Participants {
 		return function_exists( 'mb_strtolower' ) ? mb_strtolower( $texto, 'UTF-8' ) : strtolower( $texto );
 	}
 }
+}
 
 
 
@@ -11656,6 +11650,7 @@ use Evt\PostType\RegistrationPostType;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Registrations', false ) ) {
 final class Registrations {
 
 
@@ -12500,7 +12495,7 @@ final class Registrations {
 
 		do {
 
-			$hecho = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'off')", $nombre, $valor ) );
+			$hecho = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $wpdb->options (option_name, option_value, autoload) VALUES (%s, %s, 'off')", $nombre, $valor ) );
 			if ( 1 === (int) $hecho ) {
 				self::$locks[ $event_id ] = $valor;
 				return true;
@@ -12509,10 +12504,10 @@ final class Registrations {
 
 
 
-			$puesto = (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $nombre ) );
+			$puesto = (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM $wpdb->options WHERE option_name = %s", $nombre ) );
 			if ( '' !== $puesto && ( time() - (int) $puesto ) > self::LOCK_TTL ) {
 
-				$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", $nombre, $puesto ) );
+				$wpdb->query( $wpdb->prepare( "DELETE FROM $wpdb->options WHERE option_name = %s AND option_value = %s", $nombre, $puesto ) );
 				continue;
 			}
 
@@ -12535,7 +12530,7 @@ final class Registrations {
 			return;
 		}
 
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", self::LOCK_PREFIX . $event_id, self::$locks[ $event_id ] ) );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM $wpdb->options WHERE option_name = %s AND option_value = %s", self::LOCK_PREFIX . $event_id, self::$locks[ $event_id ] ) );
 		unset( self::$locks[ $event_id ] );
 	}
 
@@ -12630,6 +12625,7 @@ final class Registrations {
 		return $event_id > 0 ? CentreTypes::admitted( $event_id, $out ) : $out;
 	}
 }
+}
 
 
 
@@ -12651,6 +12647,7 @@ use Evt\Meta\RegistrationMetaRegistration;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\CentreTypes', false ) ) {
 final class CentreTypes {
 
 
@@ -12753,6 +12750,7 @@ final class CentreTypes {
 		return $out;
 	}
 }
+}
 
 
 
@@ -12792,6 +12790,7 @@ use Evt\PostType\RegistrationPostType;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\RegistrationFiles', false ) ) {
 final class RegistrationFiles {
 
 
@@ -13437,7 +13436,7 @@ final class RegistrationFiles {
 			Shell::send_header( $linea );
 		}
 
-		echo $bytes; 
+		echo $bytes;
 		Shell::leave();
 	}
 
@@ -13521,6 +13520,7 @@ final class RegistrationFiles {
 		return $wp_filesystem instanceof \WP_Filesystem_Base ? $wp_filesystem : null;
 	}
 }
+}
 
 
 
@@ -13544,6 +13544,7 @@ namespace Evt\PublicFront;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Captcha', false ) ) {
 final class Captcha {
 
 
@@ -13683,7 +13684,7 @@ final class Captcha {
 
 
 	public static function verify( string $payload ): bool {
-		$datos = json_decode( (string) base64_decode( $payload, true ), true ); 
+		$datos = json_decode( (string) base64_decode( $payload, true ), true );
 		if ( ! is_array( $datos ) ) {
 			return false;
 		}
@@ -13781,6 +13782,7 @@ final class Captcha {
 		return hash_hmac( 'sha256', $challenge, hash_hmac( 'sha256', 'evt_altcha', wp_salt( 'nonce' ) ) );
 	}
 }
+}
 
 
 
@@ -13802,6 +13804,7 @@ use Evt\Meta\RegistrationMetaKeys;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\WorkshopRule', false ) ) {
 final class WorkshopRule {
 
 
@@ -13848,6 +13851,7 @@ final class WorkshopRule {
 		return WorkshopChoice::missing( $mapa, $chosen, $lista ? 1 : $maximo, $maximo, $un_dia, $libres ) ? WorkshopChoice::MISSING : '';
 	}
 }
+}
 
 
 
@@ -13883,6 +13887,7 @@ use Evt\PublicFront\Block\SignupBlock;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\SignupForm', false ) ) {
 final class SignupForm {
 
 
@@ -14273,8 +14278,8 @@ final class SignupForm {
 				'post_status'      => 'publish',
 				'numberposts'      => 1,
 				'fields'           => 'ids',
-				'meta_key'         => \Evt\Meta\EventMetaKeys::SECTION_TYPE, 
-				'meta_value'       => 'inscripcion', 
+				'meta_key'         => \Evt\Meta\EventMetaKeys::SECTION_TYPE,
+				'meta_value'       => 'inscripcion',
 				'suppress_filters' => false,
 			)
 		);
@@ -14444,6 +14449,7 @@ final class SignupForm {
 		return ( '' === $desde || $hoy >= $desde ) && ( '' === $hasta || $hoy <= $hasta );
 	}
 }
+}
 
 
 
@@ -14476,6 +14482,7 @@ use Evt\Domain\DateRange;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\SignupMail', false ) ) {
 final class SignupMail {
 
 
@@ -14646,6 +14653,7 @@ final class SignupMail {
 		return html_entity_decode( wp_strip_all_tags( $texto ), ENT_QUOTES, 'UTF-8' );
 	}
 }
+}
 
 
 
@@ -14676,6 +14684,7 @@ use Evt\PostType\EventPostType;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Attendance', false ) ) {
 final class Attendance {
 
 
@@ -15221,7 +15230,7 @@ final class Attendance {
 		}
 		nocache_headers();
 		Shell::send_header( 'Content-Type: text/html; charset=utf-8' );
-		echo self::sheet( $event_id, $taller ); 
+		echo self::sheet( $event_id, $taller );
 		Shell::leave();
 	}
 
@@ -15307,7 +15316,7 @@ final class Attendance {
 			return;
 		}
 
-		wp_enqueue_script( 'evt-qrcode', self::VENDOR['evt-qrcode']['url'], array(), null, true ); 
+		wp_enqueue_script( 'evt-qrcode', self::VENDOR['evt-qrcode']['url'], array(), null, true );
 		wp_add_inline_script( 'evt-qrcode', Assets::contents( 'js/evt-qr.js' ) );
 	}
 
@@ -15348,6 +15357,7 @@ final class Attendance {
 	private static function say( string $tono, string $text ): string {
 		return '<p class="' . esc_attr( Assets::alert_class( $tono ) ) . '" role="status">' . esc_html( $text ) . '</p>';
 	}
+}
 }
 
 
@@ -15392,6 +15402,7 @@ use Evt\Taxonomy\EventTaxonomies;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\EventWorkspace', false ) ) {
 final class EventWorkspace {
 
 	public const SHORTCODE = 'evt_event_workspace';
@@ -16570,7 +16581,7 @@ final class EventWorkspace {
 			header( 'Content-Length: ' . strlen( $cuerpo ) );
 			header( 'Cache-Control: no-store, no-cache, must-revalidate' );
 		}
-		echo $cuerpo; 
+		echo $cuerpo;
 
 		Shell::leave();
 	}
@@ -18303,6 +18314,7 @@ final class EventWorkspace {
 		return EditLock::render( EditLock::claim( (array) $m['lock'] ) ) . EventWorkspaceView::html( $m );
 	}
 }
+}
 
 
 
@@ -18327,6 +18339,7 @@ use Evt\PublicFront\Shell;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\View\PanelParts', false ) ) {
 final class PanelParts {
 
 
@@ -18383,9 +18396,9 @@ final class PanelParts {
 			</header>
 			<div class="evt-cajon__cuerpo">
 				<?php if ( 'error' === (string) ( $flash['tipo'] ?? '' ) && '' !== (string) ( $flash['texto'] ?? '' ) ) : ?>
-					<?php echo Shell::notice( 'error', (string) $flash['texto'] ); ?>
+					<?php echo Shell::notice( 'error', (string) $flash['texto'] );?>
 				<?php endif; ?>
-				<?php echo $cuerpo; ?>
+				<?php echo $cuerpo;?>
 			</div>
 		</section>
 		<?php
@@ -18436,7 +18449,7 @@ final class PanelParts {
 
 		ob_start();
 		?>
-		<form class="evt-accion" method="post" action=""<?php echo $pregunta; ?>>
+		<form class="evt-accion" method="post" action=""<?php echo $pregunta;?>>
 			<?php wp_nonce_field( EventWorkspace::nonce_action( $op ), EventWorkspace::nonce_name( $op, $id ), false ); ?>
 			<input type="hidden" name="<?php echo esc_attr( EventWorkspace::FIELD_DO ); ?>" value="<?php echo esc_attr( $op ); ?>" />
 			<input type="hidden" name="<?php echo esc_attr( EventWorkspace::FIELD_EVENT ); ?>" value="<?php echo esc_attr( (string) (int) $m['event_id'] ); ?>" />
@@ -18536,7 +18549,7 @@ final class PanelParts {
 				<input type="hidden" name="<?php echo esc_attr( $nombre ); ?>" value="<?php echo esc_attr( $valor ); ?>" />
 			<?php endforeach; ?>
 			<label class="evt-switch-caja" title="<?php echo esc_attr( $rotulo ); ?>" data-bs-toggle="tooltip">
-				<?php echo self::switch_face( $publicado, 'Borrador', 'Publicado', ' data-evt-switch' ); ?>
+				<?php echo self::switch_face( $publicado, 'Borrador', 'Publicado', ' data-evt-switch' );?>
 				<span class="screen-reader-text"><?php echo esc_html( $rotulo ); ?></span>
 			</label>
 			<button type="submit" class="<?php echo esc_attr( Assets::button_class() . ' evt-mini evt-switch-boton' ); ?>"><?php echo esc_html( $publicado ? 'Despublicar' : 'Publicar' ); ?></button>
@@ -18584,7 +18597,7 @@ final class PanelParts {
 								<td data-rotulo="Acciones">
 									<?php
 									$boton = self::action( $m, (int) $fila['id'], 'row_restore', 'restaurar', 'Restaurar esta ficha', $mini, $panel );
-									echo $boton; 
+									echo $boton;
 									?>
 								</td>
 							</tr>
@@ -18753,8 +18766,8 @@ final class PanelParts {
 				value="<?php echo esc_attr( (string) $f['file_id'] ); ?>" autocomplete="off" data-evt-media-value />
 
 			<div class="evt-media-marco">
-				<?php echo self::media_card( $f ); ?>
-				<?php echo self::media_empty( $f ); ?>
+				<?php echo self::media_card( $f );?>
+				<?php echo self::media_empty( $f );?>
 				<?php if ( $f['can_load'] ) : ?>
 					<span class="evt-media-progreso" data-evt-media-progress hidden><span data-evt-media-bar></span></span>
 				<?php endif; ?>
@@ -18770,7 +18783,7 @@ final class PanelParts {
 				</p>
 			<?php endif; ?>
 
-			<?php echo self::media_fallback( $f ); ?>
+			<?php echo self::media_fallback( $f );?>
 		</div>
 		<?php
 		return (string) ob_get_clean();
@@ -18939,6 +18952,7 @@ final class PanelParts {
 		return (string) ob_get_clean();
 	}
 }
+}
 
 
 
@@ -18962,6 +18976,7 @@ use Evt\PublicFront\Shell;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\View\EventSpeakersPanel', false ) ) {
 final class EventSpeakersPanel {
 
 
@@ -18986,7 +19001,7 @@ final class EventSpeakersPanel {
 			</a>
 		</div>
 
-		<?php echo PanelParts::trash_link( $m, EventWorkspace::PANEL_SPEAKERS ); ?>
+		<?php echo PanelParts::trash_link( $m, EventWorkspace::PANEL_SPEAKERS );?>
 
 		<?php
 		$edita = array() !== (array) $m['edit_values'];
@@ -18998,7 +19013,7 @@ final class EventSpeakersPanel {
 			true === $m['drawer'],
 			$edita
 		);
-		echo $cajon; 
+		echo $cajon;
 		?>
 
 		<?php if ( array() === $filas ) : ?>
@@ -19020,7 +19035,7 @@ final class EventSpeakersPanel {
 					</thead>
 					<tbody>
 						<?php foreach ( $filas as $indice => $fila ) : ?>
-							<?php echo self::row( $m, (array) $fila, (int) $indice + 1 ); ?>
+							<?php echo self::row( $m, (array) $fila, (int) $indice + 1 );?>
 						<?php endforeach; ?>
 					</tbody>
 				</table>
@@ -19081,7 +19096,7 @@ final class EventSpeakersPanel {
 				<small>Sale en «Personas comunicadoras», en la portada, además de en la página de ponentes.</small>
 			</div>
 
-			<?php echo self::photo( $m, $valores ); ?>
+			<?php echo self::photo( $m, $valores );?>
 
 			<div class="evt-acciones">
 				<button class="<?php echo esc_attr( Assets::button_class( true ) ); ?>" type="submit">
@@ -19176,17 +19191,18 @@ final class EventSpeakersPanel {
 						'lapiz',
 						'Editar este ponente'
 					);
-					echo $editar; 
+					echo $editar;
 					?>
-					<?php echo $subir; ?>
-					<?php echo $bajar; ?>
-					<?php echo $borrar; ?>
+					<?php echo $subir;?>
+					<?php echo $bajar;?>
+					<?php echo $borrar;?>
 				</span>
 			</td>
 		</tr>
 		<?php
 		return (string) ob_get_clean();
 	}
+}
 }
 
 
@@ -19215,6 +19231,7 @@ use Evt\PublicFront\Shell;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\View\EventProgrammePanel', false ) ) {
 final class EventProgrammePanel {
 
 
@@ -19253,9 +19270,9 @@ final class EventProgrammePanel {
 			<li class="evt-cifra"><strong><?php echo esc_html( (string) $plaza['taken'] ); ?></strong><span><?php echo esc_html( $plaza['seats'] > 0 ? 'plazas de taller ocupadas de ' . $plaza['seats'] : 'plazas de taller ocupadas' ); ?></span></li>
 		</ul>
 
-		<?php echo self::file( $m ); ?>
+		<?php echo self::file( $m );?>
 
-		<?php echo PanelParts::trash_link( $m, EventWorkspace::PANEL_PROGRAMME ); ?>
+		<?php echo PanelParts::trash_link( $m, EventWorkspace::PANEL_PROGRAMME );?>
 
 		<?php
 		$edita = array() !== (array) $m['edit_values'];
@@ -19267,7 +19284,7 @@ final class EventProgrammePanel {
 			true === $m['drawer'],
 			$edita
 		);
-		echo $cajon; 
+		echo $cajon;
 		?>
 
 		<?php if ( array() === $dias ) : ?>
@@ -19276,7 +19293,7 @@ final class EventProgrammePanel {
 			</div>
 		<?php else : ?>
 			<?php foreach ( $dias as $dia ) : ?>
-				<?php echo self::day( $m, (array) $dia ); ?>
+				<?php echo self::day( $m, (array) $dia );?>
 			<?php endforeach; ?>
 		<?php endif; ?>
 		<?php
@@ -19323,7 +19340,7 @@ final class EventProgrammePanel {
 				<input type="hidden" name="<?php echo esc_attr( EventWorkspace::FIELD_EVENT ); ?>" value="<?php echo esc_attr( (string) (int) $m['event_id'] ); ?>" />
 
 				<div class="evt-imagenes">
-					<?php echo $campo; ?>
+					<?php echo $campo;?>
 				</div>
 				<label class="evt-check">
 					<input type="checkbox" name="<?php echo esc_attr( EventMetaKeys::PROGRAMME_EMBED ); ?>" value="1" <?php checked( true === ( $m['programme_embed'] ?? false ) ); ?> />
@@ -19334,7 +19351,7 @@ final class EventProgrammePanel {
 					Las actividades siguen haciendo falta: de ellas salen los talleres de la inscripción y la página de actividades.
 				</p>
 
-				<?php echo PanelParts::save_bar( 'Guardar el programa en PDF' ); ?>
+				<?php echo PanelParts::save_bar( 'Guardar el programa en PDF' );?>
 			</form>
 		</details>
 		<?php
@@ -19428,7 +19445,7 @@ final class EventProgrammePanel {
 						</thead>
 						<tbody>
 							<?php foreach ( (array) $sede['rows'] as $fila ) : ?>
-								<?php echo self::row( $m, (array) $fila ); ?>
+								<?php echo self::row( $m, (array) $fila );?>
 							<?php endforeach; ?>
 						</tbody>
 					</table>
@@ -19484,7 +19501,7 @@ final class EventProgrammePanel {
 			<td data-rotulo="Tipo"><?php echo esc_html( (string) $fila['kind_label'] ); ?></td>
 			<td data-rotulo="Actividad">
 				<?php echo esc_html( $titulo ); ?>
-				<?php echo self::occupancy( (array) ( $m['workshop_seats'][ $id ] ?? array() ) ); ?>
+				<?php echo self::occupancy( (array) ( $m['workshop_seats'][ $id ] ?? array() ) );?>
 			</td>
 			<td data-rotulo="Ponentes">
 				<?php echo esc_html( array() === (array) $fila['speakers'] ? '—' : implode( ', ', (array) $fila['speakers'] ) ); ?>
@@ -19498,15 +19515,15 @@ final class EventProgrammePanel {
 						'lapiz',
 						'Editar esta actividad'
 					);
-					echo $editar; 
+					echo $editar;
 					$duplicar = PanelParts::icon_link(
 						EventWorkspace::url( (int) $m['event_id'], EventWorkspace::PANEL_PROGRAMME, array( EventWorkspace::ARG_COPY => $id ) ),
 						'duplicar',
 						'Duplicar esta actividad'
 					);
-					echo $duplicar; 
+					echo $duplicar;
 					?>
-					<?php echo $borrar; ?>
+					<?php echo $borrar;?>
 				</span>
 			</td>
 		</tr>
@@ -19587,7 +19604,7 @@ final class EventProgrammePanel {
 			<div class="evt-form-fila">
 				<div class="evt-form-campo">
 					<label for="evt-ac-date">Día</label>
-					<?php echo PanelParts::date_input( 'evt-ac-date', 'evt_ac_date', (string) ( $valores['date'] ?? '' ), 'required list="evt-dias"' ); ?>
+					<?php echo PanelParts::date_input( 'evt-ac-date', 'evt_ac_date', (string) ( $valores['date'] ?? '' ), 'required list="evt-dias"' );?>
 					<datalist id="evt-dias">
 						<?php foreach ( array_filter( explode( ',', (string) ( $m['values'][ EventMetaKeys::DAYS ] ?? '' ) ) ) as $dia ) : ?>
 							<option value="<?php echo esc_attr( (string) $dia ); ?>" label="<?php echo esc_attr( PanelParts::day( (string) $dia ) ); ?>"></option>
@@ -19597,12 +19614,12 @@ final class EventProgrammePanel {
 				</div>
 				<div class="evt-form-campo">
 					<label for="evt-ac-start">Hora de inicio</label>
-					<?php echo PanelParts::time_input( 'evt-ac-start', 'evt_ac_start', (string) ( $valores['start'] ?? '' ) ); ?>
+					<?php echo PanelParts::time_input( 'evt-ac-start', 'evt_ac_start', (string) ( $valores['start'] ?? '' ) );?>
 					<small>Se puede dejar vacía si todavía no está fijada.</small>
 				</div>
 				<div class="evt-form-campo">
 					<label for="evt-ac-end">Hora de fin</label>
-					<?php echo PanelParts::time_input( 'evt-ac-end', 'evt_ac_end', (string) ( $valores['end'] ?? '' ) ); ?>
+					<?php echo PanelParts::time_input( 'evt-ac-end', 'evt_ac_end', (string) ( $valores['end'] ?? '' ) );?>
 				</div>
 			</div>
 
@@ -19636,7 +19653,7 @@ final class EventProgrammePanel {
 				</div>
 			</div>
 
-			<?php echo self::speakers( $m, $suyos ); ?>
+			<?php echo self::speakers( $m, $suyos );?>
 
 			<div class="evt-form-campo">
 				<label for="evt-ac-summary">Descripción</label>
@@ -19708,6 +19725,7 @@ final class EventProgrammePanel {
 		return (string) ob_get_clean();
 	}
 }
+}
 
 
 
@@ -19737,6 +19755,7 @@ use Evt\PublicFront\RegistrationFiles;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\View\EventParticipantsPanel', false ) ) {
 final class EventParticipantsPanel {
 
 
@@ -19769,11 +19788,11 @@ final class EventParticipantsPanel {
 		<div class="evt-panel-cabecera"><div>
 			<h2 class="evt-panel-titulo">Participantes</h2>
 			<p class="evt-sub">Se filtra por cualquier dato —un apellido, un centro, un taller— y se exporta a CSV lo que quede filtrado.</p>
-		</div><?php echo self::add_button( $m ); ?></div>
+		</div><?php echo self::add_button( $m );?></div>
 
-		<?php echo $cajon; ?>
-		<?php echo self::counters( $m, $filas ); ?>
-		<?php echo EventWorkspaceView::outside_read_only( $m, self::filter( $m ) ); ?>
+		<?php echo $cajon;?>
+		<?php echo self::counters( $m, $filas );?>
+		<?php echo EventWorkspaceView::outside_read_only( $m, self::filter( $m ) );?>
 
 		<?php if ( array() === $filas ) : ?>
 			<div class="evt-tabla-caja">
@@ -19794,11 +19813,11 @@ final class EventParticipantsPanel {
 						<?php foreach ( $filas as $fila ) : ?>
 							<tr>
 								<?php ?>
-								<td data-rotulo="Acciones"><?php echo self::actions( $m, $fila ); ?></td>
+								<td data-rotulo="Acciones"><?php echo self::actions( $m, $fila );?></td>
 								<?php foreach ( (array) $m['people_cols'] as $clave => $rotulo ) : ?>
 									<td data-rotulo="<?php echo esc_attr( (string) $rotulo ); ?>">
 										<?php if ( 'files' === $clave ) : ?>
-											<?php echo self::downloads( $fila ); ?>
+											<?php echo self::downloads( $fila );?>
 										<?php else : ?>
 											<?php echo esc_html( '' !== (string) ( $fila[ $clave ] ?? '' ) ? (string) $fila[ $clave ] : '—' ); ?>
 										<?php endif; ?>
@@ -19858,8 +19877,8 @@ final class EventParticipantsPanel {
 		ob_start();
 		?>
 		<span class="evt-acciones">
-			<?php echo PanelParts::icon_link( EventWorkspace::url( (int) $m['event_id'], EventWorkspace::PANEL_PEOPLE, array( EventWorkspace::ARG_ROW => $id ) ), 'lapiz', 'Corregir la inscripción' ); ?>
-			<?php echo self::delete_form( $m, $id, $nombre, (string) $fila['email'], true ); ?>
+			<?php echo PanelParts::icon_link( EventWorkspace::url( (int) $m['event_id'], EventWorkspace::PANEL_PEOPLE, array( EventWorkspace::ARG_ROW => $id ) ), 'lapiz', 'Corregir la inscripción' );?>
+			<?php echo self::delete_form( $m, $id, $nombre, (string) $fila['email'], true );?>
 		</span>
 		<?php
 		return (string) ob_get_clean();
@@ -19940,7 +19959,7 @@ final class EventParticipantsPanel {
 
 			<?php foreach ( $campos as $clave => $campo ) : ?>
 				<div class="evt-form-campo">
-					<label for="evt-rg-<?php echo esc_attr( $clave ); ?>"><?php echo esc_html( $campo[0] ); ?><?php echo 'phone' === $clave ? ' <span class="evt-opcional">(opcional)</span>' : ''; ?></label>
+					<label for="evt-rg-<?php echo esc_attr( $clave ); ?>"><?php echo esc_html( $campo[0] ); ?><?php echo 'phone' === $clave ? ' <span class="evt-opcional">(opcional)</span>' : '';?></label>
 					<input type="<?php echo esc_attr( $campo[1] ); ?>" id="evt-rg-<?php echo esc_attr( $clave ); ?>" name="evt_rg_<?php echo esc_attr( $clave ); ?>"
 						value="<?php echo esc_attr( (string) $v[ $clave ] ); ?>" <?php echo 'phone' === $clave ? '' : 'required'; ?> />
 				</div>
@@ -19963,7 +19982,7 @@ final class EventParticipantsPanel {
 			</div>
 
 			<?php foreach ( $preguntas as $pregunta ) : ?>
-				<?php echo self::question( $pregunta, $respuesta[ $pregunta['id'] ] ?? null ); ?>
+				<?php echo self::question( $pregunta, $respuesta[ $pregunta['id'] ] ?? null );?>
 			<?php endforeach; ?>
 
 			<?php if ( array() !== (array) $m['workshops'] ) : ?>
@@ -20009,7 +20028,7 @@ final class EventParticipantsPanel {
 			<section class="evt-tarjeta evt-peligro">
 				<h2>Borrar la inscripción</h2>
 				<p>Se borran sus datos y sus documentos. No hay papelera ni vuelta atrás.</p>
-				<?php echo self::delete_form( $m, $id, trim( (string) $v['name'] . ' ' . (string) $v['surname'] ), (string) $v['email'], false ); ?>
+				<?php echo self::delete_form( $m, $id, trim( (string) $v['name'] . ' ' . (string) $v['surname'] ), (string) $v['email'], false );?>
 			</section>
 		<?php endif; ?>
 		<?php
@@ -20199,7 +20218,7 @@ final class EventParticipantsPanel {
 
 		ob_start();
 		?>
-		<?php echo self::add_button( $m ); ?>
+		<?php echo self::add_button( $m );?>
 		<section class="evt-tarjeta">
 			<h2>Todavía no hay nadie inscrito</h2>
 			<p>
@@ -20227,6 +20246,7 @@ final class EventParticipantsPanel {
 		<?php
 		return (string) ob_get_clean();
 	}
+}
 }
 
 
@@ -20263,6 +20283,7 @@ use Evt\PublicFront\Shell;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\View\EventSignupPanel', false ) ) {
 final class EventSignupPanel {
 
 
@@ -20682,6 +20703,7 @@ final class EventSignupPanel {
 		);
 	}
 }
+}
 
 
 
@@ -20706,6 +20728,7 @@ use Evt\PublicFront\Shell;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\View\EventAttendancePanel', false ) ) {
 final class EventAttendancePanel {
 
 
@@ -21036,6 +21059,7 @@ final class EventAttendancePanel {
 			. '<button class="' . esc_attr( Assets::button_class() ) . '" type="submit">Exportar asistencia a CSV</button></form>';
 	}
 }
+}
 
 
 
@@ -21062,6 +21086,7 @@ use Evt\PublicFront\Shell;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\View\EventSectionsPanel', false ) ) {
 final class EventSectionsPanel {
 
 
@@ -21089,7 +21114,7 @@ final class EventSectionsPanel {
 			<input type="hidden" name="<?php echo esc_attr( EventWorkspace::FIELD_EVENT ); ?>" value="<?php echo esc_attr( (string) (int) $m['event_id'] ); ?>" />
 			<input type="hidden" name="<?php echo esc_attr( EventWorkspace::FIELD_SECTION ); ?>" value="<?php echo esc_attr( (string) $id ); ?>" />
 			<label class="evt-switch-caja" title="<?php echo esc_attr( $rotulo ); ?>" data-bs-toggle="tooltip">
-				<?php echo PanelParts::switch_face( $publicada, $publicada ? 'Borrador' : (string) $fila['status_label'], 'Publicada', ' data-evt-switch' ); ?>
+				<?php echo PanelParts::switch_face( $publicada, $publicada ? 'Borrador' : (string) $fila['status_label'], 'Publicada', ' data-evt-switch' );?>
 				<span class="screen-reader-text"><?php echo esc_html( $rotulo ); ?></span>
 			</label>
 			<button type="submit" class="<?php echo esc_attr( Assets::button_class() . ' evt-mini evt-switch-boton' ); ?>"><?php echo esc_html( $publicada ? 'Despublicar' : 'Publicar' ); ?></button>
@@ -21124,8 +21149,8 @@ final class EventSectionsPanel {
 			<p class="evt-sub">En el orden en que salen en el menú del evento. Despublicar una la quita del menú sin perder nada de lo escrito. Al editar cada una se elige si sale en el menú, si tiene tarjeta en la portada, o las dos cosas.</p>
 		</div></div>
 
-		<?php echo self::trash_link( $m ); ?>
-		<?php echo self::add_form( $m ); ?>
+		<?php echo self::trash_link( $m );?>
+		<?php echo self::add_form( $m );?>
 
 		<?php if ( array() === $filas ) : ?>
 			<div class="evt-tabla-caja">
@@ -21146,7 +21171,7 @@ final class EventSectionsPanel {
 					</thead>
 					<tbody>
 						<?php foreach ( $filas as $fila ) : ?>
-							<?php echo self::row( $m, (array) $fila ); ?>
+							<?php echo self::row( $m, (array) $fila );?>
 						<?php endforeach; ?>
 					</tbody>
 				</table>
@@ -21227,7 +21252,7 @@ final class EventSectionsPanel {
 									<span class="evt-acciones">
 										<?php
 										$boton = self::action_form( $m, (int) $fila['id'], 'restore', 'restaurar', 'Restaurar la sección, en borrador', $clases );
-										echo $boton; 
+										echo $boton;
 										?>
 									</span>
 								</td>
@@ -21350,7 +21375,7 @@ final class EventSectionsPanel {
 			<td class="evt-slug" data-rotulo="Dirección"><?php echo esc_html( '' !== (string) $fila['slug'] ? (string) $fila['slug'] : '—' ); ?></td>
 			<td data-rotulo="Estado">
 				<?php if ( '' !== $estado ) : ?>
-					<?php echo $estado; ?>
+					<?php echo $estado;?>
 				<?php else : ?>
 					<span class="<?php echo esc_attr( $fila['published'] ? 'evt-state evt-state-publish' : 'evt-state evt-state-draft' ); ?>">
 						<?php echo esc_html( (string) $fila['status_label'] ); ?>
@@ -21367,11 +21392,11 @@ final class EventSectionsPanel {
 							$fila['published'] ? 'Ver esta página' : 'Previsualizar esta página, que está en borrador',
 							'evt-abre-vista'
 						);
-					echo $acciones; 
+					echo $acciones;
 					?>
-					<?php echo $subir; ?>
-					<?php echo $bajar; ?>
-					<?php echo $borrar; ?>
+					<?php echo $subir;?>
+					<?php echo $bajar;?>
+					<?php echo $borrar;?>
 				</span>
 			</td>
 		</tr>
@@ -21408,6 +21433,7 @@ final class EventSectionsPanel {
 		return '' !== $titulo ? $titulo : '(sin título)';
 	}
 }
+}
 
 
 
@@ -21434,6 +21460,7 @@ use Evt\PublicFront\Shell;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\View\EventDataPanel', false ) ) {
 final class EventDataPanel {
 
 
@@ -21538,7 +21565,7 @@ final class EventDataPanel {
 			<fieldset class="evt-tarjeta">
 				<legend>Cuándo y dónde</legend>
 
-				<?php echo self::days( (string) ( $v[ EventMetaKeys::DAYS ] ?? '' ) ); ?>
+				<?php echo self::days( (string) ( $v[ EventMetaKeys::DAYS ] ?? '' ) );?>
 
 				<div class="evt-form-campo">
 					<label for="evt-venue">Sedes</label>
@@ -21552,13 +21579,13 @@ final class EventDataPanel {
 				<legend>Clasificación</legend>
 
 				<div class="evt-form-fila">
-					<div><?php echo $sel_area; ?></div>
-					<div><?php echo $sel_tipo; ?></div>
-					<div><?php echo $sel_curso; ?></div>
+					<div><?php echo $sel_area;?></div>
+					<div><?php echo $sel_tipo;?></div>
+					<div><?php echo $sel_curso;?></div>
 				</div>
 			</fieldset>
 
-			<?php echo PanelParts::save_bar( $nuevo ? 'Crear el evento' : 'Guardar los datos' ); ?>
+			<?php echo PanelParts::save_bar( $nuevo ? 'Crear el evento' : 'Guardar los datos' );?>
 		</form>
 		<?php
 		return (string) ob_get_clean();
@@ -21588,7 +21615,7 @@ final class EventDataPanel {
 				<?php foreach ( array_values( $dias ) as $i => $dia ) : ?>
 					<div data-evt-fila>
 						<label class="screen-reader-text" for="evt-day-<?php echo esc_attr( (string) $i ); ?>">Día del evento</label>
-						<?php echo PanelParts::date_input( 'evt-day-' . $i, EventMetaKeys::DAYS . '[' . $i . ']', (string) $dia ); ?>
+						<?php echo PanelParts::date_input( 'evt-day-' . $i, EventMetaKeys::DAYS . '[' . $i . ']', (string) $dia );?>
 						<button type="button" class="<?php echo esc_attr( Assets::button_class() ); ?> evt-mini-icono" data-evt-fila-quita aria-label="Quitar este día" title="Quitar este día" hidden>
 							<?php echo wp_kses( Shell::icon( 'cerrar' ), PanelParts::SVG ); ?>
 						</button>
@@ -21635,9 +21662,9 @@ final class EventDataPanel {
 		?>
 		<fieldset class="evt-ambitos"><legend><?php echo esc_html( $rotulo ); ?></legend>
 			<input type="hidden" name="evt_area_present" value="1" />
-			<?php echo self::area_tree( $nombre, $terminos, $ids ); ?>
+			<?php echo self::area_tree( $nombre, $terminos, $ids );?>
 			<?php if ( $todos ) : ?>
-				<?php echo Shell::admin_note( 'Puede asignar cualquier ámbito, no solo los de su subárbol.' ); ?>
+				<?php echo Shell::admin_note( 'Puede asignar cualquier ámbito, no solo los de su subárbol.' );?>
 			<?php endif; ?>
 			<?php if ( $foreign ) : ?>
 				<p>Otros ámbitos organizadores (solo lectura):</p>
@@ -21740,6 +21767,7 @@ final class EventDataPanel {
 		return (string) ob_get_clean();
 	}
 }
+}
 
 
 
@@ -21767,6 +21795,7 @@ use Evt\PublicFront\EventWorkspace;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\View\EventAppearancePanel', false ) ) {
 final class EventAppearancePanel {
 
 
@@ -21948,7 +21977,7 @@ final class EventAppearancePanel {
 		ob_start();
 		?>
 		<div class="evt-panel-cabecera"><div><h2 class="evt-panel-titulo">Apariencia</h2><p class="evt-sub">Se aplica a todas las páginas del evento. La muestra cambia al momento; nada se guarda hasta pulsar «Guardar la apariencia».</p></div></div>
-		<?php echo self::own_look_notice( (array) ( $m['sections'] ?? array() ) ); ?>
+		<?php echo self::own_look_notice( (array) ( $m['sections'] ?? array() ) );?>
 		<form class="evt-form" method="post" action="" enctype="multipart/form-data" data-evt-cambios>
 			<?php wp_nonce_field( EventWorkspace::nonce_action( EventWorkspace::PANEL_LOOK ), EventWorkspace::nonce_name( EventWorkspace::PANEL_LOOK ), false ); ?>
 			<input type="hidden" name="<?php echo esc_attr( EventWorkspace::FIELD_DO ); ?>" value="<?php echo esc_attr( EventWorkspace::PANEL_LOOK ); ?>" />
@@ -21960,11 +21989,11 @@ final class EventAppearancePanel {
 				<legend>Colores</legend>
 
 				<div class="evt-form-fila">
-					<div><?php echo $color_bg; ?></div>
-					<div><?php echo $color_txt; ?></div>
+					<div><?php echo $color_bg;?></div>
+					<div><?php echo $color_txt;?></div>
 				</div>
 				<div class="evt-form-fila">
-					<div><?php echo $color_acento; ?>
+					<div><?php echo $color_acento;?>
 					<?php if ( $sin_acento ) : ?>
 						<input type="hidden" name="evt_accent_follows" value="<?php echo esc_attr( (string) $v[ EventMetaKeys::ACCENT ] ); ?>" />
 					<?php endif; ?></div>
@@ -21975,15 +22004,15 @@ final class EventAppearancePanel {
 				<legend>Tipografía y remate</legend>
 
 				<div class="evt-form-fila">
-					<div><?php echo $sel_titulo; ?></div>
-					<div><?php echo $sel_cuerpo; ?></div>
+					<div><?php echo $sel_titulo;?></div>
+					<div><?php echo $sel_cuerpo;?></div>
 				</div>
 				<div class="evt-form-fila">
-					<div><?php echo $sel_forma; ?></div>
-					<div><?php echo $sel_sep; ?></div>
+					<div><?php echo $sel_forma;?></div>
+					<div><?php echo $sel_sep;?></div>
 				</div>
 				<div class="evt-form-fila">
-					<div><?php echo $sel_programa; ?></div>
+					<div><?php echo $sel_programa;?></div>
 				</div>
 				<label class="evt-check">
 					<input type="checkbox" name="<?php echo esc_attr( EventMetaKeys::MENU_ICONS ); ?>" value="1" <?php checked( '' !== (string) ( $v[ EventMetaKeys::MENU_ICONS ] ?? '' ) ); ?> />
@@ -22002,26 +22031,26 @@ final class EventAppearancePanel {
 				<?php endif; ?>
 
 				<div class="evt-imagenes">
-					<?php echo $img_cartel; ?>
-					<?php echo $img_logo; ?>
-					<?php echo $img_banner; ?>
-					<?php echo $img_fondo; ?>
-					<?php echo $img_destacada; ?>
+					<?php echo $img_cartel;?>
+					<?php echo $img_logo;?>
+					<?php echo $img_banner;?>
+					<?php echo $img_fondo;?>
+					<?php echo $img_destacada;?>
 				</div>
 			</fieldset>
 
 			<fieldset class="evt-tarjeta">
 				<legend>Logos corporativos</legend>
 				<p class="evt-ayuda">El programa en PDF se sube en la pestaña «Programa». Los logos corporativos salen abajo del todo en la portada, en fila, cada uno con su enlace si lo tiene. Para añadir más, guarde y aparecerán huecos nuevos.</p>
-				<?php echo $logos; ?>
+				<?php echo $logos;?>
 			</fieldset>
 			</div>
 			<aside class="evt-apariencia__muestra" aria-label="Así se verá">
-				<?php echo $vista; ?>
+				<?php echo $vista;?>
 			</aside>
 			</div>
 
-			<?php echo PanelParts::save_bar( 'Guardar la apariencia' ); ?>
+			<?php echo PanelParts::save_bar( 'Guardar la apariencia' );?>
 		</form>
 		<?php
 		return (string) ob_get_clean();
@@ -22053,7 +22082,7 @@ final class EventAppearancePanel {
 						'Mejor un PNG con fondo transparente.',
 						$can_load
 					);
-					echo $campo; 
+					echo $campo;
 					?>
 					<div class="evt-form-campo">
 						<label for="<?php echo esc_attr( 'evt-sponsor-url-' . $i ); ?>">Enlace del logo <?php echo esc_html( (string) ( $i + 1 ) ); ?></label>
@@ -22273,6 +22302,7 @@ final class EventAppearancePanel {
 		);
 	}
 }
+}
 
 
 
@@ -22304,6 +22334,7 @@ use Evt\PublicFront\Shell;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\View\EventCodePanel', false ) ) {
 final class EventCodePanel {
 
 
@@ -22335,11 +22366,11 @@ final class EventCodePanel {
 
 			<p class="evt-ayuda">Cada página puede añadir además el suyo, que va después de este y sirve para afinarlo.</p>
 
-			<?php echo $bloque_css; ?>
-			<?php echo $bloque_js; ?>
+			<?php echo $bloque_css;?>
+			<?php echo $bloque_js;?>
 
 			<?php if ( $css_ok || $js_ok ) : ?>
-				<?php echo PanelParts::save_bar( 'Guardar el código' ); ?>
+				<?php echo PanelParts::save_bar( 'Guardar el código' );?>
 			<?php endif; ?>
 		</form>
 		<?php
@@ -22375,7 +22406,7 @@ final class EventCodePanel {
 				detalle. Y si el editor no la acepta, mire su margen izquierdo: el comprobador señala ahí
 				los errores de sintaxis.
 			</p>
-			<?php echo $campo; ?>
+			<?php echo $campo;?>
 		</fieldset>
 		<?php
 		return (string) ob_get_clean();
@@ -22458,6 +22489,7 @@ final class EventCodePanel {
 		return (string) ob_get_clean();
 	}
 }
+}
 
 
 
@@ -22480,6 +22512,7 @@ use Evt\Taxonomy\EventTaxonomies;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\View\EventWorkspaceView', false ) ) {
 final class EventWorkspaceView {
 
 
@@ -22533,17 +22566,17 @@ final class EventWorkspaceView {
 		}
 
 		ob_start();
-		echo self::head( $m ); 
+		echo self::head( $m );
 		echo '<div class="evt-taller">';
-		echo self::menu( $m ); 
+		echo self::menu( $m );
 		echo '<div class="evt-taller__panel">';
 
 
 		if ( '' !== (string) $flash['texto'] && ! ( true === $m['drawer'] && 'error' === (string) $flash['tipo'] ) ) {
-			echo Shell::notice( (string) $flash['tipo'], (string) $flash['texto'] ); 
+			echo Shell::notice( (string) $flash['tipo'], (string) $flash['texto'] );
 		}
 
-		echo self::archived_notice( $m ); 
+		echo self::archived_notice( $m );
 
 
 
@@ -22552,30 +22585,30 @@ final class EventWorkspaceView {
 
 		$cerrado = true !== $m['can_edit'];
 		if ( $cerrado ) {
-			echo self::READ_ONLY_OPEN; 
+			echo self::READ_ONLY_OPEN;
 		}
 
 		if ( EventWorkspace::PANEL_SPEAKERS === $panel ) {
-			echo EventSpeakersPanel::html( $m ); 
+			echo EventSpeakersPanel::html( $m );
 		} elseif ( EventWorkspace::PANEL_PROGRAMME === $panel ) {
-			echo EventProgrammePanel::html( $m ); 
+			echo EventProgrammePanel::html( $m );
 		} elseif ( EventWorkspace::PANEL_SIGNUP === $panel ) {
-			echo EventSignupPanel::html( $m ); 
+			echo EventSignupPanel::html( $m );
 		} elseif ( EventWorkspace::PANEL_PEOPLE === $panel ) {
-			echo EventParticipantsPanel::html( $m ); 
+			echo EventParticipantsPanel::html( $m );
 		} elseif ( EventWorkspace::PANEL_ATTENDANCE === $panel ) {
-			echo EventAttendancePanel::html( $m ); 
+			echo EventAttendancePanel::html( $m );
 		} elseif ( EventWorkspace::PANEL_SETTINGS === $panel ) {
-			echo self::publication( $m ); 
-			echo EventDataPanel::html( $m ); 
+			echo self::publication( $m );
+			echo EventDataPanel::html( $m );
 		} elseif ( EventWorkspace::PANEL_LOOK === $panel ) {
-			echo EventAppearancePanel::html( $m ); 
+			echo EventAppearancePanel::html( $m );
 		} elseif ( EventWorkspace::PANEL_CODE === $panel ) {
 
 
-			echo EventCodePanel::html( $m ); 
+			echo EventCodePanel::html( $m );
 		} else {
-			echo EventSectionsPanel::html( $m ); 
+			echo EventSectionsPanel::html( $m );
 		}
 
 		if ( $cerrado ) {
@@ -22586,7 +22619,7 @@ final class EventWorkspaceView {
 
 
 		if ( EventWorkspace::PANEL_SETTINGS === $panel ) {
-			echo self::archive_switch( $m ); 
+			echo self::archive_switch( $m );
 		}
 
 		echo '</div></div>';
@@ -22616,9 +22649,9 @@ final class EventWorkspaceView {
 		</p>
 		<?php
 		if ( '' !== (string) $flash['texto'] ) {
-			echo Shell::notice( (string) $flash['tipo'], (string) $flash['texto'] ); 
+			echo Shell::notice( (string) $flash['tipo'], (string) $flash['texto'] );
 		}
-		echo EventDataPanel::html( $m ); 
+		echo EventDataPanel::html( $m );
 
 		return Shell::render( '', '', (string) ob_get_clean() );
 	}
@@ -22676,7 +22709,7 @@ final class EventWorkspaceView {
 			<h2>Dar el evento por terminado</h2>
 			<div class="evt-peligro__fila">
 				<p>Queda cerrado tal cual: se sigue consultando y exportando, y la página pública no cambia, pero ya no se edita ni él ni sus páginas. <strong>Para volver a abrirlo hay que pedírselo a quien administre el aplicativo.</strong></p>
-				<?php echo self::archive_form( $m, true ); ?>
+				<?php echo self::archive_form( $m, true );?>
 			</div>
 		</section>
 		<?php
@@ -22717,7 +22750,7 @@ final class EventWorkspaceView {
 				<h2>Publicación</h2>
 				<p class="evt-sub"><?php echo esc_html( true === ( $m['archived'] ?? false ) ? 'Es histórico: se queda como está.' : ( $publicado ? 'El evento se ve fuera. Sus páginas, cada una según su estado.' : 'En borrador: solo lo ve quien lo organiza, en previsualización.' ) ); ?></p>
 			</div>
-			<?php echo $estado; ?>
+			<?php echo $estado;?>
 		</section>
 		<?php
 		return (string) ob_get_clean();
@@ -22866,6 +22899,7 @@ final class EventWorkspaceView {
 		return '<p><a class="' . esc_attr( Assets::button_class( true ) ) . '" href="' . esc_url( $url ) . '">Ver mis eventos</a></p>';
 	}
 }
+}
 
 
 
@@ -22912,6 +22946,7 @@ use Evt\PublicFront\View\PageFormView;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\PageForm', false ) ) {
 final class PageForm {
 
 	public const SHORTCODE = 'evt_page_form';
@@ -23767,6 +23802,7 @@ final class PageForm {
 		return (int) get_post_field( 'post_parent', $page_id );
 	}
 }
+}
 
 
 
@@ -23787,6 +23823,7 @@ use Evt\PublicFront\Shell;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\View\PageFormView', false ) ) {
 final class PageFormView {
 
 
@@ -23840,8 +23877,8 @@ final class PageFormView {
 		$errores = (array) $m['errors'];
 
 		ob_start();
-		echo Shell::notice( (string) ( $m['hecho_tono'] ?? 'ok' ), (string) $m['hecho'] ); 
-		echo Shell::notice( 'error', (string) $m['error'] ); 
+		echo Shell::notice( (string) ( $m['hecho_tono'] ?? 'ok' ), (string) $m['hecho'] );
+		echo Shell::notice( 'error', (string) $m['error'] );
 		?>
 		<form class="evt-form" method="post" action="" enctype="multipart/form-data">
 			<input type="hidden" name="evt_page_form" value="1" />
@@ -23913,12 +23950,12 @@ final class PageFormView {
 				</div>
 			</fieldset>
 
-			<?php echo self::showcase( $valores, ! empty( $m['can_upload'] ) ); ?>
+			<?php echo self::showcase( $valores, ! empty( $m['can_upload'] ) );?>
 
 			<fieldset class="evt-tarjeta">
 				<legend>Contenido</legend>
 				<?php if ( 'programa' === (string) $valores['section_type'] ) : ?>
-					<?php echo self::programme_note( (array) $m['programme'] ); ?>
+					<?php echo self::programme_note( (array) $m['programme'] );?>
 				<?php endif; ?>
 				<?php
 
@@ -23936,12 +23973,12 @@ final class PageFormView {
 			</fieldset>
 
 			<?php if ( 'contacto' === (string) $valores['section_type'] ) : ?>
-				<?php echo self::contact( (array) ( $valores['contact'] ?? array() ), (array) ( $valores['points'] ?? array() ), in_array( 'points', $errores, true ) ); ?>
+				<?php echo self::contact( (array) ( $valores['contact'] ?? array() ), (array) ( $valores['points'] ?? array() ), in_array( 'points', $errores, true ) );?>
 			<?php endif; ?>
 
-			<?php echo self::look( (array) $valores['look'] ); ?>
+			<?php echo self::look( (array) $valores['look'] );?>
 
-			<?php echo self::code( (array) $m['code'], (array) $valores['code'] ); ?>
+			<?php echo self::code( (array) $m['code'], (array) $valores['code'] );?>
 
 			<p class="evt-acciones">
 				<button class="<?php echo esc_attr( Assets::button_class( true ) ); ?>" type="submit">
@@ -24035,7 +24072,7 @@ final class PageFormView {
 				<small>Sale en su tarjeta cuando la sección no tiene imagen de tarjeta y, si el evento lo
 					pide en «Apariencia», junto al nombre de la sección en el menú.</small>
 			</div>
-			<?php echo $imagen; ?>
+			<?php echo $imagen;?>
 		</fieldset>
 		<?php
 		return (string) ob_get_clean();
@@ -24079,7 +24116,7 @@ final class PageFormView {
 				<small>Opcional: sale como «Ver en el mapa» bajo la dirección.</small>
 			</div>
 
-			<?php echo self::map_points( $puntos, $mal ); ?>
+			<?php echo self::map_points( $puntos, $mal );?>
 		</fieldset>
 		<?php
 		return (string) ob_get_clean();
@@ -24193,26 +24230,26 @@ final class PageFormView {
 
 			<div class="evt-form-fila">
 				<?php
-				echo self::color_field( EventMetaKeys::HEADER_BG, 'Color de fondo de la cabecera', (string) ( $look[ EventMetaKeys::HEADER_BG ] ?? '' ) );    
-				echo self::color_field( EventMetaKeys::HEADER_TEXT, 'Color del texto de la cabecera', (string) ( $look[ EventMetaKeys::HEADER_TEXT ] ?? '' ) ); 
+				echo self::color_field( EventMetaKeys::HEADER_BG, 'Color de fondo de la cabecera', (string) ( $look[ EventMetaKeys::HEADER_BG ] ?? '' ) );
+				echo self::color_field( EventMetaKeys::HEADER_TEXT, 'Color del texto de la cabecera', (string) ( $look[ EventMetaKeys::HEADER_TEXT ] ?? '' ) );
 				?>
 			</div>
 
 			<div class="evt-form-fila">
 				<?php
-				echo self::select_field( EventMetaKeys::TITLE_FONT, 'Tipografía de los títulos', EventMetaKeys::fonts(), (string) ( $look[ EventMetaKeys::TITLE_FONT ] ?? '' ) ); 
-				echo self::select_field( EventMetaKeys::BODY_FONT, 'Tipografía del cuerpo', EventMetaKeys::fonts(), (string) ( $look[ EventMetaKeys::BODY_FONT ] ?? '' ) );      
+				echo self::select_field( EventMetaKeys::TITLE_FONT, 'Tipografía de los títulos', EventMetaKeys::fonts(), (string) ( $look[ EventMetaKeys::TITLE_FONT ] ?? '' ) );
+				echo self::select_field( EventMetaKeys::BODY_FONT, 'Tipografía del cuerpo', EventMetaKeys::fonts(), (string) ( $look[ EventMetaKeys::BODY_FONT ] ?? '' ) );
 				?>
 			</div>
 
 			<div class="evt-form-fila">
 				<?php
-				echo self::select_field( EventMetaKeys::IMAGE_SHAPE, 'Forma de las imágenes de personas', EventMetaKeys::image_shapes(), (string) ( $look[ EventMetaKeys::IMAGE_SHAPE ] ?? '' ), 'Sin elegir' ); 
-				echo self::select_field( EventMetaKeys::SEPARATOR, 'Separador al pie de la cabecera', EventMetaKeys::separators(), (string) ( $look[ EventMetaKeys::SEPARATOR ] ?? '' ) );                       
+				echo self::select_field( EventMetaKeys::IMAGE_SHAPE, 'Forma de las imágenes de personas', EventMetaKeys::image_shapes(), (string) ( $look[ EventMetaKeys::IMAGE_SHAPE ] ?? '' ), 'Sin elegir' );
+				echo self::select_field( EventMetaKeys::SEPARATOR, 'Separador al pie de la cabecera', EventMetaKeys::separators(), (string) ( $look[ EventMetaKeys::SEPARATOR ] ?? '' ) );
 				?>
 			</div>
 
-			<?php echo self::logo_field( (int) ( $look[ EventMetaKeys::LOGO_ID ] ?? 0 ) ); ?>
+			<?php echo self::logo_field( (int) ( $look[ EventMetaKeys::LOGO_ID ] ?? 0 ) );?>
 		</details>
 		<?php
 		return (string) ob_get_clean();
@@ -24256,7 +24293,7 @@ final class PageFormView {
 			<fieldset class="evt-tarjeta">
 				<legend>CSS a medida de esta sección</legend>
 				<p>Para los retoques que «Apariencia de esta sección» no cubre. Déjelo vacío si no hace falta ninguno.</p>
-				<?php echo $campo; ?>
+				<?php echo $campo;?>
 				<?php if ( ! $js_ok ) : ?>
 					<p>
 						El JavaScript a medida de esta sección no aparece aquí porque solo lo escribe quien
@@ -24406,6 +24443,7 @@ final class PageFormView {
 			. esc_url( $url ) . '">Ir a mis eventos</a></p>';
 	}
 }
+}
 
 
 
@@ -24434,6 +24472,7 @@ namespace Evt\PublicFront\Block;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Block\ContentBlock', false ) ) {
 final class ContentBlock {
 
 
@@ -24522,6 +24561,7 @@ final class ContentBlock {
 		return $tags;
 	}
 }
+}
 
 
 
@@ -24546,6 +24586,7 @@ namespace Evt\PublicFront\Block;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Block\PosterBlock', false ) ) {
 final class PosterBlock {
 
 
@@ -24597,6 +24638,7 @@ final class PosterBlock {
 		return (string) ob_get_clean();
 	}
 }
+}
 
 
 
@@ -24634,6 +24676,7 @@ use Evt\PublicFront\Programme;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Block\ProgrammeBlock', false ) ) {
 final class ProgrammeBlock {
 
 
@@ -24733,8 +24776,8 @@ final class ProgrammeBlock {
 			<?php foreach ( $destacados as $ponente ) : ?>
 				<?php $url = $seccion > 0 ? EventPostType::entry_url( $seccion, (int) $ponente->ID ) : ''; ?>
 				<li class="evt-ev__persona">
-					<?php echo self::photo( (int) $ponente->ID, $url ); ?>
-					<h3><?php echo self::link( get_the_title( $ponente ), $url ); ?></h3>
+					<?php echo self::photo( (int) $ponente->ID, $url );?>
+					<h3><?php echo self::link( get_the_title( $ponente ), $url );?></h3>
 				</li>
 			<?php endforeach; ?>
 		</ul>
@@ -24765,10 +24808,10 @@ final class ProgrammeBlock {
 				$bio  = wp_strip_all_tags( (string) $fila['bio'] );
 				?>
 				<li class="evt-ev__persona">
-					<?php echo self::photo( (int) $fila['id'], $url ); ?>
+					<?php echo self::photo( (int) $fila['id'], $url );?>
 					<div>
-						<h3><?php echo self::link( (string) $fila['name'], $url ); ?></h3>
-						<?php echo self::role( $fila ); ?>
+						<h3><?php echo self::link( (string) $fila['name'], $url );?></h3>
+						<?php echo self::role( $fila );?>
 						<?php if ( '' !== trim( $bio ) ) : ?>
 							<p>
 								<?php echo esc_html( wp_trim_words( $bio, self::EXCERPT_WORDS, '…' ) ); ?>
@@ -24804,18 +24847,18 @@ final class ProgrammeBlock {
 		ob_start();
 		?>
 		<article class="evt-ev__ficha">
-			<?php echo self::photo( $id, '' ); ?>
+			<?php echo self::photo( $id, '' );?>
 			<div>
 				<h2><?php echo esc_html( (string) $fila['name'] ); ?></h2>
-				<?php echo self::role( $fila ); ?>
+				<?php echo self::role( $fila );?>
 				<?php echo wp_kses_post( wpautop( (string) $fila['bio'] ) ); ?>
 				<?php if ( array() !== $suyas ) : ?>
 					<h3>Participa en</h3>
 					<ul>
 						<?php foreach ( $suyas as $actividad ) : ?>
 							<li>
-								<?php echo self::link( (string) $actividad['title'], $programa > 0 ? EventPostType::entry_url( $programa, (int) $actividad['id'] ) : '' ); ?>
-								<?php echo self::when( $actividad ); ?>
+								<?php echo self::link( (string) $actividad['title'], $programa > 0 ? EventPostType::entry_url( $programa, (int) $actividad['id'] ) : '' );?>
+								<?php echo self::when( $actividad );?>
 							</li>
 						<?php endforeach; ?>
 					</ul>
@@ -24970,14 +25013,14 @@ final class ProgrammeBlock {
 				?>
 				<li class="evt-ev__actividad">
 					<span class="evt-ev__tipo"><?php echo esc_html( (string) $fila['kind_label'] ); ?></span>
-					<h3><?php echo self::link( (string) $fila['title'], $url ); ?></h3>
+					<h3><?php echo self::link( (string) $fila['title'], $url );?></h3>
 					<?php if ( $solo_video ) : ?>
-						<?php echo self::video( (string) $fila['video'] ); ?>
+						<?php echo self::video( (string) $fila['video'] );?>
 					<?php elseif ( '' !== trim( $resumen ) ) : ?>
 						<p><?php echo esc_html( wp_trim_words( $resumen, self::EXCERPT_WORDS, '…' ) ); ?></p>
 					<?php endif; ?>
-					<?php echo self::people( $evento, $fila, true ); ?>
-					<?php echo self::when( $fila ); ?>
+					<?php echo self::people( $evento, $fila, true );?>
+					<?php echo self::when( $fila );?>
 				</li>
 			<?php endforeach; ?>
 		</ul>
@@ -25002,10 +25045,10 @@ final class ProgrammeBlock {
 			<div>
 				<span class="evt-ev__tipo"><?php echo esc_html( (string) $fila['kind_label'] ); ?></span>
 				<h2><?php echo esc_html( (string) $fila['title'] ); ?></h2>
-				<?php echo self::when( $fila ); ?>
-				<?php echo self::video( (string) $fila['video'] ); ?>
+				<?php echo self::when( $fila );?>
+				<?php echo self::video( (string) $fila['video'] );?>
 				<?php echo wp_kses_post( wpautop( (string) $fila['summary'] ) ); ?>
-				<?php echo self::people( $evento, $fila, true ); ?>
+				<?php echo self::people( $evento, $fila, true );?>
 			</div>
 		</article>
 		<p><a href="<?php echo esc_url( (string) get_permalink( $seccion ) ); ?>">← Volver</a></p>
@@ -25231,6 +25274,7 @@ final class ProgrammeBlock {
 		return '<p><a href="' . esc_url( $url ) . '">Ver el vídeo</a></p>';
 	}
 }
+}
 
 
 
@@ -25262,6 +25306,7 @@ use Evt\PublicFront\Programme;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Block\ProgrammeGrid', false ) ) {
 final class ProgrammeGrid {
 
 
@@ -25567,6 +25612,7 @@ final class ProgrammeGrid {
 		return '' !== $sala ? '<span class="evt-ev__sala">' . esc_html( $sala ) . '</span>' : '';
 	}
 }
+}
 
 
 
@@ -25596,6 +25642,7 @@ use Evt\PublicFront\SectionIcons;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Block\SectionsBlock', false ) ) {
 final class SectionsBlock {
 
 
@@ -25644,6 +25691,7 @@ final class SectionsBlock {
 		return (string) ob_get_clean();
 	}
 }
+}
 
 
 
@@ -25678,6 +25726,7 @@ use Evt\PublicFront\WorkshopRule;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Block\SignupBlock', false ) ) {
 final class SignupBlock {
 
 
@@ -26287,6 +26336,7 @@ final class SignupBlock {
 		return $html . '</fieldset>';
 	}
 }
+}
 
 
 
@@ -26308,6 +26358,7 @@ use Evt\Meta\EventMetaKeys;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Block\SponsorsBlock', false ) ) {
 final class SponsorsBlock {
 
 
@@ -26348,6 +26399,7 @@ final class SponsorsBlock {
 		return '' !== $piezas ? '<ul class="evt-ev__logos">' . $piezas . '</ul>' : '';
 	}
 }
+}
 
 
 
@@ -26380,6 +26432,7 @@ use Evt\PublicFront\WorkshopRule;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Block\WorkshopTimetable', false ) ) {
 final class WorkshopTimetable {
 
 
@@ -26761,6 +26814,7 @@ final class WorkshopTimetable {
 		return 1 === $libres ? '1 libre' : $libres . ' libres';
 	}
 }
+}
 
 
 
@@ -26824,6 +26878,7 @@ use Evt\PublicFront\View\EventChrome;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\EventLayout', false ) ) {
 final class EventLayout {
 
 
@@ -26969,27 +27024,27 @@ final class EventLayout {
 		if ( ! current_theme_supports( 'title-tag' ) ) {
 			echo '<title>' . esc_html( wp_get_document_title() ) . "</title>\n";
 		}
-		echo self::meta( $m ); 
+		echo self::meta( $m );
 		wp_head();
 
 
 
-		echo EventChrome::consent(); 
+		echo EventChrome::consent();
 		?>
 </head>
 <body <?php body_class( $clases ); ?>>
 		<?php
 		wp_body_open();
 		echo '<a class="evt-ev__saltar visually-hidden-focusable" href="#contenido">Saltar al contenido</a>';
-		echo EventChrome::header( $m ); 
+		echo EventChrome::header( $m );
 		?>
 	<main id="contenido" class="evt-ev__main evt-ev__ancho" tabindex="-1">
-		<?php echo self::body( $m ); ?>
+		<?php echo self::body( $m );?>
 	</main>
 		<?php
-		echo EventChrome::footer(); 
+		echo EventChrome::footer();
 		wp_footer();
-		echo EventChrome::analytics(); 
+		echo EventChrome::analytics();
 		?>
 </body>
 </html>
@@ -27097,6 +27152,7 @@ final class EventLayout {
 		return '<style id="evt-evento-tokens">:root{' . $reglas . '}</style>' . "\n";
 	}
 }
+}
 
 
 
@@ -27162,6 +27218,7 @@ use Evt\PostType\EventPostType;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\EventView', false ) ) {
 final class EventView {
 
 
@@ -27342,7 +27399,7 @@ final class EventView {
 		status_header( 200 );
 		Shell::send_header( 'Content-Type: text/html; charset=' . get_bloginfo( 'charset' ) );
 
-		echo EventLayout::render( self::current_model() ); 
+		echo EventLayout::render( self::current_model() );
 		Shell::leave();
 	}
 
@@ -27385,7 +27442,7 @@ final class EventView {
 
 			echo '<style id="evt-evento-css">' . $hoja . "</style>\n";
 		}
-		echo EventLayout::tokens( self::current_model() ); 
+		echo EventLayout::tokens( self::current_model() );
 	}
 
 
@@ -27997,6 +28054,7 @@ final class EventView {
 		return self::$sections[ $event_id ];
 	}
 }
+}
 
 
 
@@ -28028,6 +28086,7 @@ use Evt\PublicFront\View\EventChrome;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\DraftNotice', false ) ) {
 final class DraftNotice {
 
 
@@ -28067,7 +28126,7 @@ final class DraftNotice {
 		nocache_headers();
 		Shell::send_header( 'Content-Type: text/html; charset=utf-8' );
 		Shell::send_header( 'X-Robots-Tag: noindex' );
-		echo self::document( $id ); 
+		echo self::document( $id );
 		Shell::leave();
 	}
 
@@ -28188,6 +28247,7 @@ final class DraftNotice {
 		return (string) get_permalink( $post_id );
 	}
 }
+}
 
 
 
@@ -28212,6 +28272,7 @@ use Evt\Meta\EventMetaKeys;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\ContactMap', false ) ) {
 final class ContactMap {
 
 
@@ -28413,8 +28474,8 @@ final class ContactMap {
 		}
 
 
-		wp_enqueue_style( 'evt-leaflet-css', self::VENDOR['evt-leaflet-css']['url'], array(), null ); 
-		wp_enqueue_script( 'evt-leaflet', self::VENDOR['evt-leaflet']['url'], array(), null, true ); 
+		wp_enqueue_style( 'evt-leaflet-css', self::VENDOR['evt-leaflet-css']['url'], array(), null );
+		wp_enqueue_script( 'evt-leaflet', self::VENDOR['evt-leaflet']['url'], array(), null, true );
 		wp_add_inline_script( 'evt-leaflet', Assets::contents( 'js/evt-mapa.js' ) );
 	}
 
@@ -28436,6 +28497,7 @@ final class ContactMap {
 		$atributos = ' integrity="' . esc_attr( self::VENDOR[ $handle ]['sri'] ) . '" crossorigin="anonymous"';
 		return (string) preg_replace( '/^<(script|link)\b/', '<$1' . $atributos, (string) $tag, 1 );
 	}
+}
 }
 
 
@@ -28473,6 +28535,7 @@ use Evt\PublicFront\Shell;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\View\EventChrome', false ) ) {
 final class EventChrome {
 
 
@@ -28630,14 +28693,14 @@ final class EventChrome {
 					<?php
 					$lista = (string) ob_get_clean();
 					?>
-					<nav class="evt-ev__nav" aria-label="Secciones del evento"><?php echo $lista; ?></nav>
+					<nav class="evt-ev__nav" aria-label="Secciones del evento"><?php echo $lista;?></nav>
 				<?php endif; ?>
-				<?php echo self::account(); ?>
+				<?php echo self::account();?>
 				<?php if ( $menu ) : ?>
 					<?php ?>
 					<details class="evt-ev__menu">
 						<summary><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg><span class="screen-reader-text">Secciones del evento</span></summary>
-						<nav aria-label="Secciones del evento"><?php echo $lista; ?></nav>
+						<nav aria-label="Secciones del evento"><?php echo $lista;?></nav>
 					</details>
 				<?php endif; ?>
 			</div>
@@ -28770,7 +28833,7 @@ final class EventChrome {
 					<img class="evt-ev__dibujo" src="<?php echo esc_url( $dibujo ); ?>" alt="" />
 				<?php endif; ?>
 			</div>
-			<?php echo self::separator( (string) $look['separator'] ); ?>
+			<?php echo self::separator( (string) $look['separator'] );?>
 		</div>
 		<?php
 		return (string) ob_get_clean();
@@ -28998,6 +29061,7 @@ final class EventChrome {
 		return 0.2126 * $canales[0] + 0.7152 * $canales[1] + 0.0722 * $canales[2];
 	}
 }
+}
 
 
 
@@ -29018,6 +29082,7 @@ use Evt\Access\EventAccess;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Home', false ) ) {
 final class Home {
 
 	public const SHORTCODE = 'evt_home';
@@ -29153,6 +29218,7 @@ final class Home {
 		return self::html( self::model() );
 	}
 }
+}
 
 
 
@@ -29168,6 +29234,7 @@ use Evt\PublicFront\Timeline;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\View\TimelineView', false ) ) {
 final class TimelineView {
 
 
@@ -29194,28 +29261,28 @@ final class TimelineView {
 			echo '<title>' . esc_html( wp_get_document_title() ) . "</title>\n";
 		}
 		wp_head();
-		echo EventChrome::consent(); 
+		echo EventChrome::consent();
 		?>
 </head>
 <body <?php body_class( array( 'evt-ev', 'evt-ev--linea' ) ); ?>>
 		<?php
 		wp_body_open();
 		echo '<a class="evt-ev__saltar visually-hidden-focusable" href="#contenido">Saltar al contenido</a>';
-		echo '<header class="evt-ev__cabecera">' . EventChrome::nav( array() ) . '</header>'; 
+		echo '<header class="evt-ev__cabecera">' . EventChrome::nav( array() ) . '</header>';
 		?>
 	<main id="contenido" class="evt-ev__main" tabindex="-1">
 		<div class="evt-ev__ancho">
 			<?php if ( '' !== $title ) : ?>
 				<h1 class="evt-linea__h1"><?php echo esc_html( $title ); ?></h1>
 			<?php endif; ?>
-			<?php echo self::filter( $m ); ?>
+			<?php echo self::filter( $m );?>
 		</div>
-		<?php echo self::html( $m ); ?>
+		<?php echo self::html( $m );?>
 	</main>
 		<?php
-		echo EventChrome::footer(); 
+		echo EventChrome::footer();
 		wp_footer();
-		echo EventChrome::analytics(); 
+		echo EventChrome::analytics();
 		?>
 </body>
 </html>
@@ -29307,7 +29374,7 @@ final class TimelineView {
 			<div class="evt-linea__pista" tabindex="0" role="region" aria-label="Línea del tiempo de eventos">
 				<ol class="evt-linea__meses">
 					<?php foreach ( (array) $m['months'] as $mes ) : ?>
-						<?php echo self::month( (array) $mes ); ?>
+						<?php echo self::month( (array) $mes );?>
 					<?php endforeach; ?>
 				</ol>
 			</div>
@@ -29352,7 +29419,7 @@ final class TimelineView {
 			<span class="evt-linea__marca" aria-hidden="true"><span class="evt-linea__punto"></span><span class="evt-linea__trazo"></span></span>
 			<ul class="evt-linea__eventos">
 				<?php foreach ( $eventos as $ev ) : ?>
-					<?php echo self::event( (array) $ev ); ?>
+					<?php echo self::event( (array) $ev );?>
 				<?php endforeach; ?>
 			</ul>
 		</li>
@@ -29397,6 +29464,7 @@ final class TimelineView {
 		return (string) ob_get_clean();
 	}
 }
+}
 
 
 
@@ -29423,6 +29491,7 @@ use Evt\PublicFront\View\TimelineView;
 
 
 
+if ( ! class_exists( 'Evt\PublicFront\Timeline', false ) ) {
 final class Timeline {
 
 	public const SHORTCODE = 'evt_timeline';
@@ -29483,7 +29552,7 @@ final class Timeline {
 		Shell::send_header( 'Content-Type: text/html; charset=' . get_bloginfo( 'charset' ) );
 
 		self::enqueue_assets();
-		echo TimelineView::document( (string) $post->post_title, self::model( '', self::filters() ) ); 
+		echo TimelineView::document( (string) $post->post_title, self::model( '', self::filters() ) );
 		Shell::leave();
 	}
 
@@ -29501,11 +29570,11 @@ final class Timeline {
 		}
 		$hoja = EventView::stylesheet();
 		if ( '' !== $hoja ) {
-			echo '<style id="evt-evento-css">' . $hoja . "</style>\n"; 
+			echo '<style id="evt-evento-css">' . $hoja . "</style>\n";
 		}
 
 		$vacia = array_fill_keys( array( 'bg', 'fg', 'accent', 'header_bg_image', 'title_font', 'body_font', 'shape' ), '' );
-		echo EventLayout::tokens( array( 'appearance' => $vacia ) ); 
+		echo EventLayout::tokens( array( 'appearance' => $vacia ) );
 	}
 
 
@@ -29644,7 +29713,7 @@ final class Timeline {
 		$texto = get_posts( $base + array( 's' => $search ) );
 		$sede  = get_posts(
 			$base + array(
-				'meta_query' => array( 
+				'meta_query' => array(
 					array(
 						'key'     => EventMetaKeys::VENUE,
 						'value'   => $search,
@@ -29676,7 +29745,7 @@ final class Timeline {
 			$extra['post__in'] = self::matching( $filters['search'] );
 		}
 		if ( $filters['area'] > 0 ) {
-			$extra['tax_query'] = array( 
+			$extra['tax_query'] = array(
 				array(
 					'taxonomy'         => EventTaxonomies::AREA,
 					'terms'            => $filters['area'],
@@ -29690,7 +29759,7 @@ final class Timeline {
 				'post_parent'            => 0,
 				'post_status'            => 'publish',
 				'numberposts'            => -1,
-				'meta_key'               => EventMetaKeys::START_DATE, 
+				'meta_key'               => EventMetaKeys::START_DATE,
 				'orderby'                => 'meta_value',
 				'order'                  => 'ASC',
 				'update_post_term_cache' => false,
@@ -29802,6 +29871,7 @@ final class Timeline {
 		return $nombres[ $mes - 1 ] ?? '';
 	}
 }
+}
 
 
 
@@ -29828,6 +29898,7 @@ use Evt\Taxonomy\EventTaxonomies;
 
 
 
+if ( ! class_exists( 'Evt\Admin\EventAdmin', false ) ) {
 final class EventAdmin {
 
 
@@ -30049,6 +30120,7 @@ final class EventAdmin {
 		}
 	}
 }
+}
 
 
 
@@ -30076,6 +30148,7 @@ use RuntimeException;
 
 
 
+if ( ! class_exists( 'Evt\Admin\Settings', false ) ) {
 final class Settings {
 
 
@@ -30211,8 +30284,8 @@ final class Settings {
 			check_admin_referer( self::NONCE_CHROME, '_evt_chrome_nonce' )
 		) {
 			update_option( self::OPTION_ORG, sanitize_text_field( wp_unslash( (string) ( $_POST['evt_org'] ?? '' ) ) ) );
-			$rotulos = isset( $_POST['evt_footer_label'] ) && is_array( $_POST['evt_footer_label'] ) ? wp_unslash( $_POST['evt_footer_label'] ) : array(); 
-			$urls    = isset( $_POST['evt_footer_url'] ) && is_array( $_POST['evt_footer_url'] ) ? wp_unslash( $_POST['evt_footer_url'] ) : array(); 
+			$rotulos = isset( $_POST['evt_footer_label'] ) && is_array( $_POST['evt_footer_label'] ) ? wp_unslash( $_POST['evt_footer_label'] ) : array();
+			$urls    = isset( $_POST['evt_footer_url'] ) && is_array( $_POST['evt_footer_url'] ) ? wp_unslash( $_POST['evt_footer_url'] ) : array();
 			update_option( self::OPTION_FOOTER_LINKS, self::clean_links( $rotulos, $urls ) );
 			self::leave(
 				add_query_arg(
@@ -30321,7 +30394,7 @@ final class Settings {
 				'order'            => 'DESC',
 				'fields'           => 'ids',
 				'suppress_filters' => true,
-				'meta_query'       => array( 
+				'meta_query'       => array(
 					array(
 						'key'     => RegistrationMetaKeys::CONSENT_PRIVACY,
 						'value'   => '',
@@ -30382,10 +30455,10 @@ final class Settings {
 				Si algo sale «sin registrar», es que el snippet correspondiente no está activo.
 			</p>
 
-			<?php if ( isset( $_GET['updated'] ) && 'synced' === $_GET['updated'] && ! empty( $_GET['msg'] ) ) : ?>
-				<div class="notice notice-success is-dismissible"><p><?php echo esc_html( sanitize_text_field( wp_unslash( (string) $_GET['msg'] ) ) ); ?></p></div>
-			<?php elseif ( isset( $_GET['error'] ) && ! empty( $_GET['error'] ) ) : ?>
-				<div class="notice notice-error is-dismissible"><p><?php echo esc_html( sanitize_text_field( wp_unslash( (string) $_GET['error'] ) ) ); ?></p></div>
+			<?php if ( isset( $_GET['updated'] ) && 'synced' === $_GET['updated'] && ! empty( $_GET['msg'] ) ) :?>
+				<div class="notice notice-success is-dismissible"><p><?php echo esc_html( sanitize_text_field( wp_unslash( (string) $_GET['msg'] ) ) );?></p></div>
+			<?php elseif ( isset( $_GET['error'] ) && ! empty( $_GET['error'] ) ) :?>
+				<div class="notice notice-error is-dismissible"><p><?php echo esc_html( sanitize_text_field( wp_unslash( (string) $_GET['error'] ) ) );?></p></div>
 			<?php endif; ?>
 
 			<h2>Direcciones de los eventos</h2>
@@ -30659,6 +30732,7 @@ final class Settings {
 		<?php
 	}
 }
+}
 
 
 
@@ -30708,6 +30782,7 @@ use Evt\Taxonomy\EventTaxonomies;
 
 
 
+if ( ! class_exists( 'Evt\App', false ) ) {
 final class App {
 
 
@@ -30808,6 +30883,7 @@ final class App {
 		}
 		return $padre . '/' . $slug;
 	}
+}
 }
 
 

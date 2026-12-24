@@ -196,3 +196,10 @@ snippet que no ha cambiado: lo decide la huella de contenido de la
 la ADR-0035.
 
 - **Asistencia de IA:** Claude Code, `claude-opus-5-5`.
+
+## Adenda propuesta el 2026-12-18
+
+La API y `wp eval-file` siguen siendo las vías de sincronización. El kit aporta la implementación y comprueba la activación en otra petición.
+Véase la [ADR-0067](ADR-0067-kit-de-desarrollo-para-eventos.md).
+
+`ai_assistance: { tool: "Codex", model: "GPT-6" }`

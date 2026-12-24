@@ -388,3 +388,30 @@ los separa por flag. El de JavaScript **se añade** al de PHP, no lo sustituye.
 Las dos subidas llevan `disable_search: true`, para que cada una mande solo su
 fichero y ninguna línea se cuente dos veces. El informe sigue guardándose
 también como artefacto.
+
+## Adenda propuesta el 2026-12-18
+
+El análisis obligatorio de PHPMD pasa al workflow reutilizable. El informe SARIF se genera en `main` y semanalmente. La cobertura de PHP y JavaScript se guarda en dos artefactos obligatorios. El envío a Codecov queda separado y se mantienen las metas del 90 %.
+Véase la [ADR-0067](ADR-0067-kit-de-desarrollo-para-eventos.md).
+
+`ai_assistance: { tool: "Codex", model: "GPT-6" }`
+
+## Adenda — 2026-12-18 (2): informes obligatorios y publicación externa
+
+Esta propuesta corrige la adenda anterior según los cambios de `b7a5531`.
+En los PR y en `main`, el kit ejecuta PHPMD y Eventos repite el análisis
+con las mismas reglas para generar, validar y guardar el artefacto SARIF.
+El workflow de Eventos también se ejecuta semanalmente. Fuera de los forks,
+otro runner de GitHub recibe el informe sin descargar el código del PR.
+Solo el envío a Code Scanning es opcional y conserva la categoría
+`.github/workflows/phpmd.yml:PHPMD` de la base
+(`.github/workflows/ci.yml:75-81`, `.github/workflows/phpmd.yml:1-64`).
+
+El job `coverage` descarga y comprueba los dos informes de cobertura.
+Como en `d991ca4`, si hay token y la ejecución no procede de un fork, CI
+exige el envío de ambos a Codecov. El proyecto y el parche conservan sus
+objetivos del 90 % (`.github/workflows/ci.yml:83-146`, `codecov.yml:36-49`).
+La [ejecución del PR con Eventos 0.3.3](https://github.com/ateeducacion/wp-eventos/actions/runs/50294621642)
+permite comprobar los resultados de PHPMD, cobertura y `summary`.
+
+`ai_assistance: { tool: "Codex", model: "GPT-6" }`

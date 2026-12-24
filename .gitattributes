@@ -12,7 +12,6 @@ README.md                 export-ignore
 assets/                   export-ignore
 blueprint-local.json      export-ignore
 blueprint.json            export-ignore
-build/                    export-ignore
 capturas/                 export-ignore
 codecov.yml               export-ignore
 composer.json             export-ignore
@@ -27,7 +26,12 @@ phpmd.baseline.xml        export-ignore
 phpunit.xml.dist          export-ignore
 renovate.json             export-ignore
 scripts/                  export-ignore
+snippet-app.json          export-ignore
 src/                      export-ignore
 tests/                    export-ignore
 vendor/                   export-ignore
 vitest.config.mjs         export-ignore
+
+# Keep the original Playwright license bytes, including mixed LF and CRLF.
+.agents/skills/playwright-cli/LICENSE -text whitespace=cr-at-eol
+.claude/skills/playwright-cli/LICENSE -text whitespace=cr-at-eol
