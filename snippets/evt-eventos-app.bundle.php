@@ -6,7 +6,7 @@
  * Priority: 15
  *
  * @package Evt
- * @version 0.3.6
+ * @version 0.3.7
  */
 
 // phpcs:disable
@@ -4413,11 +4413,14 @@ final class SiteRest {
 
 	public static function register(): void {
 		add_filter( 'rest_user_query', array( self::class, 'users' ) );
+		add_filter( 'wp_sitemaps_users_query_args', array( self::class, 'users' ) );
 		add_filter( 'rest_request_before_callbacks', array( self::class, 'user' ), 10, 3 );
 		add_filter( 'rest_term_search_query', array( self::class, 'terms' ) );
 		add_filter( 'oembed_request_post_id', array( self::class, 'oembed_post' ) );
 		add_filter( 'oembed_response_data', array( self::class, 'oembed_author' ), 10, 2 );
 	}
+
+
 
 
 
