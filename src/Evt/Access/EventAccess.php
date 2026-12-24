@@ -294,6 +294,9 @@ final class EventAccess {
 	 * Lo público lo enseña la web; la REST está porque la necesita el editor de
 	 * bloques, y WordPress da a cualquiera todo lo que esté publicado (ADR-0065).
 	 * WordPress empareja las rutas sin distinguir mayúsculas, y aquí también.
+	 * Cada tipo pide su capacidad; las taxonomías, la de los eventos. Y lo que
+	 * cuelga de un evento sin publicar, que sí está publicado, solo se da a quien
+	 * puede abrir ese evento: es la misma regla que ya siguen las listas.
 	 *
 	 * @param mixed                $response Response so far, or a prior error.
 	 * @param array<string, mixed> $handler  Route handler.
@@ -302,7 +305,14 @@ final class EventAccess {
 	 */
 	public static function guard_rest_routes( $response, $handler, $request ) {
 		unset( $handler );
-		if ( is_wp_error( $response ) || ! preg_match( '#^/wp/v2/evt_#i', $request->get_route() ) || current_user_can( 'edit_evt_events' ) ) {
+		if ( is_wp_error( $response ) || ! preg_match( '#^/wp/v2/(evt_[^/]+)#i', $request->get_route(), $ruta ) ) {
+			return $response;
+		}
+		$tipo  = strtolower( $ruta[1] );
+		$tipos = self::scoped_types();
+		$id    = isset( $tipos[ $tipo ] ) ? absint( $request->get_url_params()['id'] ?? 0 ) : 0;
+		$abre  = current_user_can( $tipos[ $tipo ] ?? 'edit_evt_events' ) || self::is_manager();
+		if ( $abre && ( 0 === $id || array() !== EventPostType::hide_unpublished_sections( array( get_post( $id ) ) ) ) ) {
 			return $response;
 		}
 		return new \WP_Error( 'evt_rest_forbidden', 'Entre con una cuenta que gestione eventos.', array( 'status' => rest_authorization_required_code() ) );

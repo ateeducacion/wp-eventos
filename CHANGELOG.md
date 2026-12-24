@@ -12,7 +12,7 @@ en el subsitio `eventos` se hace después.
 
 ### Seguridad
 
-- **Los eventos, los ponentes y las actividades ya no se leen por la REST de WordPress sin sesión.** Hace falta una cuenta que gestione eventos; antes salía cualquier ficha publicada, también la de los ponentes de un evento en borrador. Las páginas públicas se ven igual que siempre, y el captcha de la inscripción sigue abierto
+- **Los eventos, los ponentes y las actividades ya no se leen por la REST de WordPress sin sesión.** Hace falta una cuenta que gestione eventos; antes salía cualquier ficha publicada. Y las de un evento en borrador —sus secciones, sus ponentes y sus actividades— solo las lee quien puede abrirlo, no otra área. Las páginas públicas se ven igual que siempre, y el captcha de la inscripción sigue abierto
 
 ## [0.3.4] — 2026-12-22
 

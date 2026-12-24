@@ -515,6 +515,50 @@ class Test_Evt_Rest_Area_Scoping extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Las secciones, los ponentes y las actividades de un evento en borrador
+	 * están publicados: pedidos por su número, solo los lee quien abre el evento.
+	 */
+	public function test_the_pieces_of_a_draft_event_are_only_for_its_area() {
+		$borrador = $this->event( $this->owner, array( $this->area_owner ), array(), array( 'post_status' => 'draft' ) );
+		foreach ( array( EventPostType::POST_TYPE, SpeakerPostType::POST_TYPE, ActivityPostType::POST_TYPE ) as $tipo ) {
+			$id = $this->scoped_post( $tipo, 'publish', 'Sin anunciar' );
+			wp_update_post(
+				array(
+					'ID'          => $id,
+					'post_parent' => $borrador,
+				)
+			);
+
+			$this->acting_as( $this->outsider );
+			$response = $this->rest( 'GET', '/wp/v2/' . $tipo . '/' . $id );
+			$this->assertSame( 403, $response->get_status(), $tipo );
+			$this->assertStringNotContainsString( 'Sin anunciar', wp_json_encode( $response->get_data() ), $tipo );
+
+			$this->acting_as( $this->owner );
+			$this->assertSame( 200, $this->rest( 'GET', '/wp/v2/' . $tipo . '/' . $id )->get_status(), $tipo );
+		}
+	}
+
+	/**
+	 * Cada tipo pide su capacidad, no la de los eventos: un perfil hecho a mano
+	 * con solo los ponentes trabaja con ellos, y quien lleva el aplicativo, con
+	 * las taxonomías.
+	 */
+	public function test_each_type_asks_for_its_own_capability() {
+		$ponente = $this->scoped_post( SpeakerPostType::POST_TYPE, 'publish', 'Ficha anunciada' );
+		$perfil  = (int) self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		get_userdata( $perfil )->add_cap( 'edit_evt_speakers' );
+		$this->acting_as( $perfil );
+		$this->assertSame( 200, $this->rest( 'GET', '/wp/v2/evt_speaker/' . $ponente )->get_status() );
+		$this->assertSame( 403, $this->rest( 'GET', '/wp/v2/evt_event' )->get_status() );
+
+		$gestion = (int) self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		get_userdata( $gestion )->add_cap( EventAccess::CAP_MANAGE );
+		$this->acting_as( $gestion );
+		$this->assertSame( 200, $this->rest( 'GET', '/wp/v2/' . EventTaxonomies::AREA )->get_status() );
+	}
+
+	/**
 	 * Lo que cierra las rutas es el enganche de `register()`: sin él, WordPress
 	 * vuelve a darlas a cualquiera.
 	 */
