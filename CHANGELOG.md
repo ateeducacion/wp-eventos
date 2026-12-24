@@ -8,6 +8,12 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el subsitio `eventos` se hace después.
 
+## [0.3.7] — 2026-12-24
+
+### Seguridad
+
+- **El mapa del sitio de usuarios ya no enseña a quien solo publica eventos.** Quien firma entradas del sitio sigue saliendo
+
 ## [0.3.6] — 2026-12-24
 
 ### Seguridad
