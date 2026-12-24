@@ -8,6 +8,7 @@
 namespace Evt;
 
 use Evt\Access\EventAccess;
+use Evt\Access\SiteRest;
 use Evt\Admin\EventAdmin;
 use Evt\Admin\Settings;
 use Evt\Centre\CentreCatalog;
@@ -79,6 +80,7 @@ final class App {
 		ProgrammeMetaRegistration::register();
 		RegistrationMetaRegistration::register();
 		EventAccess::register();
+		SiteRest::register();
 
 		// Las páginas cuelgan de una madre si quien despliega lo pidió, y los
 		// enlaces del armazón tienen que llevar la ruta entera.
