@@ -515,6 +515,19 @@ class Test_Evt_Rest_Area_Scoping extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Lo que cierra las rutas es el enganche de `register()`: sin él, WordPress
+	 * vuelve a darlas a cualquiera.
+	 */
+	public function test_registering_the_guard_is_what_closes_the_routes() {
+		$this->acting_as( 0 );
+		remove_filter( 'rest_request_before_callbacks', array( EventAccess::class, 'guard_rest_routes' ) );
+		$this->assertSame( 200, $this->rest( 'GET', '/wp/v2/evt_event' )->get_status() );
+
+		EventAccess::register();
+		$this->assertSame( 401, $this->rest( 'GET', '/wp/v2/evt_event' )->get_status() );
+	}
+
+	/**
 	 * Las áreas, las tipologías y los cursos van con lo que clasifican.
 	 */
 	public function test_the_taxonomies_need_a_session_and_the_capability() {
