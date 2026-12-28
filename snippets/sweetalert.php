@@ -23,7 +23,7 @@ if ( ! function_exists( 'evt_sweetalert_vendor' ) ) {
 	 * —jsDelivr minifica al vuelo, así que el hash del paquete no tiene por qué
 	 * coincidir—:
 	 *
-	 *   curl -s https://cdn.jsdelivr.net/npm/sweetalert2@11.26.29/dist/sweetalert2.all.min.js \
+	 *   curl -s https://cdn.jsdelivr.net/npm/sweetalert2@11.26.31/dist/sweetalert2.all.min.js \
 	 *     | openssl dgst -sha384 -binary | openssl base64 -A
 	 *
 	 * Calculado el 2026-12-28, dos veces y con el mismo resultado. Se usa el
@@ -39,9 +39,9 @@ if ( ! function_exists( 'evt_sweetalert_vendor' ) ) {
 	 */
 	function evt_sweetalert_vendor(): array {
 		return array(
-			'url' => 'https://cdn.jsdelivr.net/npm/sweetalert2@11.26.29/dist/sweetalert2.all.min.js',
-			'ver' => '11.26.29',
-			'sri' => 'sha384-KYtC1+IvLr5uc4iwFAb6dkCx9rtaNx4G4O0VGR26A0J/J3h8zlFarq6fCxDXcdwo',
+			'url' => 'https://cdn.jsdelivr.net/npm/sweetalert2@11.26.31/dist/sweetalert2.all.min.js',
+			'ver' => '11.26.31',
+			'sri' => 'sha384-1uGMQ7WMwutJ6zq0qbaT3jg5930i9jdJ5MlVi8E6V6aJclVlHoumxWXJyC7bB+EA',
 		);
 	}
 }
