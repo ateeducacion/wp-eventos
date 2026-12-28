@@ -44,3 +44,11 @@ updates:
         patterns:
           - "bootstrap"
           - "bootstrap-icons"
+    ignore:
+      # En pausa en la 5.3.1: la 6 publica cada familia con su propia versión, y
+      # `Fonts::VERSION` y su SRI exigen la misma en las 21. Subirlas es a mano.
+      - dependency-name: "@fontsource/*"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
