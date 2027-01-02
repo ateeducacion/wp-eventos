@@ -25,7 +25,7 @@ final class Assets {
 	private static $inline = array();
 
 	/**
-	 * Receive the asset contents that `build/pack-snippet.php` inlined.
+	 * Receive the asset contents that the kit packer inlined.
 	 *
 	 * @param array<string, string> $assets Map of path relative to assets/ => contents.
 	 * @return void

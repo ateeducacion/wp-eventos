@@ -36,7 +36,7 @@ Son siete cosas. Se instalan una vez y ya está.
 |---|---|---|
 | **Docker Desktop** | Levanta un WordPress de mentira en tu ordenador | 4.30 |
 | **Node.js** | Herramientas del entorno | **22** (lo dice `.nvmrc`) |
-| **PHP** | El lenguaje del proyecto; lo usan las comprobaciones | **8.1** |
+| **PHP** | El lenguaje del proyecto; lo usan las comprobaciones | **8.3** |
 | **Composer** | Instala las librerías de PHP | 2.5 |
 | **git** | Guarda el historial de cambios | 2.39 |
 | **gh** | El cliente de GitHub: sirve para crear los PR desde la terminal | 2.40 |
@@ -347,10 +347,9 @@ En concreto, **nunca** ejecutes `git push origin main`, ni pulses el botón
 verde de *Merge* de GitHub en tu propio PR, ni `gh pr merge`. Avisa por el
 canal del equipo con el enlace del PR y espera.
 
-GitHub lo impone además por su cuenta: `main` tiene una regla que no deja
-mezclar un PR sin una aprobación de otra persona y sin `lint` y `test` en
-verde, así que el botón de *Merge* sale gris hasta entonces, también para quien
-administra el repositorio.
+La regla de `main` exige otra aprobación y las comprobaciones `lint` y `test`.
+Al adoptar el kit se propone cambiar esos dos nombres por `summary`, que reúne
+las pruebas de WordPress y las de Eventos. La aprobación sigue siendo necesaria.
 
 Si te piden cambios, es lo normal y no es un suspenso. Los haces en la misma
 rama, repites `make check`, y:

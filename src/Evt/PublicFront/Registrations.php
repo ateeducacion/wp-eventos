@@ -869,7 +869,7 @@ final class Registrations {
 
 		do {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- un candado no se cachea: es la base de datos quien decide.
-			$hecho = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'off')", $nombre, $valor ) );
+			$hecho = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO $wpdb->options (option_name, option_value, autoload) VALUES (%s, %s, 'off')", $nombre, $valor ) );
 			if ( 1 === (int) $hecho ) {
 				self::$locks[ $event_id ] = $valor;
 				return true;
@@ -878,10 +878,10 @@ final class Registrations {
 			// Un candado caducado es de una petición que murió a mitad: se
 			// retira **ese**, comparando el valor leído, y se vuelve a intentar.
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- ídem.
-			$puesto = (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $nombre ) );
+			$puesto = (string) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM $wpdb->options WHERE option_name = %s", $nombre ) );
 			if ( '' !== $puesto && ( time() - (int) $puesto ) > self::LOCK_TTL ) {
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- ídem.
-				$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", $nombre, $puesto ) );
+				$wpdb->query( $wpdb->prepare( "DELETE FROM $wpdb->options WHERE option_name = %s AND option_value = %s", $nombre, $puesto ) );
 				continue;
 			}
 
@@ -904,7 +904,7 @@ final class Registrations {
 			return;
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- un candado no se cachea.
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", self::LOCK_PREFIX . $event_id, self::$locks[ $event_id ] ) );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM $wpdb->options WHERE option_name = %s AND option_value = %s", self::LOCK_PREFIX . $event_id, self::$locks[ $event_id ] ) );
 		unset( self::$locks[ $event_id ] );
 	}
 

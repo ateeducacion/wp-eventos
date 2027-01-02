@@ -81,7 +81,7 @@ class Test_Event_Skeleton extends WP_UnitTestCase {
 	 */
 	public function test_the_bundle_inlines_every_asset() {
 		$bundle = $this->raiz() . '/snippets/evt-eventos-app.bundle.php';
-		$this->assertFileIsReadable( $bundle, 'ejecuta php build/pack-snippet.php' );
+		$this->assertFileIsReadable( $bundle, 'ejecuta make bundle' );
 
 		// phpcs:ignore WordPress.WP.AlternativeFunctions -- se lee un artefacto del propio repositorio.
 		$codigo = (string) file_get_contents( $bundle );
@@ -99,7 +99,7 @@ class Test_Event_Skeleton extends WP_UnitTestCase {
 			$this->assertStringContainsString(
 				"'" . $rel . "' =>",
 				$codigo,
-				$rel . ' no está inlineado en el bundle: ejecuta php build/pack-snippet.php'
+				$rel . ' no está inlineado en el bundle: ejecuta make bundle'
 			);
 		}
 
