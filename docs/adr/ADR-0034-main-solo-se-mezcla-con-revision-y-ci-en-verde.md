@@ -180,3 +180,15 @@ La migración propone pedir `summary` en lugar de los dos nombres antiguos. La r
 Véase la [ADR-0067](ADR-0067-kit-de-desarrollo-para-eventos.md).
 
 `ai_assistance: { tool: "Codex", model: "GPT-6" }`
+
+## Adenda — 2027-01-02: `main` exige `summary`
+
+La regla de `main` pide desde hoy el check `summary` en lugar de `lint` y
+`test`. Con el kit esos dos jobs se llaman `ci / lint` y `ci / test`, así que
+los nombres antiguos no llegaban nunca y ningún PR podía cumplir la regla. Lo
+demás sigue igual: una aprobación, el origen del check en GitHub Actions y la
+protección frente a borrados y envíos forzados. Se aplicó al mezclar el
+[PR de migración](https://github.com/ateeducacion/wp-eventos/pull/173).
+Véase la [ADR-0067](ADR-0067-kit-de-desarrollo-para-eventos.md).
+
+`ai_assistance: { tool: "Claude Code", model: "claude-opus-5-6" }`

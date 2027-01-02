@@ -225,7 +225,8 @@ Ni una capa más. Si crees que hace falta otra, escribe la ADR primero.
 | Comprobar el código como lo revisaría WordPress.org | `make check-plugin` (errores **y avisos**) |
 | Ver cómo queda todo después de un cambio | `make capturas` y el artefacto `capturas` de GitHub Actions |
 | Publicar una versión | `make release` (tras cerrar el bloque del CHANGELOG) |
-| Llevar un snippet al sitio de destino | `npm run snippets -- …`, siguiendo la skill `wp-code-snippets`: `list` → `diff` → `pull` → `push --dry-run` → `push --yes` solo con aprobación expresa |
+| Copiar los datos antes de desplegar | `npm run backup`: los deja en `.local/backups/`, que no se versiona. Solo lee. El sitio necesita una vez el snippet «Copia de datos (solo lectura)», que viene en el paquete del cliente |
+| Llevar un snippet al sitio de destino | `npm run backup` y después `npm run snippets -- …`, siguiendo la skill `wp-code-snippets`: `list` → `pull` → `diff` con la versión desplegada, que dice el `@version` del bundle que hay en el sitio y se saca con `git show vX.Y.Z:snippets/…` (si no coincide, parar: alguien lo ha editado en el sitio) → `diff` con la nueva → `push --dry-run` → `push --yes` solo con aprobación expresa → comprobar `active`, `code_error` y que la web responde |
 
 Sitio local: <http://localhost:8798> (`admin` / `password`). Tests en el 8799.
 
@@ -322,9 +323,10 @@ rápida, la REST API y las acciones en bloque. La capa que protege es
   lo dice GitHub.
 - **`main` está protegida** por una regla de rama de GitHub
   ([ADR-0034](docs/adr/ADR-0034-main-solo-se-mezcla-con-revision-y-ci-en-verde.md)):
-  exige otra aprobación y los checks `lint` y `test`. La migración propone
-  sustituir ambos nombres por `summary`, sin tocar la aprobación. El workflow
-  corre también en borradores y PR de documentación.
+  exige otra aprobación y el check `summary`, que reúne `ci / lint`,
+  `ci / test`, las comprobaciones propias, PHPMD y los informes de cobertura.
+  El workflow corre también en borradores y PR de documentación. Es
+  configuración del repositorio, no código.
 - **Scripts de `scripts/`:** idempotentes, **sin `WP_CLI`** (corren también
   bajo Playground), raíz con `dirname( __DIR__ )`, y lanzan `RuntimeException`
   cuando algo falla, para que `make provision` se caiga en vez de seguir a
