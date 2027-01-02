@@ -48,6 +48,43 @@ pestaña «Participantes» **pregunta** con el filtro `evt_participants`
 inscripciones (`Registrations::participants()`); el filtro se queda como
 costura para sumar filas de otra fuente desde un snippet, de solo lectura.
 
+### En una línea cada cosa
+
+Hace falta saberlo para no reinventar los errores de la casa:
+
+| En el sistema anterior | Aquí |
+|---|---|
+| `page` jerárquica creada por la acción «Crear Página» de un formulario de 146 campos | CPT `evt_event` **jerárquico**: la raíz es el evento, las hijas son las secciones. Conserva las URL |
+| El contenido de la página lo interpola una vista del gestor de formularios: 42 KB y 193 condicionales anidados dentro de un campo de texto | Código en `src/Evt/`, con tests y con diff |
+| Un campo del formulario, «Tipo de página» | Meta `evt_section_type` con lista cerrada en PHP |
+| Una taxonomía `convocatoria` con 50 términos que mezcla estado, tipología, curso y área, separados con listas de exclusión de IDs a mano | `evt_type` (tipología), `evt_course` (curso), `evt_area` (área). El estado **se deriva de las fechas**, no es un término |
+| El área es un rol, y ningún rol de área tiene capacidades de escritura | El área es un término de `evt_area` asignado al usuario, por sitio, en la opción de usuario `evt_area` (ADR-0054); los permisos los decide un único guardián |
+| `post_parent` lo fija un snippet leyendo `$_POST` sin comprobar nada | `Domain/EventInput` valida y `Access/EventAccess` autoriza |
+
+**Las inscripciones también se sustituyen**, y es lo último que quedaba fuera:
+el formulario es un núcleo fijo más unas pocas preguntas por evento (ADR-0031),
+una inscripción es un `evt_registration` colgado del evento (ADR-0032) y elegir
+taller tiene aforo duro y cambio hasta el cierre (ADR-0033); cada persona
+puede elegir varios talleres, sin repetir taller ni solaparse (ADR-0050), en
+lista, por franjas o en cuadrante según diga el evento (ADR-0060), y elegir es
+obligatorio mientras queden plazas salvo que el evento lo haga opcional
+(ADR-0062). Al
+inscribirse llega un correo con el enlace personal (ADR-0051), la organización
+puede inscribir a alguien (ADR-0052) y la asistencia se marca con un QR por
+punto de control (ADR-0053). **No se lee nada del gestor de formularios
+anterior** ni se añade dependencia de él: las inscripciones de los eventos ya
+celebrados se importaron una sola vez como `evt_registration` al sitio nuevo,
+con un importador que no se versiona (ADR-0045, adenda).
+
+La pestaña «Participantes» **pregunta** con el filtro `evt_participants`
+(ADR-0027), y quien contesta de serie es el propio aplicativo con sus
+`evt_registration` (`Registrations::participants()`, ADR-0032). El filtro se
+queda como costura: un despliegue puede sumar filas de otra fuente desde un
+snippet, y esas filas son de solo lectura. Lo que sí es del aplicativo —el
+filtro de búsqueda y la exportación a CSV— es puro y se prueba sin WordPress.
+En el wp-env y en Playground, `scripts/seed-demo.php` crea inscripciones de
+verdad en el evento de demostración, que son las que se corrigen y se borran.
+
 ## Dónde está el código
 
 **Este repositorio no es un plugin de WordPress.** En producción solo se puede
