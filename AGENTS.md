@@ -36,40 +36,10 @@ El dominio son cuatro CPT —`evt_event`,
 
 ### Lo que sustituye, en una línea cada cosa
 
-Hace falta saberlo para no reinventar los errores de la casa:
-
-| En el sistema anterior | Aquí |
-|---|---|
-| `page` jerárquica creada por la acción «Crear Página» de un formulario de 146 campos | CPT `evt_event` **jerárquico**: la raíz es el evento, las hijas son las secciones. Conserva las URL |
-| El contenido de la página lo interpola una vista del gestor de formularios: 42 KB y 193 condicionales anidados dentro de un campo de texto | Código en `src/Evt/`, con tests y con diff |
-| Un campo del formulario, «Tipo de página» | Meta `evt_section_type` con lista cerrada en PHP |
-| Una taxonomía `convocatoria` con 50 términos que mezcla estado, tipología, curso y área, separados con listas de exclusión de IDs a mano | `evt_type` (tipología), `evt_course` (curso), `evt_area` (área). El estado **se deriva de las fechas**, no es un término |
-| El área es un rol, y ningún rol de área tiene capacidades de escritura | El área es un término de `evt_area` asignado al usuario, por sitio, en la opción de usuario `evt_area` (ADR-0054); los permisos los decide un único guardián |
-| `post_parent` lo fija un snippet leyendo `$_POST` sin comprobar nada | `Domain/EventInput` valida y `Access/EventAccess` autoriza |
-
-**Las inscripciones también se sustituyen**, y es lo último que quedaba fuera:
-el formulario es un núcleo fijo más unas pocas preguntas por evento (ADR-0031),
-una inscripción es un `evt_registration` colgado del evento (ADR-0032) y elegir
-taller tiene aforo duro y cambio hasta el cierre (ADR-0033); cada persona
-puede elegir varios talleres, sin repetir taller ni solaparse (ADR-0050), en
-lista, por franjas o en cuadrante según diga el evento (ADR-0060), y elegir es
-obligatorio mientras queden plazas salvo que el evento lo haga opcional
-(ADR-0062). Al
-inscribirse llega un correo con el enlace personal (ADR-0051), la organización
-puede inscribir a alguien (ADR-0052) y la asistencia se marca con un QR por
-punto de control (ADR-0053). **No se lee nada del gestor de formularios
-anterior** ni se añade dependencia de él: las inscripciones de los eventos ya
-celebrados se importaron una sola vez como `evt_registration` al sitio nuevo,
-con un importador que no se versiona (ADR-0045, adenda).
-
-La pestaña «Participantes» **pregunta** con el filtro `evt_participants`
-(ADR-0027), y quien contesta de serie es el propio aplicativo con sus
-`evt_registration` (`Registrations::participants()`, ADR-0032). El filtro se
-queda como costura: un despliegue puede sumar filas de otra fuente desde un
-snippet, y esas filas son de solo lectura. Lo que sí es del aplicativo —el
-filtro de búsqueda y la exportación a CSV— es puro y se prueba sin WordPress.
-En el wp-env y en Playground, `scripts/seed-demo.php` crea inscripciones de
-verdad en el evento de demostración, que son las que se corrigen y se borran.
+Cada pieza del sistema anterior —formularios, vistas, la taxonomía `convocatoria`, las inscripciones— tiene
+su sustituto y su motivo en [docs/arquitectura.md](docs/arquitectura.md#en-una-línea-cada-cosa). Léelo antes
+de proponer otro modelo de datos: evita repetir los errores de entonces. **No se lee nada del gestor de
+formularios anterior** ni se añade dependencia de él.
 
 ---
 
@@ -87,6 +57,7 @@ verdad en el evento de demostración, que son las que se corrigen y se borran.
 | `scripts/mu-plugins/` | mu-plugin solo de desarrollo |
 | `tests/` | PHPUnit sobre un WordPress vivo; `tests/js/`, Vitest para los guiones de `assets/js` |
 | `docs/arquitectura.md` | Cómo está hecho: qué sustituye, modelo de datos, roles, comandos y cobertura. El README remite ahí |
+| `docs/convenciones.md`, `docs/anatomia.md` | Idiomas, ADR y CI; qué hace cada fichero de `src/Evt/` |
 | `docs/adr/`, `docs/sdd/` | ADR y SDD |
 | `assets/css/`, `assets/js/` | Hojas y guiones propios; viajan en línea dentro del bundle |
 | `.agents/skills/` | Skills de agentes (`.claude/skills/` lleva una copia; `make skills-sync`) |
@@ -98,107 +69,10 @@ verdad en el evento de demostración, que son las que se corrigen y se borran.
 
 ### Anatomía de `src/Evt/`
 
-Todo son `final class` con métodos `static` —la única que extiende algo es
-`PublicFront/ExitSignal`, una excepción—. Sin contenedor de inyección, sin
-interfaces, sin factorías, sin capa de servicios: es lo que permite
-concatenarlo en un fichero. El orden de carga es el de `load-order.php`; aquí
-van agrupados por carpeta.
-
-```
-src/Evt/
-├── load-order.php                 Lista única y ordenada
-├── bootstrap.php                  EVT_SRC_DIR + require de la lista + App::boot()
-├── App.php                        Idempotente. Registra CPT, taxonomías y el register() de cada módulo
-│
-├── Meta/                          Claves de meta y su registro (tipo, sanitize, auth_callback)
-│   ├── EventMetaKeys.php          Del evento y sus secciones; listas cerradas (tipos de sección, estados)
-│   ├── EventMetaRegistration.php  register_post_meta de evt_event
-│   ├── ProgrammeMetaKeys.php      De ponentes y actividades, y los tipos de actividad
-│   ├── ProgrammeMetaRegistration.php  register_post_meta de evt_speaker y evt_activity
-│   ├── RegistrationMetaKeys.php   De la inscripción (evt_reg_*) y de la inscripción del evento (evt_signup_*, evt_workshop_*, evt_attendance_points, evt_consent_*); los cinco tipos de pregunta
-│   └── RegistrationMetaRegistration.php  register_post_meta de evt_registration y de esos ajustes
-│
-├── Domain/                        Reglas puras, sin WordPress
-│   ├── DateRange.php              Un intervalo de días escrito en castellano
-│   ├── EventInput.php             Valida y normaliza el alta/edición de un evento
-│   ├── EventState.php             Estado derivado de las fechas: próximo | abierto | finalizado
-│   ├── ActivityInput.php          Valida el alta/edición de ponentes y actividades
-│   ├── RegistrationInput.php      Valida el núcleo fijo de la inscripción (ADR-0031)
-│   ├── SignupQuestions.php        Las preguntas de cada evento y sus respuestas
-│   └── WorkshopChoice.php         Cuántos talleres, sin repetir taller ni solaparse (ADR-0050); por franjas y un solo día (ADR-0060); obligatorio mientras se pueda (ADR-0062)
-│
-├── Access/EventAccess.php         Único guardián: quién abre y edita qué, acotado por ámbito (map_meta_cap)
-├── Access/SiteRest.php            Lo del aplicativo que no cuentan las rutas REST del sitio: cuentas, oEmbed y búsqueda (ADR-0066)
-│
-├── PostType/                      Los cuatro tipos de contenido
-│   ├── EventPostType.php          evt_event jerárquico + reparto de capacidades
-│   ├── SpeakerPostType.php        evt_speaker
-│   ├── ActivityPostType.php       evt_activity
-│   └── RegistrationPostType.php   evt_registration, cerrado: sin escritorio, REST ni archivo (ADR-0032)
-├── Taxonomy/EventTaxonomies.php   evt_area, evt_type, evt_course
-│
-├── Centre/                        Catálogo externo de centros, cacheado (ADR-0037)
-│   ├── CentreCatalogue.php        La copia local
-│   ├── CentreCatalogueSync.php    La sincronización con manifiesto y SHA-256
-│   └── CentreCatalog.php          Contesta a los filtros evt_centres y evt_centre_types desde la copia local (ADR-0061)
-│
-├── PublicFront/                   Todo lo que se pinta fuera del escritorio
-│   ├── ExitSignal.php             Sustituye a exit() en los tests
-│   ├── Assets.php                 La hoja y el guion propios, en línea dentro del bundle; detecta Bootstrap
-│   ├── Fonts.php                  Las tipografías que pide una página de evento
-│   ├── Shell.php                  El armazón común de las pantallas del aplicativo
-│   ├── SectionIcons.php           Los dibujos de los iconos de sección
-│   ├── EditLock.php               El bloqueo de edición nativo de WordPress (ADR-0023)
-│   ├── CodeEditor.php             El editor de código de WordPress, para el CSS y el JS a medida
-│   ├── CustomCode.php             Imprime el CSS y el JS a medida en la página pública
-│   ├── EventList.php              «Mis eventos»: lo que cada cual gestiona, con filtros y recuentos
-│   ├── Programme.php              Ponentes y actividades de un evento: leer y escribir
-│   ├── Participants.php           Inscritos: el filtro evt_participants, la búsqueda y el CSV
-│   ├── Registrations.php          Inscripciones: guardar, leer, corregir, borrar y tomar plaza de taller
-│   ├── CentreTypes.php            Los tipos de centro que admite un evento, tal como los nombra el catálogo (ADR-0061)
-│   ├── RegistrationFiles.php      Documentos de una inscripción: fuera de la biblioteca de medios (ADR-0036)
-│   ├── Captcha.php                ALTCHA para la inscripción sin sesión (ADR-0040)
-│   ├── WorkshopRule.php           Si elegir taller es obligatorio en un evento, y cuándo a una elección le falta alguno (ADR-0062)
-│   ├── SignupForm.php             El formulario público de inscripción y su envío
-│   ├── SignupMail.php             El único sitio que manda correo: la confirmación con el enlace (ADR-0051)
-│   ├── Attendance.php             Asistencia: puntos con QR, marcas a mano, CSV y hoja de firmas (ADR-0053)
-│   ├── EventWorkspace.php         El taller de un evento: decide qué se ve y procesa cada envío
-│   ├── PageForm.php               El formulario de una sección del evento
-│   ├── EventLayout.php            El documento HTML entero de la página pública (ADR-0022)
-│   ├── EventView.php              La vista pública del evento y de cada sección
-│   ├── ContactMap.php             El mapa de la página de contacto, con Leaflet (ADR-0046)
-│   ├── Home.php                   La entrada del aplicativo
-│   ├── Timeline.php               La línea del tiempo pública de eventos (ADR-0041)
-│   ├── Block/                     Los bloques de la página pública
-│   │   ├── ContentBlock.php       contenido
-│   │   ├── PosterBlock.php        cartel
-│   │   ├── ProgrammeBlock.php     ponentes y programa, en sus secciones
-│   │   ├── ProgrammeGrid.php      No es un bloque: la parrilla de la sección `programa`, por franjas (ADR-0064)
-│   │   ├── SectionsBlock.php      secciones (las tarjetas de la portada)
-│   │   ├── SignupBlock.php        inscripcion
-│   │   ├── SponsorsBlock.php      logos
-│   │   └── WorkshopTimetable.php  No es un bloque: el horario de talleres del de inscripción, por franjas o en cuadrante (ADR-0060)
-│   └── View/                      Solo pintan lo que ya decidió su modelo
-│       ├── EventListView.php      «Eventos»
-│       ├── EventWorkspaceView.php El taller del evento
-│       ├── PanelParts.php         Piezas comunes de los paneles: acciones de fila, papelera de fichas
-│       ├── EventSectionsPanel.php     «Secciones»
-│       ├── EventDataPanel.php         «Datos»
-│       ├── EventAppearancePanel.php   «Apariencia»
-│       ├── EventCodePanel.php         «Código»
-│       ├── EventSpeakersPanel.php     «Ponentes»
-│       ├── EventProgrammePanel.php    «Programa» (la parrilla y los talleres)
-│       ├── EventSignupPanel.php       «Formulario y plazos»
-│       ├── EventParticipantsPanel.php «Participantes»
-│       ├── EventAttendancePanel.php   «Asistencia»
-│       ├── PageFormView.php       El formulario de una sección
-│       ├── EventChrome.php        Cabecera, navegación, separador y pie de la página pública (filtro evt_chrome)
-│       └── TimelineView.php       La línea del tiempo
-│
-└── Admin/                         Escritorio de WordPress
-    ├── EventAdmin.php             Columnas, filtro por ámbito y acotado del listado
-    └── Settings.php               Ajustes y diagnóstico (capacidad evt_manage_app)
-```
+Todo son `final class` con métodos `static`, sin contenedor de inyección, interfaces, factorías ni capa de
+servicios: es lo que permite concatenarlo en un fichero. Qué hace cada fichero está en
+[docs/anatomia.md](docs/anatomia.md): léelo para saber dónde va un cambio, y actualízalo al añadir, mover
+o quitar un fichero de `src/Evt/`.
 
 Ni una capa más. Si crees que hace falta otra, escribe la ADR primero.
 
@@ -314,17 +188,6 @@ rápida, la REST API y las acciones en bloque. La capa que protege es
   encolado. **Nunca se inlinean en el bundle.** El CDN **no** es un problema en
   este proyecto: es el camino
   ([ADR-0015](docs/adr/ADR-0015-librerias-de-terceros-desde-cdn-con-sri.md)).
-- **Workflows:** `make check` compila el JavaScript de `github-script`, que va
-  dentro de una cadena YAML y que si no nadie mira hasta que el job corre. **No**
-  valida las expresiones `${{ … }}`: un `if` que lea un contexto inexistente
-  —`secrets`, por ejemplo— es YAML válido, pasa aquí, y GitHub rechaza el fichero
-  entero al recibirlo: rojo a los cero segundos y sin un job que abrir. Eso solo
-  lo dice GitHub.
-- **`main` está protegida** por una regla de rama de GitHub
-  ([ADR-0034](docs/adr/ADR-0034-main-solo-se-mezcla-con-revision-y-ci-en-verde.md)):
-  exige otra aprobación y los checks `lint` y `test`. La migración propone
-  sustituir ambos nombres por `summary`, sin tocar la aprobación. El workflow
-  corre también en borradores y PR de documentación.
 - **Scripts de `scripts/`:** idempotentes, **sin `WP_CLI`** (corren también
   bajo Playground), raíz con `dirname( __DIR__ )`, y lanzan `RuntimeException`
   cuando algo falla, para que `make provision` se caiga en vez de seguir a
@@ -336,64 +199,25 @@ rápida, la REST API y las acciones en bloque. La capa que protege es
   de la inscripción —`check`, `one`, `many`, `text`, `file`— en
   `Meta/RegistrationMetaKeys.php`. La lección de `convocatoria` es que una
   taxonomía abierta acaba mezclando cuatro ejes.
+- **Workflows, CI y protección de `main`:** lee [docs/convenciones.md](docs/convenciones.md#workflows-y-ci)
+  antes de tocar `.github/workflows/`. `main` solo recibe PR con el CI en verde.
 
 ### Idiomas
 
-Qué va en cada idioma. Si algo no está en esta tabla, va en castellano: es lo
-que lee una persona.
-
-| Qué | Idioma |
-|--|--|
-| Identificadores que se llaman: clases, métodos, funciones, nombres de fichero | **inglés** |
-| Variables y parámetros locales | **inglés** |
-| Slugs, claves de meta y sus valores, roles, opciones y hooks | **inglés** |
-| Nombres de test | **inglés** (son funciones) |
-| Docblocks (`/** … */`) | **inglés** |
-| Comentarios sueltos (`// …`) | **castellano** si explican una regla del dominio o una decisión; inglés si son puramente técnicos |
-| Cadenas de la interfaz, etiquetas, mensajes de error y avisos | **castellano** |
-| ADR, SDD, requisitos, planes, `CHANGELOG`, `README`, este fichero | **castellano** |
-| Mensajes de commit, títulos y descripciones de PR | **castellano** |
-| `Makefile`: `help` y comentarios | **castellano** |
-| URL de las páginas | **castellano** |
-
-**La raya está entre lo que lee una máquina y lo que lee una persona**: en
-inglés los slugs de los tipos de contenido y de las taxonomías, las claves de
-meta y sus valores (`evt_section_type`, `programa`), los roles
-(`evt_organiser`), las opciones, los hooks y las clases que los reflejan. En
-castellano las cadenas, las etiquetas, los rótulos de rol y las URL de las
-páginas, que se comparten y se teclean.
-
-Los términos de `evt_area`, `evt_type` y `evt_course` son **datos**, no
-identificadores: sus nombres van en castellano y sus slugs, como los escriba
-quien los cree.
-
-**Por qué los comentarios del dominio van en castellano:** quien los lee
-—persona o agente— tiene que enlazarlos con el requisito y con la cadena que
-sale en pantalla, y ambos están en castellano. Los docblocks no: describen la
-API, sus etiquetas ya son inglesas y las revisa WPCS.
+**Lo que lee una máquina, en inglés; lo que lee una persona, en castellano.** En inglés: clases, métodos,
+variables, ficheros, slugs, claves de meta y sus valores, roles, opciones, hooks, tests y docblocks. En
+castellano: la interfaz, los mensajes, las URL de las páginas, la documentación, los commits y los PR, y
+los comentarios que explican una regla del dominio. La tabla completa está en
+[docs/convenciones.md](docs/convenciones.md#idiomas).
 
 ---
 
 ## Política ADR/SDD
 
-Toda decisión no trivial de IA se registra en `docs/adr/` o `docs/sdd/` con
-`ai_assistance` (tool, model). Plantillas e índices en esos directorios; el ID
-es `max(existentes) + 1`, con ceros a la izquierda, y nunca se reutiliza.
-
-Una ADR aceptada **no se reescribe**: se le añade una `## Adenda — AAAA-MM-DD`,
-o se crea una ADR nueva con `supersedes` / `superseded_by` y se actualiza
-`registro.md`.
-
-La raya está en **publicado**. Mientras una ADR no haya salido del repositorio
-—sin commit, sin enlace compartido— no es todavía la dirección de nadie y se
-corrige en su propio texto; ahí es donde se consolida y se renumera. En cuanto
-hay commit, el identificador y el texto se congelan y toda corrección es adenda
-o ADR nueva.
-
-Evidencia antes que preferencia: cada afirmación técnica lleva su fuente
-verificable (ruta del repo con línea, documentación oficial, experimento
-reproducible, PR o ADR previa). Los contras se escriben con la misma dureza
-que los pros.
+Toda decisión no trivial de IA se registra en `docs/adr/` o `docs/sdd/` con `ai_assistance` (tool, model)
+y una fuente verificable para cada afirmación técnica. El ID es `max(existentes) + 1` y nunca se reutiliza.
+Una ADR con commit **no se reescribe**: adenda, o ADR nueva con `supersedes` / `superseded_by` y
+`registro.md` al día. El detalle está en [docs/convenciones.md](docs/convenciones.md#política-adrsdd).
 
 ---
 
