@@ -189,3 +189,12 @@ Eventos conserva el identificador `evt-eventos` y la política de avisos
 (`Makefile:4,87`).
 
 `ai_assistance: { tool: "Codex", model: "GPT-6" }`
+
+## Adenda — 2027-01-02: regla de `main` y publicación
+
+El cambio propuesto en «Neutras» ya está aplicado: la regla de `main` exige
+`summary` y conserva la aprobación de otra persona
+([ADR-0034](ADR-0034-main-solo-se-mezcla-con-revision-y-ci-en-verde.md)). La
+migración se publicó en la 0.3.8.
+
+`ai_assistance: { tool: "Claude Code", model: "claude-opus-5-6" }`

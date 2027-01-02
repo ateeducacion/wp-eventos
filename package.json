@@ -1,6 +1,6 @@
 {
   "devDependencies": {
-    "@erseco/code-snippets-client": "0.3.0",
+    "@erseco/code-snippets-client": "0.3.1",
     "@fontsource/aboreto": "5.3.1",
     "@fontsource/alata": "5.3.1",
     "@fontsource/aldrich": "5.3.1",
@@ -31,7 +31,7 @@
     "leaflet": "1.9.4",
     "playwright": "^1.66.1",
     "qrcode-generator": "2.0.4",
-    "sweetalert2": "11.26.31",
+    "sweetalert2": "11.27.1",
     "tom-select": "2.7.0",
     "vite": "^8.4.6",
     "vitest": "^5.0.3"
@@ -40,7 +40,8 @@
     "wp-env": "wp-env",
     "test:browser": "node tests/browser/confirmacion.js",
     "test:js": "vitest run",
-    "snippets": "wp-code-snippets --env-file .env"
+    "snippets": "wp-code-snippets --env-file .env",
+    "backup": "wp-code-snippets backup --env-file .env --prefix evt --output .local/backups"
   },
   "engines": {
     "node": ">=22.14.0"

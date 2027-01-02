@@ -69,5 +69,7 @@ que los pros.
   lo dice GitHub.
 - **`main` está protegida** por una regla de rama de GitHub
   ([ADR-0034](adr/ADR-0034-main-solo-se-mezcla-con-revision-y-ci-en-verde.md)):
-  exige otra aprobación y el check `summary`, que agrupa los demás. El workflow
-  corre también en borradores y PR de documentación.
+  exige otra aprobación y el check `summary`, que reúne `ci / lint`,
+  `ci / test`, las comprobaciones propias, PHPMD y los informes de cobertura.
+  El workflow corre también en borradores y PR de documentación. Es
+  configuración del repositorio, no código.
