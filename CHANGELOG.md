@@ -8,6 +8,18 @@ lee de la cabecera superior y la escribe en el `@version` del bundle.
 `make release` crea el tag y la release en GitHub; el despliegue de los snippets
 en el subsitio `eventos` se hace después.
 
+## [0.3.8] — 2027-01-02
+
+### Cambiado
+
+- **El desarrollo pasa al kit `wp-snippet-app-kit`** (1.1.1). El empaquetador, la sincronización con Code Snippets, el `Makefile` común, los presets de PHPCS, PHPMD y PHPUnit, Plugin Check, el workflow de CI y las skills compartidas son los del kit (ADR-0067). En el bundle cambian la descripción de la cabecera y la guarda de cada clase, que ahora comprueba si ya está cargada. El nombre, el ámbito, la prioridad y el comportamiento no cambian
+- `summary` exige el CI del kit, las comprobaciones propias, el informe de PHPMD y la cobertura
+
+### Eliminado
+
+- `build/pack-snippet.php`, `scripts/sync-snippets.php`, `scripts/snippet-check.php`, `scripts/lib/snippet-sync.php` y su test: los sustituyen `make bundle`, `make sync-snippets` y `make check-snippets`
+- El workflow de actualización de skills: las compartidas vienen con el kit
+
 ## [0.3.7] — 2026-12-24
 
 ### Seguridad

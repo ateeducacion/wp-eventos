@@ -6,7 +6,7 @@
  * Priority: 15
  *
  * @package Evt
- * @version 0.3.7
+ * @version 0.3.8
  */
 
 // phpcs:disable
